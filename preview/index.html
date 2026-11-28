@@ -43,6 +43,10 @@ body{font-family:var(--body);font-size:14px;line-height:1.5}
 .osd.tr i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.55);display:block}
 .osd.tr i.on{background:#fff;border-color:#fff;box-shadow:0 0 10px #fff}
 .osd.tr i.on.down{background:var(--live);border-color:var(--live);box-shadow:0 0 12px var(--live)}
+
+.osd.splitlab{bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between}
+.osd.splitlab[hidden]{display:none}
+.osd.splitlab span{background:rgba(0,0,0,.55);padding:3px 8px;border-radius:3px}
 .osd.bl{bottom:12px;left:14px;background:var(--live);color:#fff;padding:3px 8px;border-radius:3px;text-shadow:none}
 .err{position:absolute;inset:auto 12px 12px 12px;font-family:var(--mono);font-size:11px;color:#ffd0d6;background:rgba(40,0,8,.85);border:1px solid var(--live);padding:8px 10px;border-radius:4px;max-height:40%;overflow:auto;white-space:pre-wrap}
 .transport{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
@@ -97,6 +101,7 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
         <div class="osd tl"><span id="osdCat">Borders</span><strong id="osdName">Lightrunner</strong></div>
         <div class="osd tr" id="beatDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div class="osd bl" id="osdBypass" hidden>Bypass</div>
+        <div class="osd splitlab" id="splitLab" hidden><span>Original</span><span>Effect</span></div>
         <div class="err" id="err" hidden></div>
       </div>
 
@@ -107,6 +112,7 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
             <button id="srcLoop" data-src="loop" aria-pressed="false">Neon loop</button>
             <button id="srcType" data-src="type" aria-pressed="false">Kinetic type</button>
             <button id="srcStage" data-src="stage" aria-pressed="true">Stage cam</button>
+            <button id="srcTestcard" data-src="testcard" aria-pressed="false">Test card</button>
             <button id="srcClip" data-src="clip" aria-pressed="false">Your clip…</button>
           </div>
           <input id="clipFile" type="file" accept="video/*,image/*" hidden>
@@ -122,6 +128,7 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
         </div>
         <div class="tgroup">
           <button id="bypass" class="hold" aria-pressed="false" title="Hold to compare with the dry clip">Hold: bypass</button>
+          <button id="split" aria-pressed="false" title="Original on the left, effect on the right. Drag on the picture to move the line.">Split view</button>
           <button id="reel" aria-pressed="false" title="Switch effect every 16 beats">Showreel</button>
           <button id="pause" aria-pressed="false">Pause</button>
           <button id="fs">Fullscreen</button>
@@ -170,6 +177,10 @@ uniform float uP4;
 uniform float uP5;
 uniform float uP6;
 uniform float uP7;
+uniform float uP8;
+uniform float uP9;
+uniform float uP10;
+uniform float uP11;
 uniform float uFPB;
 uniform sampler2DArray uHist;
 uniform float uHead;
@@ -281,6 +292,32 @@ vec3 fx(vec2 uv){
   float o=mod(row,2.)>.5?clamp((mb-m)*3.,0.,1.)+m*.08:m;
   return bg+c*o*(1.+shine)*(.85+.4*k);
 }`,
+testcard: `
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;
+  vec3 col;
+  if(uv.y>.36){
+    float i=floor(uv.x*7.);
+    col=i<.5?vec3(.75):i<1.5?vec3(.75,.75,0.):i<2.5?vec3(0.,.75,.75):i<3.5?vec3(0.,.75,0.):i<4.5?vec3(.75,0.,.75):i<5.5?vec3(.75,0.,0.):vec3(0.,0.,.75);
+  }else if(uv.y>.26){
+    float i=floor(uv.x*7.);
+    col=i<.5?vec3(0.,0.,.75):i<1.5?vec3(.07):i<2.5?vec3(.75,0.,.75):i<3.5?vec3(.07):i<4.5?vec3(0.,.75,.75):i<5.5?vec3(.07):vec3(.75);
+  }else if(uv.y>.14){
+    col=uv.x<.5?vec3(floor(uv.x*2.*11.)/10.):vec3(uv.x*2.-1.);
+    vec2 sk=vec2(fract(uv.x*8.),uv.y);
+    if(uv.x>.78){col=uv.x<.85?vec3(.93,.72,.6):uv.x<.92?vec3(.78,.53,.4):vec3(.45,.3,.22);}
+  }else{
+    float f=mix(40.,uRes.x*.5,floor(uv.x*6.)/5.);
+    col=vec3(.5+.5*sign(sin(uv.x*f)));
+    col=mix(col,vec3(.5),step(.07,uv.y)*0.);
+  }
+  float r=length(p);
+  col=mix(col,vec3(1.),smoothstep(2./uRes.y,0.,abs(r-.42))*.9);
+  col=mix(col,vec3(1.),smoothstep(1.5/uRes.y,0.,abs(p.x))*step(r,.42)*.7+smoothstep(1.5/uRes.y,0.,abs(p.y))*step(r,.42)*.7);
+  vec2 dp=vec2(cos(t),sin(t))*.3;
+  col=mix(col,vec3(1.,.2,.2),smoothstep(.03,.025,length(p-dp)));
+  return col;
+}`,
 stage: `
 float sdCap(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
 float smin2(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -343,6 +380,7 @@ vec3 fx(vec2 uv){
 }`
 };
 const COPY = `vec3 fx(vec2 uv){return texture(uSrc,uv).rgb;}`;
+const COMPARE = `vec3 fx(vec2 uv){vec3 a=texture(uPrev,uv).rgb;vec3 b=texture(uSrc,uv).rgb;vec3 c=uv.x<uP0?a:b;return mix(c,vec3(1.),smoothstep(1.5/uRes.x,0.,abs(uv.x-uP0))*.9);}`;
 
 /* ---------- effects ---------- */
 const AURA_LIB = `
@@ -386,6 +424,160 @@ vec4 TBl(vec2 uv,float l){return SWAP>.5?textureLod(uSrc,uv,l):textureLod(uSrc2,
 float tprog(){float dur=exp2(floor(uP0*3.99));float hold=exp2(floor(uP1*3.99));float per=dur+hold;float t=mod(uBeats,per*2.);SWAP=step(per,t);t=mod(t,per);return clamp(t/dur,0.,1.);}
 float ease3(float x){return x<.5?4.*x*x*x:1.-pow(-2.*x+2.,3.)/2.;}
 `;
+const ENH_LIB = `
+vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
+  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
+  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 lookGrade(vec3 c){
+  float l=luma(c);
+#if LOOK==1
+  c=mix(c,c*vec3(1.07,.99,.88),smoothstep(.35,1.,l));
+  c=mix(c,c*vec3(.84,1.,1.1)+vec3(0.,.012,.022),smoothstep(.5,0.,l));
+  c=satv(c,.92);
+#elif LOOK==2
+  c=mix(c,c*vec3(.78,1.03,1.16)+vec3(0.,.01,.02),smoothstep(.6,0.,l)*.8);
+  c=mix(c,c*vec3(1.14,1.,.8),smoothstep(.25,.9,l)*.7);
+  c=satv(c,1.12);
+#elif LOOK==3
+  c=pow(max(c,0.),vec3(1.08));
+  c=satv(c,1.32);
+  c*=vec3(1.02,1.,1.04);
+#elif LOOK==4
+  c=max(c-.025,0.)*1.04;
+  c=mix(c,c*vec3(1.12,.82,1.22),smoothstep(.15,.7,l)*.6);
+  c=mix(c,c*vec3(.75,1.05,1.25),smoothstep(.5,0.,l)*.7);
+  c=satv(c,1.28);
+#elif LOOK==5
+  c*=vec3(1.1,1.,.8);
+  c=c*.93+vec3(.05,.035,.015);
+  c=satv(c,1.08);
+#elif LOOK==6
+  c=mix(c,vec3(l),.48);
+  c=mix(c,c*(.6+l*1.1),.5);
+#elif LOOK==7
+  c=satv(c,1.1);
+#elif LOOK==8
+  float bw=dot(c,vec3(.55,.35,.1));
+  c=vec3(bw)*vec3(1.02,1.,.97);
+#endif
+  return c;
+}
+vec3 enhance(vec2 uv){
+  vec2 px=1./uRes;
+  vec3 c0=src(uv).rgb;
+  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
+  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 wgt=-amp*mix(0.,.22,uP3);
+  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
+  float L=luma(c);
+  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
+  float det=(L-Lb)*mix(0.,2.4,uP2);
+  c*=clamp(1.+det/max(L,.08),.4,2.5);
+  c*=exp2((uP0-.5)*2.);
+  float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
+  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
+  L=luma(c);
+  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
+  c=lookGrade(c);
+  vec3 g=pow(max(c,0.),vec3(1./2.2));
+  g=.5+(g-.5)*mix(.7,1.55,uP1);
+  c=pow(max(g,0.),vec3(2.2));
+  c=mix(min(c,1.),aces(c*1.15),uP7);
+  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
+  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
+  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
+  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
+  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
+  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
+  c+=gr*(uP10*.09+1./255.);
+  return c;
+}
+vec3 fx(vec2 uv){return enhance(uv);}
+`;
+const ENGINE_LIB = `
+/* ---------- IMMINENCE Colour & Detail Engine: shared stages ---------- */
+vec3 toLin(vec3 c){return pow(max(c,0.),vec3(2.2));}
+vec3 toGam(vec3 c){return pow(max(c,0.),vec3(1./2.2));}
+// OKLab: a perceptual colour space where equal steps look equal to the eye (Ottosson 2020)
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+bool inGamut(vec3 lab){vec3 r=ok2lin(lab);return min(r.r,min(r.g,r.b))>=-1e-4&&max(r.r,max(r.g,r.b))<=1.0001;}
+// largest chroma the screen can show for this lightness and hue: bisection search, 8 steps
+float maxChroma(float L,float h){
+  float lo=0.,hi=.37;vec2 d=vec2(cos(h),sin(h));
+  for(int i=0;i<8;i++){float m=(lo+hi)*.5;if(inGamut(vec3(L,m*d)))lo=m;else hi=m;}
+  return lo;
+}
+// raise chroma by k but never past what the screen can show (soft knee with tanh)
+vec3 chromaSafe(vec3 lin,float k,float safety){
+  vec3 lab=lin2ok(lin);float C=length(lab.yz);
+  if(C<1e-5)return lin;
+  float h=atan(lab.z,lab.y);
+  float Cn=C*k;
+  float Cs=max(maxChroma(lab.x,h)*.97,1e-4);
+  float Cf=mix(Cn,Cs*tanh(min(Cn/Cs,8.)),safety);
+  return max(ok2lin(vec3(lab.x,Cf*cos(h),Cf*sin(h))),0.);
+}
+// whole-frame statistics from the top of the mip pyramid: one texture read per pixel
+vec3 frameMean(){return toLin(textureLod(uSrc,vec2(.5),14.).rgb);}
+// local min / max of the 3x3 neighbourhood: used to stop sharpening from making halos
+void neigh(vec2 uv,vec2 px,out vec3 c,out vec3 N,out vec3 S,out vec3 E,out vec3 W,out vec3 mn,out vec3 mx){
+  c=src(uv).rgb;N=src(uv+vec2(0.,px.y)).rgb;S=src(uv-vec2(0.,px.y)).rgb;E=src(uv+vec2(px.x,0.)).rgb;W=src(uv-vec2(px.x,0.)).rgb;
+  mn=min(c,min(min(N,S),min(E,W)));mx=max(c,max(max(N,S),max(E,W)));
+}
+// edge-directed anti-aliasing (FXAA-style): finds the edge direction and averages along it to remove jaggies
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(src(uv+vec2(-px.x,px.y)).rgb),lNE=luma(src(uv+px).rgb),lSW=luma(src(uv-px).rgb),lSE=luma(src(uv+vec2(px.x,-px.y)).rgb);
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(src(uv+dir*(1./3.-.5)).rgb+src(uv+dir*(2./3.-.5)).rgb);
+  vec3 b=a*.5+.25*(src(uv-dir*.5).rgb+src(uv+dir*.5).rgb);
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// multi-scale detail reconstruction: boosts fine, medium and large detail separately, guards flat noisy areas,
+// then clamps to the local min/max so edges get crisper without bright or dark halos
+vec3 detailRecon(vec2 uv,vec3 c,vec3 mn,vec3 mx,float fine,float med,float large,float halo,float guard){
+  vec3 b1=textureLod(uSrc,uv,1.).rgb,b2=textureLod(uSrc,uv,2.5).rgb,b3=textureLod(uSrc,uv,4.5).rgb;
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  vec3 d=(c-b1)*fine*1.8*(1.-flatness*guard)+(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 r=c+d;
+  vec3 marg=(mx-mn)*mix(.5,.03,halo)+.003;
+  return clamp(r,max(mn-marg*.35,mn*.88),mx+marg);
+}
+// contrast-adaptive sharpening (CAS-style): sharpens more where there is little contrast already
+vec3 adaptiveSharpen(vec3 c,vec3 N,vec3 S,vec3 E,vec3 W,vec3 mn,vec3 mx,float amt){
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.24,amt);
+  return max((c+(N+S+E+W)*w)/(1.+4.*w),0.);
+}
+// gradient-aware debanding: smooths 8-bit steps in soft gradients and adds triangle-shaped dither
+vec3 deband(vec2 uv,vec3 c,float amt){
+  vec3 b1=textureLod(uSrc,uv,1.5).rgb,b2=textureLod(uSrc,uv,3.).rgb;
+  float smooth_=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  float n=h21(uv*uRes+fract(uTime*7.)*91.)+h21(uv*uRes*1.37+fract(uTime*5.)*53.)-1.;
+  return mix(c,b1,smooth_*amt*.7)+n*amt*(1.5/255.);
+}
+vec3 filmic(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+`;
 const CAUS = `
 float caus(vec2 p,float t){
   vec2 i=p;float c=1.;float inten=.005;
@@ -398,10 +590,10 @@ float caus(vec2 p,float t){
 const EFFECTS = [
 { id:'chrome', name:'Chrome Ribbon', cat:'Borders',
   desc:'A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.',
-  params:[['Width',.55],['Flow',.35],['Iridescence',.4],['Beat ripple',.6],['Inner shadow',.6],['Detail',.4]],
+  params:[['Width',.55],['Flow',.35],['Iridescence',.4],['Beat ripple',.6],['Inner shadow',.6],['Detail',.4],['Roundness',.2]],
   glsl:`
 float chromeH(vec2 p,vec2 b,float w,float t,out float ww,out float edge){
-  edge=-sdRB(p,b,0.);
+  edge=-sdRB(p,b,min(mix(0.,.45,uP6*uP6),min(b.x,b.y)-.002));
   float wob=(fbm(p*2.2+vec2(t,-t*.7))-.5)*w*.8;
   ww=w+wob;
   float x=clamp(edge/ww,0.,1.);
@@ -426,7 +618,7 @@ vec3 fx(vec2 uv){
   float fres=pow(1.-n.z,2.);
   vec3 film=pal(h*1.3+dot(n.xy,vec2(1.,.6))*2.+uTime*.1);
   vec3 chrome=mix(env,env*film*1.6,uP2)+fres*.6;
-  float mask=smoothstep(ww+.002,ww-.002,edge);
+  float mask=smoothstep(ww+.002,ww-.002,edge)*smoothstep(-.002,.002,edge);
   vec3 col=src(uv).rgb;
   float inner=max(edge-ww,0.);
   col*=1.-uP4*.75*exp(-inner/.035);
@@ -764,12 +956,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'marquee', name:'Bulb Marquee', cat:'Borders', isNew:false,
   desc:'A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.',
-  params:[['Inset',.35],['Bulbs',.4],['Glow',.6],['Chase speed',.35],['Warm → rainbow',.25],['Housing',.8]],
+  params:[['Inset',.35],['Bulbs',.4],['Glow',.6],['Chase speed',.35],['Warm → rainbow',.25],['Housing',.8],['Roundness',.35]],
   glsl:`
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float inset=mix(.03,.1,uP0);float rad=.05;
-  vec2 b=vec2(A.x*.5-inset,.5-inset);
+  float inset=mix(.03,.1,uP0);
+  vec2 b=vec2(A.x*.5-inset,.5-inset);float rad=max(min(mix(0.,.4,uP6*uP6),min(b.x,b.y)-.002),.001);
   float d=sdRB(p,b,rad);float s=perim(p,b,rad);
   float L=4.*(b.x-rad)+4.*(b.y-rad)+TAU*rad;
   float N=floor(mix(40.,140.,uP1)*.5)*2.;
@@ -1232,12 +1424,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'halo', name:'Halo Frame', cat:'Borders', isNew:false,
   desc:'A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.',
-  params:[['Width',.35],['Corner radius',.4],['Frost',.6],['Edge light',.7],['Glide speed',.3],['Hue',.58],['Tint',.35],['Beat breathe',.3]],
+  params:[['Width',.35],['Roundness',.4],['Frost',.6],['Edge light',.7],['Glide speed',.3],['Hue',.58],['Tint',.35],['Beat breathe',.3]],
   glsl:`
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float w=mix(.02,.09,uP0);float rad=max(mix(0.,.08,uP1),.001);
-  vec2 bi=A*.5-w;
+  float w=mix(.02,.09,uP0);
+  vec2 bi=A*.5-w;float rad=max(min(mix(0.,.45,uP1*uP1),min(bi.x,bi.y)-.002),.001);
   float di=sdRB(p,bi,rad);
   float px=1./uRes.y;
   vec3 s=src(uv).rgb;
@@ -1261,12 +1453,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'halo-aurora', name:'Halo · Aurora', cat:'Borders', isNew:false,
   desc:'A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.',
-  params:[['Inset',.25],['Corner radius',.4],['Flow speed',.3],['Hue',.42],['Curtain depth',.5],['Beat lift',.4]],
+  params:[['Inset',.25],['Roundness',.4],['Flow speed',.3],['Hue',.42],['Curtain depth',.5],['Beat lift',.4]],
   glsl:`
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float m=mix(.01,.08,uP0);float rad=max(mix(0.,.08,uP1),.001);
-  vec2 b=A*.5-m;float d=sdRB(p,b,rad);float s=perim(p,b,rad);
+  float m=mix(.01,.08,uP0);
+  vec2 b=A*.5-m;float rad=max(min(mix(0.,.45,uP1*uP1),min(b.x,b.y)-.002),.001);float d=sdRB(p,b,rad);float s=perim(p,b,rad);
   float Lp=4.*(b.x-rad)+4.*(b.y-rad)+TAU*rad;
   float t=uTime*mix(.02,.2,uP2);
   vec3 col=src(uv).rgb*mix(1.,.25,smoothstep(0.,.01,d));
@@ -1282,7 +1474,7 @@ vec3 fx(vec2 uv){
 }`},
 { id:'halo-corners', name:'Halo · Corners', cat:'Borders', isNew:false,
   desc:'Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.',
-  params:[['Inset',.35],['Bracket length',.45],['Thickness',.3],['Detail lines',.6],['Hue',.55],['Colour',0],['Beat pulse',.4]],
+  params:[['Inset',.35],['Bracket length',.45],['Thickness',.3],['Detail lines',.6],['Hue',.55],['Colour',0],['Beat pulse',.4],['Roundness',.2]],
   glsl:`
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
@@ -1293,14 +1485,15 @@ vec3 fx(vec2 uv){
   float draw=smoothstep(0.,1.,clamp(fract(uBeats/16.)*6.,0.,1.));
   float Lfull=mix(.04,.2,uP1);float Lb=Lfull*draw;
   vec2 q=abs(p);vec2 cb=q-b;
-  float br=smoothstep(th,0.,abs(cb.y))*step(-Lb,cb.x)*step(cb.x,th*.5)+smoothstep(th,0.,abs(cb.x))*step(-Lb,cb.y)*step(cb.y,th*.5);
-  float frameD=abs(sdRB(p,b,0.));
+  float rr=min(mix(0.,.25,uP7*uP7),min(b.x,b.y)-.002);
+  float frameD=abs(sdRB(p,b,max(rr,.0005)));
+  float br=smoothstep(th,0.,frameD)*step(b.x-max(Lb,rr*min(draw*3.,1.)),q.x)*step(b.y-max(Lb,rr*min(draw*3.,1.)),q.y)*step(.001,draw);
   float hl=smoothstep(px*1.2,0.,frameD)*.2*uP3;
   float cell=A.x/48.;
   float tx=abs(fract(p.x/cell+.5)-.5)*cell;
   float tick=smoothstep(px*1.2,0.,tx)*step(b.y-.012,q.y)*step(q.y,b.y)*step(q.x,b.x-Lfull-.01)*.45*uP3;
   float cm=smoothstep(th,0.,abs(p.x))*step(b.y-.03,q.y)*step(q.y,b.y)+smoothstep(th,0.,abs(p.y))*step(b.x-.03,q.x)*step(q.x,b.x);
-  float s=perim(p,b,.001);float dt=abs(fract(s-uTime*.05+.5)-.5);
+  float s=perim(p,b,max(rr,.001));float dt=abs(fract(s-uTime*.05+.5)-.5);
   float dg=exp(-dt*300.)*exp(-frameD/.003);
   float cg=exp(-length(cb)/.025);
   col+=c*(br*(1.+.4*k*uP6)+hl+tick+cm*.7+dg*.9+cg*.12*(1.+k*uP6));
@@ -1530,12 +1723,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slicetrace', name:'Slice Trace', cat:'Borders', isNew:false,
   desc:'Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Corner radius',.4],['Amount',.5],['Flow speed',.4],['Thickness',.4],['Glow',.4]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Roundness',.35],['Amount',.5],['Flow speed',.4],['Thickness',.4],['Glow',.4]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.004,.03,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.004,.03,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*mix(.1,1.2,uP5);float thr=mix(.64,.42,uP4);
   vec3 col=src(uv).rgb;vec3 L=vec3(0.);float x0=-A.x*.5;
   for(int i=0;i<5;i++){
@@ -1555,12 +1748,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slice-mercury', name:'Slice Trace · Mercury', cat:'Borders', isNew:false,
   desc:'Liquid metal running around each slice: rounded silver beads that swell, merge and split, catching a moving highlight.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Corner radius',.4],['Amount',.5],['Flow speed',.35],['Thickness',.5],['Shine',.7]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Roundness',.35],['Amount',.5],['Flow speed',.35],['Thickness',.5],['Shine',.7]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.006,.03,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.006,.03,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*mix(.1,1.2,uP5);float thr=mix(.62,.44,uP4);
   vec3 col=src(uv).rgb;float x0=-A.x*.5;vec3 G=vec3(0.);
   for(int i=0;i<5;i++){
@@ -1585,12 +1778,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slice-neon', name:'Slice Trace · Neon Liquid', cat:'Borders', isNew:false,
   desc:'The same liquid flow in colour: streams of neon whose hue drifts along the outline, with a white-hot core and soft bloom.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Corner radius',.4],['Amount',.5],['Flow speed',.4],['Hue',.85],['Colour spread',.5]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Roundness',.35],['Amount',.5],['Flow speed',.4],['Hue',.85],['Colour spread',.5]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.004,.03,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.004,.03,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*mix(.1,1.2,uP5);float thr=mix(.64,.42,uP4);
   vec3 col=src(uv).rgb;vec3 L=vec3(0.);float x0=-A.x*.5;
   for(int i=0;i<5;i++){
@@ -1610,12 +1803,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slice-surge', name:'Slice Trace · Surge', cat:'Borders', isNew:false,
   desc:'Calm liquid streaks until the beat hits: then a surge pours from the top of each slice and races down both sides before draining away.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Corner radius',.4],['Amount',.35],['Surge strength',.8],['Surge speed',.5],['Glow',.5]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Roundness',.35],['Amount',.35],['Surge strength',.8],['Surge speed',.5],['Glow',.5]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.004,.03,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.004,.03,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*.45;float thr=mix(.66,.46,uP4)-k*.08*uP5;
   float front=fract(uBeats)*mix(.25,.9,uP6)*.5;
   vec3 col=src(uv).rgb;vec3 L=vec3(0.);float x0=-A.x*.5;
@@ -1639,12 +1832,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slice-braid', name:'Slice Trace · Braid', cat:'Borders', isNew:false,
   desc:'Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.3],['Corner radius',.4],['Amount',.55],['Flow speed',.4],['Braid width',.2],['Accent hue',.6]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.3],['Roundness',.35],['Amount',.55],['Flow speed',.4],['Braid width',.2],['Accent hue',.6]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.008,.035,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.008,.035,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*mix(.1,1.2,uP5);float thr=mix(.64,.42,uP4);
   float bw=mix(.002,.012,uP6);
   vec3 col=src(uv).rgb;vec3 L=vec3(0.);float x0=-A.x*.5;
@@ -1670,12 +1863,12 @@ vec3 fx(vec2 uv){
 }`},
 { id:'slice-spill', name:'Slice Trace · Spill', cat:'Borders', isNew:false,
   desc:'The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.',
-  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Corner radius',.4],['Amount',.5],['Flow speed',.4],['Spill depth',.5],['Tint',0]],
+  params:[['Slices',.5],['Centre width',.59],['Inset',.25],['Roundness',.35],['Amount',.5],['Flow speed',.4],['Spill depth',.5],['Tint',0]],
   glsl: SLICE_LIB + `
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=floor(mix(1.,5.,uP0)+.5);float wc=mix(1.,4.,uP1);
-  float inset=mix(.004,.03,uP2);float rad=mix(0.,.05,uP3);
+  float inset=mix(.004,.03,uP2);float rad=mix(0.,.35,uP3*uP3);
   float px=1./uRes.y;float t=uTime*mix(.1,1.2,uP5);float thr=mix(.64,.42,uP4);
   vec3 tc=uP7<.02?vec3(1.):hsv(uP7,.6,1.);
   vec3 col=src(uv).rgb;vec3 L=vec3(0.);float x0=-A.x*.5;
@@ -1872,7 +2065,7 @@ vec3 fx(vec2 uv){
   vec3 col=s*mix(1.,.3,uP4)*(1.-M)+s*M;
   return col+hsv(uP2,.6*uP3,1.)*acc*(1.-M*.7)*streak*mix(.4,1.8,uP6)*(1.+.5*k);
 }`},
-{ id:'tr-liquid', name:'Liquid Wipe', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-liquid', name:'Liquid Wipe', cat:'Transitions', isNew:false, trans:true,
   desc:'B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.',
   params:[['Duration (beats)',.5],['Hold (beats)',.5],['Angle',.0],['Turbulence',.5],['Rim glow',.5],['Rim colour',0]],
   glsl: TRANS_LIB + `
@@ -1893,7 +2086,7 @@ vec3 fx(vec2 uv){
   float gloss=pow(rim,6.)*1.2+rim*.35;
   return mix(a,b,aB)*(1.+lens*.25)+rc*(gloss+exp(-abs(m)/.07)*.12);
 }`},
-{ id:'tr-flash', name:'Flash Burn', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-flash', name:'Flash Burn', cat:'Transitions', isNew:false, trans:true,
   desc:'A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.',
   params:[['Duration (beats)',.35],['Hold (beats)',.5],['Warm ↔ cool',.35],['Streaks',.6],['Bloom',.6],['Peak',.6]],
   glsl: TRANS_LIB + `
@@ -1911,7 +2104,7 @@ vec3 fx(vec2 uv){
   col+=st*f*uP3*.35*tint;
   return mix(col,tint,clamp(f*.55,0.,1.));
 }`},
-{ id:'tr-whip', name:'Whip Zoom', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-whip', name:'Whip Zoom', cat:'Transitions', isNew:false, trans:true,
   desc:'A rockets into the screen with radial blur, a twist and colour split, and B whips back out of it. Punchy for drops.',
   params:[['Duration (beats)',.2],['Hold (beats)',.5],['Zoom',.6],['RGB split',.6],['Twist',.5],['Flash',.5]],
   glsl: TRANS_LIB + `
@@ -1933,7 +2126,7 @@ vec3 fx(vec2 uv){
   col/=16.;
   return col+vec3(1.)*exp(-abs(pr-.5)*30.)*uP5*.8;
 }`},
-{ id:'tr-slices', name:'Slice Slide', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-slices', name:'Slice Slide', cat:'Transitions', isNew:false, trans:true,
   desc:'The frame splits into strips that slide away in alternating directions with a staggered, eased motion and motion blur, carrying B in behind them.',
   params:[['Duration (beats)',.35],['Hold (beats)',.5],['Slices',.35],['Horizontal',0],['Stagger',.6],['Seam glow',.5]],
   glsl: TRANS_LIB + `
@@ -1966,7 +2159,7 @@ vec3 fx(vec2 uv){
   float on=step(.001,pi)*step(pi,.999);
   return col+vec3(1.)*(smoothstep(px,0.,seam)*.9+exp(-seam/.01)*.25)*on*uP5;
 }`},
-{ id:'tr-smoke', name:'Smoke Reveal', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-smoke', name:'Smoke Reveal', cat:'Transitions', isNew:false, trans:true,
   desc:'A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.',
   params:[['Duration (beats)',.6],['Hold (beats)',.5],['Detail',.4],['Softness',.45],['Smoke tint',.58],['Turbulence',.6]],
   glsl: TRANS_LIB + `
@@ -1983,7 +2176,7 @@ vec3 fx(vec2 uv){
   vec3 a=TA(uv+vec2(0.,wisp*.012)).rgb,b=TB(uv).rgb;
   return mix(a,b,rv)+hsv(uP4,.25,1.)*wisp*.4;
 }`},
-{ id:'tr-stream', name:'Pixel Stream', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-stream', name:'Pixel Stream', cat:'Transitions', isNew:false, trans:true,
   desc:'Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.',
   params:[['Duration (beats)',.5],['Hold (beats)',.5],['Row size',.4],['Streak length',.5],['Glitch colour',.5],['Right to left',0]],
   glsl: TRANS_LIB + `
@@ -2011,7 +2204,7 @@ vec3 fx(vec2 uv){
   else col=TA(vec2(ux,uv.y)).rgb;
   return col;
 }`},
-{ id:'tr-iris', name:'Halo Iris', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-iris', name:'Halo Iris', cat:'Transitions', isNew:false, trans:true,
   desc:'B opens out of the centre inside an expanding ring of light that wobbles like liquid and bends both pictures at its edge.',
   params:[['Duration (beats)',.5],['Hold (beats)',.5],['Ring glow',.6],['Refraction',.5],['Ring colour',0],['Wobble',.4]],
   glsl: TRANS_LIB + `
@@ -2030,7 +2223,7 @@ vec3 fx(vec2 uv){
   float echo=exp(-abs(d+.05)/.008)*.3*step(.001,pr)*step(pr,.999);
   return mix(a2,b,aB)+rc*(rim*1.1+echo+exp(-abs(d)/.08)*.12*rim);
 }`},
-{ id:'tr-cube', name:'Cube Turn', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-cube', name:'Cube Turn', cat:'Transitions', isNew:false, trans:true,
   desc:'A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.',
   params:[['Duration (beats)',.35],['Hold (beats)',.5],['Pull back',.5],['Turn left',0],['Edge light',.5],['Background',.1]],
   glsl: TRANS_LIB + `
@@ -2065,7 +2258,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }`},
-{ id:'tr-luma', name:'Light Dissolve', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-luma', name:'Glow Dissolve', cat:'Transitions', isNew:false, trans:true,
   desc:'B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.',
   params:[['Duration (beats)',.6],['Hold (beats)',.5],['Edge glow',.8],['Edge colour',.1],['Darks first',0],['Softness',.3]],
   glsl: TRANS_LIB + `
@@ -2081,7 +2274,7 @@ vec3 fx(vec2 uv){
   vec3 ec=uP3<.02?vec3(1.):hsv(uP3,.7,1.);
   return mix(a,b,aB)+ec*gl*uP2*1.4;
 }`},
-{ id:'tr-rgb', name:'Spectrum Split', cat:'Transitions', isNew:true, trans:true,
+{ id:'tr-rgb', name:'Spectrum', cat:'Transitions', isNew:false, trans:true,
   desc:'Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.',
   params:[['Duration (beats)',.35],['Hold (beats)',.5],['Spread',.6],['Angle',.1],['Smear',.5],['Flash',.4]],
   glsl: TRANS_LIB + `
@@ -2101,8 +2294,244 @@ vec3 fx(vec2 uv){
   col/=6.;
   return col+vec3(1.)*exp(-abs(pr-.5)*20.)*uP5*.4;
 }`}
+,
+{ id:'enh-clean', name:'Enhance · Pro Clean', cat:'Enhance', isNew:false,
+  desc:'Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.',
+  params:[['Exposure',.5],['Contrast',.55],['Clarity',.45],['Sharpness',.55],['Vibrance',.35],['Warmth',.5],['Tint',.5],['Highlight rolloff',.55],['Shadow lift',.2],['Glow',.12],['Grain',.05]],
+  glsl:'#define LOOK 0\n'+ENH_LIB},
+{ id:'enh-2383', name:'Enhance · Cinema Print', cat:'Enhance', isNew:false,
+  desc:'The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.',
+  params:[['Exposure',.5],['Contrast',.62],['Clarity',.35],['Sharpness',.45],['Vibrance',.2],['Warmth',.55],['Tint',.5],['Highlight rolloff',.85],['Shadow lift',.15],['Glow',.25],['Grain',.25]],
+  glsl:'#define LOOK 1\n'+ENH_LIB},
+{ id:'enh-teal', name:'Enhance · Teal & Orange', cat:'Enhance', isNew:false,
+  desc:'The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.',
+  params:[['Exposure',.5],['Contrast',.65],['Clarity',.45],['Sharpness',.5],['Vibrance',.4],['Warmth',.5],['Tint',.5],['Highlight rolloff',.7],['Shadow lift',.12],['Glow',.15],['Grain',.12]],
+  glsl:'#define LOOK 2\n'+ENH_LIB},
+{ id:'enh-concert', name:'Enhance · Concert Vivid', cat:'Enhance', isNew:false,
+  desc:'For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.',
+  params:[['Exposure',.52],['Contrast',.7],['Clarity',.55],['Sharpness',.6],['Vibrance',.55],['Warmth',.5],['Tint',.5],['Highlight rolloff',.5],['Shadow lift',.05],['Glow',.45],['Grain',.03]],
+  glsl:'#define LOOK 3\n'+ENH_LIB},
+{ id:'enh-neon', name:'Enhance · Neon Night', cat:'Enhance', isNew:false,
+  desc:'Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.',
+  params:[['Exposure',.5],['Contrast',.68],['Clarity',.5],['Sharpness',.5],['Vibrance',.5],['Warmth',.45],['Tint',.6],['Highlight rolloff',.6],['Shadow lift',.05],['Glow',.5],['Grain',.12]],
+  glsl:'#define LOOK 4\n'+ENH_LIB},
+{ id:'enh-golden', name:'Enhance · Golden Hour', cat:'Enhance', isNew:false,
+  desc:'Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.',
+  params:[['Exposure',.53],['Contrast',.5],['Clarity',.3],['Sharpness',.4],['Vibrance',.3],['Warmth',.62],['Tint',.48],['Highlight rolloff',.75],['Shadow lift',.3],['Glow',.35],['Grain',.1]],
+  glsl:'#define LOOK 5\n'+ENH_LIB},
+{ id:'enh-bleach', name:'Enhance · Bleach Bypass', cat:'Enhance', isNew:false,
+  desc:'Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.',
+  params:[['Exposure',.5],['Contrast',.72],['Clarity',.65],['Sharpness',.6],['Vibrance',.1],['Warmth',.47],['Tint',.5],['Highlight rolloff',.6],['Shadow lift',.08],['Glow',.1],['Grain',.3]],
+  glsl:'#define LOOK 6\n'+ENH_LIB},
+{ id:'enh-hdr', name:'Enhance · HDR Pop', cat:'Enhance', isNew:false,
+  desc:'Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.',
+  params:[['Exposure',.5],['Contrast',.52],['Clarity',.8],['Sharpness',.65],['Vibrance',.55],['Warmth',.5],['Tint',.5],['Highlight rolloff',.8],['Shadow lift',.45],['Glow',.1],['Grain',.03]],
+  glsl:'#define LOOK 7\n'+ENH_LIB},
+{ id:'enh-noir', name:'Enhance · Noir', cat:'Enhance', isNew:false,
+  desc:'Black and white with a red filter for strong skies and skin, deep contrast and film grain.',
+  params:[['Exposure',.5],['Contrast',.68],['Clarity',.55],['Sharpness',.55],['Vibrance',0],['Warmth',.5],['Tint',.5],['Highlight rolloff',.7],['Shadow lift',.1],['Glow',.15],['Grain',.35]],
+  glsl:'#define LOOK 8\n'+ENH_LIB},
+{ id:'tr-carousel', name:'Carousel', cat:'Transitions', isNew:false, trans:true,
+  desc:'A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Depth',.5],['Slide to right',0],['Gap',.3],['3D tilt',.55],['Reflection',.5],['Motion blur',.5]],
+  glsl: TRANS_LIB + `
+vec3 panel(vec2 wp,float cx,float th,bool isB,vec2 A,out float hit){
+  vec2 lp=(wp-vec2(cx,0.))/(A*.5);
+  float ps=.35;float ct=cos(th),st=sin(th);
+  float den=ct-lp.x*st*ps;
+  hit=0.;
+  if(abs(den)<1e-3)return vec3(0.);
+  float x=lp.x/den;float y=lp.y*(1.+x*st*ps);
+  if(abs(x)>1.||abs(y)>1.)return vec3(0.);
+  hit=1.;
+  vec2 tuv=vec2(x,y)*.5+.5;
+  vec3 c=isB?TB(tuv).rgb:TA(tuv).rgb;
+  return c*(.6+.4*ct);
+}
+vec3 fx(vec2 uv){
+  float pr=tprog();float e=ease3(pr);
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float dir=uP3>.5?-1.:1.;
+  float pull=sin(pr*PI);pull*=pull;
+  float sc=1.-pull*mix(.12,.5,uP2);
+  float span=A.x*(1.+mix(.03,.3,uP4));
+  float slide=e*span;
+  float e2=ease3(clamp(pr+.02,0.,1.));
+  float vel=(e2-e)*span*mix(0.,2.5,uP7);
+  float jit=h21(uv*uRes+fract(uTime)*13.);
+  vec3 bg=mix(TAl(uv,5.).rgb,TBl(uv,5.).rgb,e)*.15*pull;
+  vec3 col=vec3(0.);
+  for(int j=0;j<10;j++){
+    float o=((float(j)+jit)/10.-.5)*vel;
+    vec2 wp=p/sc+vec2(o,0.);
+    float cA=-slide*dir,cB=(span-slide)*dir;
+    float tA=clamp(cA/span,-1.,1.)*uP5*1.1,tB=clamp(cB/span,-1.,1.)*uP5*1.1;
+    float hA,hB;
+    vec3 a=panel(wp,cA,tA,false,A,hA);vec3 b=panel(wp,cB,tB,true,A,hB);
+    vec3 c=bg;c=mix(c,a,hA);c=mix(c,b,hB);
+    if(wp.y<-.5){
+      vec2 rp=vec2(wp.x,-1.-wp.y);float rA,rB;
+      vec3 ra=panel(rp,cA,tA,false,A,rA);vec3 rb=panel(rp,cB,tB,true,A,rB);
+      float fade=exp(-(-.5-wp.y)*5.)*uP6*.4;
+      c+=(ra*rA+rb*rB)*fade;
+    }
+    col+=c;
+  }
+  return col/10.;
+}`}
+,
+{ id:'eng-auto', name:'Engine · Auto Master', cat:'Engine', isNew:true,
+  desc:'Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.',
+  params:[['Auto exposure',.6],['Auto white balance',.5],['Adaptive contrast',.55],['Detail',.5],['Colour boost',.45],['Highlight protection',.6],['Shadow detail',.35],['Glow',.15],['Debanding',.5]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec2 px=1./uRes;
+  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
+  c=detailRecon(uv,c,mn,mx,uP3*.8,uP3*.6,uP3*.25,.9,.7);
+  c=adaptiveSharpen(c,N,S,E,W,mn,mx,uP3*.6);
+  c=deband(uv,c,uP8);
+  vec3 lin=toLin(c);
+  vec3 avg=frameMean();float avgY=max(luma(avg),1e-3);
+  float expo=clamp(.2/avgY,.4,3.5);
+  lin*=mix(1.,expo,uP0);
+  float castAmt=(max(avg.r,max(avg.g,avg.b))-min(avg.r,min(avg.g,avg.b)))/max(max(avg.r,max(avg.g,avg.b)),1e-3);
+  float neutral=1.-smoothstep(.12,.45,castAmt);
+  vec3 gains=clamp(vec3(avgY)/max(avg,vec3(1e-3)),.7,1.45);
+  lin*=mix(vec3(1.),gains,uP1*neutral);
+  float lc=length(toLin(textureLod(uSrc,uv,2.).rgb)-toLin(textureLod(uSrc,uv,6.).rgb));
+  float need=1.-smoothstep(.02,.25,lc);
+  float pivot=clamp(luma(toGam(avg*mix(1.,expo,uP0))),.15,.55);
+  vec3 g=toGam(lin);g=pivot+(g-pivot)*(1.+uP2*.6*need+uP2*.15);lin=toLin(g);
+  float Y=luma(lin);
+  lin+=uP6*.25*(1.-smoothstep(0.,.25,Y))*(lin+.01);
+  lin=chromaSafe(lin,1.+uP4*1.2,1.);
+  lin=mix(min(lin,1.),filmic(lin*1.1),uP5);
+  vec3 b=toLin(textureLod(uSrc,uv,4.).rgb)*.5+toLin(textureLod(uSrc,uv,6.).rgb)*.5;
+  lin+=max(b-.35,0.)*uP7*1.5;
+  return toGam(lin);
+}`},
+{ id:'eng-detail', name:'Engine · Ultra Detail', cat:'Engine', isNew:true,
+  desc:'For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.',
+  params:[['Anti-alias edges',.6],['Fine detail',.55],['Medium detail',.45],['Large detail',.3],['Halo control',.75],['Noise guard',.6],['Sharpen',.5],['Debanding',.5]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec2 px=1./uRes;
+  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
+  c=mix(c,edgeAA(uv,px,c),uP0);
+  c=detailRecon(uv,c,mn,mx,uP1,uP2,uP3,uP4,uP5);
+  c=adaptiveSharpen(c,N,S,E,W,mn,mx,uP6);
+  return deband(uv,c,uP7);
+}`},
+{ id:'eng-chroma', name:'Engine · Chroma Max', cat:'Engine', isNew:true,
+  desc:'Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.',
+  params:[['Colour boost',.55],['Hue purify',.35],['Colour contrast',.4],['Skin protection',.7],['Gamut safety',1],['Brightness',.5],['Shadow tint hue',.55],['Highlight tint hue',.1],['Split-tone amount',.2]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec3 lin=toLin(src(uv).rgb);
+  vec3 lab=lin2ok(lin);
+  float C=length(lab.yz),h=atan(lab.z,lab.y);
+  float best=1e3,target=h;
+  for(int i=0;i<6;i++){
+    vec3 pc=i==0?vec3(1.,0.,0.):i==1?vec3(1.,1.,0.):i==2?vec3(0.,1.,0.):i==3?vec3(0.,1.,1.):i==4?vec3(0.,0.,1.):vec3(1.,0.,1.);
+    vec3 pl=lin2ok(pc);float ph=atan(pl.z,pl.y);
+    float dd=atan(sin(ph-h),cos(ph-h));
+    if(abs(dd)<abs(best)){best=dd;target=ph;}
+  }
+  float skin=smoothstep(.45,0.,abs(atan(sin(h-.9),cos(h-.9))))*smoothstep(.02,.06,C)*uP3;
+  h+=best*uP1*.6*(1.-skin);
+  vec3 lc=lin2ok(toLin(textureLod(uSrc,uv,5.).rgb));float Cl=length(lc.yz);
+  float Cn=C*(1.+uP0*1.6*(1.-skin*.7))+(C-Cl)*uP2*1.5;
+  Cn=max(Cn,0.);
+  float L=lab.x*mix(.8,1.2,uP5);
+  float Cs=max(maxChroma(L,h)*.97,1e-4);
+  float Cf=mix(Cn,Cs*tanh(min(Cn/Cs,8.)),uP4);
+  vec3 o=vec3(L,Cf*cos(h),Cf*sin(h));
+  float tA=uP6*TAU,tB=uP7*TAU;
+  o.yz+=vec2(cos(tA),sin(tA))*.04*uP8*smoothstep(.55,.1,L)+vec2(cos(tB),sin(tB))*.04*uP8*smoothstep(.45,.9,L);
+  return toGam(max(ok2lin(o),0.));
+}`},
+{ id:'eng-hdr', name:'Engine · HDR Fusion', cat:'Engine', isNew:true,
+  desc:'Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.',
+  params:[['Compression',.55],['Detail',.55],['Shadow lift',.45],['Highlight recovery',.55],['Local scale',.5],['Colour boost',.35],['Contrast',.5]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec3 lin=toLin(src(uv).rgb);
+  float Y=max(luma(lin),1e-4),lY=log2(Y);
+  float l1=mix(3.,5.,uP4),l2=l1+2.;
+  float b1=log2(max(luma(toLin(textureLod(uSrc,uv,l1).rgb)),1e-4));
+  float b2=log2(max(luma(toLin(textureLod(uSrc,uv,l2).rgb)),1e-4));
+  float base=mix(b1,b2,.5);
+  base=mix(base,lY,smoothstep(.8,2.5,abs(lY-b1)));
+  float det=clamp(lY-base,-2.,2.);
+  float mean=log2(max(luma(frameMean()),1e-4));
+  float nb=mean+(base-mean)*mix(1.,.3,uP0);
+  nb+=uP2*max(0.,-2.-base)*.45-uP3*max(0.,base+.6)*.45;
+  float oY=exp2(nb+det*mix(1.,2.4,uP1));
+  vec3 o=lin*clamp(oY/Y,0.,8.);
+  o=chromaSafe(o,1.+uP5,1.);
+  vec3 g=toGam(filmic(o*1.2));
+  g=.5+(g-.5)*mix(.8,1.4,uP6);
+  return g;
+}`},
+{ id:'eng-motion', name:'Engine · Motion Boost', cat:'Engine', isNew:true, hist:true,
+  desc:'Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.',
+  params:[['Sensitivity',.55],['Streak length',.55],['Streak glow',.45],['Trail',.4],['Still sharpen',.5],['Search range',.5]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec2 px=1./uRes;
+  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
+  float stp=mix(1.5,6.,uP5);
+  vec2 t1=vec2(px.x*3.,0.),t2=vec2(0.,px.y*3.);
+  float q0=luma(textureLod(uSrc,uv,1.).rgb),q1=luma(textureLod(uSrc,uv+t1,1.).rgb),q2=luma(textureLod(uSrc,uv+t2,1.).rgb),q3=luma(textureLod(uSrc,uv-t1-t2,1.).rgb);
+  vec2 mv=vec2(0.);float best=1e9;
+  for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){
+    vec2 o=vec2(float(i),float(j))*stp*px;
+    float cost=abs(q0-luma(hist(uv+o,1.)))+abs(q1-luma(hist(uv+o+t1,1.)))+abs(q2-luma(hist(uv+o+t2,1.)))+abs(q3-luma(hist(uv+o-t1-t2,1.)));
+    cost+=length(vec2(float(i),float(j)))*.004;
+    if(cost<best){best=cost;mv=o;}
+  }
+  float diff=abs(luma(c)-luma(hist(uv,1.)));
+  float moving=smoothstep(mix(.12,.01,uP0),mix(.3,.06,uP0),diff)*smoothstep(.2,1.5,length(mv/px)/stp);
+  vec3 acc=vec3(0.);float ws=0.;
+  for(int k=0;k<10;k++){
+    float t=float(k)/9.;
+    float w=1.-t*.7;
+    acc+=src(uv+mv*t*mix(1.,8.,uP1)).rgb*w;ws+=w;
+  }
+  vec3 streak=acc/ws;
+  vec3 col=mix(c,streak,moving);
+  col+=max(streak-.45,0.)*moving*uP2*2.;
+  vec3 tr=vec3(0.);
+  for(int k=1;k<=4;k++){float fk=float(k);tr=max(tr,hist(uv+mv*fk*.5,fk*3.)*(1.-fk*.2));}
+  col=max(col,tr*uP3*moving*1.2);
+  col=mix(col,adaptiveSharpen(c,N,S,E,W,mn,mx,uP4),(1.-moving));
+  return col;
+}`},
+{ id:'eng-neon', name:'Engine · Neon Amplify', cat:'Engine', isNew:true,
+  desc:'For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.',
+  params:[['Glow',.55],['Glow size',.5],['Threshold',.45],['Chromatic halo',.4],['Black crush',.35],['Colour boost',.45]],
+  glsl: ENGINE_LIB + `
+vec3 fx(vec2 uv){
+  vec3 c=src(uv).rgb;vec3 lin=toLin(c);
+  float th=mix(.15,.8,uP2);
+  vec3 g=vec3(0.);float tot=0.;
+  for(int i=0;i<5;i++){
+    float fi=float(i);float lod=1.5+fi*mix(.6,1.25,uP1);
+    vec3 b=toLin(textureLod(uSrc,uv,lod).rgb);
+    float w=1./(1.+fi*.6);
+    g+=max(b-th*th,0.)*w;tot+=w;
+  }
+  g/=tot;
+  float o=.006*uP3;
+  vec3 halo=vec3(toLin(textureLod(uSrc,uv+vec2(o,0.),5.).rgb).r,toLin(textureLod(uSrc,uv,5.).rgb).g,toLin(textureLod(uSrc,uv-vec2(o,0.),5.).rgb).b);
+  float Y=luma(lin);
+  lin*=mix(1.,smoothstep(0.,.12,Y),uP4);
+  lin=chromaSafe(lin,1.+uP5*1.3,1.);
+  lin+=chromaSafe(g,1.4,1.)*uP0*3.*(1.+kick()*.35)+max(halo-th*th,0.)*uP3*.8;
+  return toGam(filmic(lin*1.05));
+}`}
 ];
-const CAT_ORDER=['Pinnacle','Aura','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
+const CAT_ORDER=['Engine','Enhance','Pinnacle','Aura','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
 EFFECTS.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));
 
 /* ---------- GL setup ---------- */
@@ -2126,7 +2555,7 @@ function sh(type, srcText){
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
   return s;
 }
-const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uFPB','uSrc2'];
+const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2'];
 const cache = new Map();
 function program(key, body){
   if (cache.has(key)) return cache.get(key);
@@ -2306,7 +2735,7 @@ function select(i){
 function setSource(s){
   if (s === 'clip' && !clip) { $('clipFile').click(); return; }
   state.src = s;
-  ['loop','type','stage','clip'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
+  ['loop','type','stage','testcard','clip'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
   clearFeedback();
 }
 $('srcSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.src === 'clip' && clip && state.src === 'clip') { $('clipFile').click(); return; } setSource(b.dataset.src); });
@@ -2358,6 +2787,11 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('keyup', ev => { if (ev.key === 'b' || ev.key === 'B') setBypass(false); });
 const dots = [...document.querySelectorAll('#beatDots i')];
+let splitOn = false, splitX = 0.5;
+$('split').addEventListener('click', () => { splitOn = !splitOn; $('split').setAttribute('aria-pressed', String(splitOn)); $('splitLab').hidden = !splitOn; });
+function moveSplit(ev){ if (!splitOn) return; const r = canvas.getBoundingClientRect(); splitX = Math.min(0.98, Math.max(0.02, (ev.clientX - r.left) / r.width)); }
+canvas.addEventListener('pointerdown', ev => { moveSplit(ev); canvas.setPointerCapture(ev.pointerId); });
+canvas.addEventListener('pointermove', ev => { if (ev.buttons) moveSplit(ev); });
 
 /* ---------- render ---------- */
 gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -2383,7 +2817,7 @@ function draw(prog, target, srcT, prevT, params){
   gl.uniform1f(L.uBeat, ((b % 1) + 1) % 1);
   gl.uniform1f(L.uBeats, b);
   gl.uniform1f(L.uClipAspect, clipAspect);
-  for (let i = 0; i < 8; i++) gl.uniform1f(L['uP' + i], params ? (params[i] ?? 0) : 0);
+  for (let i = 0; i < 12; i++) gl.uniform1f(L['uP' + i], params ? (params[i] ?? 0) : 0);
   gl.uniform1f(L.uFPB, fpsS * 60 / state.bpm);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   return true;
@@ -2416,7 +2850,7 @@ function frame(now){
   // 2. effect (reads previous output for feedback)
   const e = EFFECTS[state.fx];
   if (e.trans) {
-    const PAIR = { stage:'loop', loop:'stage', type:'stage', clip:'stage' };
+    const PAIR = { stage:'loop', loop:'stage', type:'stage', testcard:'stage', clip:'stage' };
     const b2 = PAIR[state.src] || 'loop';
     draw(program('src:' + b2, SOURCES[b2]), srcFbo2, null, null, null);
     gl.bindTexture(gl.TEXTURE_2D, srcTex2); gl.generateMipmap(gl.TEXTURE_2D);
@@ -2425,7 +2859,9 @@ function frame(now){
   draw(prog, outFbo[cur], srcTex, outTex[1 - cur], state.params[e.id]);
 
   // 3. present
-  draw(program('copy', COPY), null, outTex[cur], null, null);
+  $('splitLab').hidden = !(splitOn && !e.trans);
+  if (splitOn && !e.trans) draw(program('compare', COMPARE), null, outTex[cur], srcTex, [splitX]);
+  else draw(program('copy', COPY), null, outTex[cur], null, null);
   cur = 1 - cur;
   requestAnimationFrame(frame);
 }
