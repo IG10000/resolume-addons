@@ -3,8 +3,9 @@
 **In Arena:** the effect **IM Color Engine** (pick the mode with **Style**). The same looks are in the browser test page
 under **Engine**. The simpler looks are in **IM Enhance**.
 
-This page explains how the Engine works: first in plain words, then the exact algorithms for anyone who wants the
-detail.
+This page explains how the Engine works: first in plain words, then the main algorithms. The complete technical
+reference for programmers (every formula, the render pipeline, costs and known limitations) is
+[ENGINE-TECHNICAL.md](ENGINE-TECHNICAL.md).
 
 ---
 
