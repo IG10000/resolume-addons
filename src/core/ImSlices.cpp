@@ -5,6 +5,8 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <mutex>
 #include <sstream>
 
 #if defined( _WIN32 )
@@ -385,12 +387,29 @@ std::string FindArenaLayout()
 			}
 			if( !it->is_regular_file( ec ) || Lower( ToU8( it->path().extension() ) ) != ".xml" )
 				continue;
-			std::string head;
-			std::ifstream f( it->path(), std::ios::binary );
-			head.resize( 4096 );
-			f.read( &head[ 0 ], (std::streamsize)head.size() );
-			head.resize( (size_t)f.gcount() );
-			if( head.find( "<ScreenSetup" ) != std::string::npos )
+			// remember which files are Advanced Output presets, so each file is only opened again after it changes
+			static std::mutex cacheMutex;
+			static std::map< std::string, std::pair< long long, bool > > cache;
+			std::string key = ToU8( it->path() );
+			long long stamp = FileStamp( key );
+			bool isPreset   = false;
+			{
+				std::lock_guard< std::mutex > lock( cacheMutex );
+				auto c = cache.find( key );
+				if( c != cache.end() && c->second.first == stamp )
+					isPreset = c->second.second;
+				else
+				{
+					std::string head;
+					std::ifstream f( it->path(), std::ios::binary );
+					head.resize( 4096 );
+					f.read( &head[ 0 ], (std::streamsize)head.size() );
+					head.resize( (size_t)f.gcount() );
+					isPreset     = head.find( "<ScreenSetup" ) != std::string::npos;
+					cache[ key ] = { stamp, isPreset };
+				}
+			}
+			if( isPreset )
 				presets.push_back( it->path() );
 		}
 	}
