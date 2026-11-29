@@ -29,4 +29,7 @@ set(IM_PLUGINS
   TrCubeTurn
   TrGlowDissolve
   TrSpectrum
+  TrCarousel
+  ColorEngine
+  Enhance
 )

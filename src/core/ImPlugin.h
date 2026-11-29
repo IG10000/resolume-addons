@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "ImDefs.h"
+#include "ImSlices.h"
 
 // One class runs every IMMINENCE plugin. The family table (generated from the preview) decides whether it is an
 // effect, a source or a transition, which styles it offers and which controls each style shows.
@@ -39,7 +40,14 @@ private:
 		R_MIX,
 		R_BACKGROUND,// sources: see-through or black behind the drawing
 		R_QUALITY,
-		R_UNLOCK
+		R_UNLOCK,
+		R_LAYOUT_MODE,// Equal columns / Arena's output (auto) / From file
+		R_LAYOUT_FILE,// a saved Advanced Output preset (.xml)
+		R_SLICE,      // one on/off switch per slice (like Arena's Slice In list)
+		R_COLOR_H,
+		R_COLOR_S,
+		R_COLOR_B,
+		R_THICK
 	};
 	struct HostParam
 	{
@@ -48,6 +56,7 @@ private:
 		const ImParamDef* def = nullptr;
 		float value = 0.0f;
 		std::string text;
+		int slice = -1;// R_SLICE: which slice row
 	};
 	struct Target
 	{
@@ -81,12 +90,19 @@ private:
 	void UpdateClock();
 	void Draw( GLuint program );
 	void RestoreState( GLuint hostFbo );
+	int LayoutMode() const;
+	bool LayoutActive() const;
+	void RefreshLayout();
+	void UploadLayout();
+	void ApplyLayoutNames( bool raise );
 
 	const ImFamilyDef& family;
 	std::vector< HostParam > params;
 	int styleParam = -1, wordParam = -1, fontParam = -1, beatParam = -1, mixParam = -1, qualityParam = -1;
 	int backgroundParam = -1;
 	int unlockParam = -1, progressParam = -1;
+	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, thickParam = -1;
+	int sliceParam[ imslice::kRows ];
 	bool needsText = false;
 
 	// GL
@@ -111,6 +127,19 @@ private:
 	double barCount = 0.0;
 	float fps = 60.0f;
 	bool unlockedShown = false;
+
+	// slice layout
+	imslice::Layout layout;
+	bool layoutLoaded = false;
+	std::string layoutPath, layoutStatus;
+	long long layoutStamp = 0;
+	int layoutModeSeen = -1;
+	std::string layoutFileSeen;
+	std::chrono::steady_clock::time_point layoutChecked;
+	bool layoutDirty = true;
+	float packedRound = -1.0f;
+	std::vector< bool > packedOn;
+	GLuint sliceTex = 0;
 };
 
 // Defines the plugin class and the FFGL registration for one family table.

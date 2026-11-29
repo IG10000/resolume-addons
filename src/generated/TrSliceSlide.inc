@@ -45,12 +45,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_TrSliceSlide_tr_slices_2_l[] = {"3", "4", "5", "6", "7", "8", "9", "10", "11"};
 static const float kOpt_TrSliceSlide_tr_slices_2_v[] = {0.055556f, 0.166667f, 0.277778f, 0.388889f, 0.500000f, 0.611111f, 0.722222f, 0.833333f, 0.944444f};
 static const ImParamDef kPar_TrSliceSlide_tr_slices[] = {
-  { "Slices", 2, IM_OPTION, 3.0f, 9, kOpt_TrSliceSlide_tr_slices_2_l, kOpt_TrSliceSlide_tr_slices_2_v },
-  { "Horizontal", 3, IM_TOGGLE, 0.0f, 0, nullptr, nullptr },
-  { "Stagger", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Seam glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Slices", 2, IM_OPTION, 3.0f, 9, kOpt_TrSliceSlide_tr_slices_2_l, kOpt_TrSliceSlide_tr_slices_2_v, IM_LR_NONE },
+  { "Horizontal", 3, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Stagger", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Seam glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrSliceSlide[] = {
   { "Slice Slide", "The frame splits into strips that slide away in alternating directions with a staggered, eased motion and motion blur, carrying B in behind them.", kSrc_TrSliceSlide_tr_slices, kPar_TrSliceSlide_tr_slices, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT3", "IM Slice Slide", "IMMINENCE transition: sliding strips.", IM_KIND_MIXER, kStyles_TrSliceSlide, 1 };
+static const ImFamilyDef kFamily = { "IMT3", "IM Slice Slide", "IMMINENCE transition: sliding strips.", IM_KIND_MIXER, kStyles_TrSliceSlide, 1, 0 };

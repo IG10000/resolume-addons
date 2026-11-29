@@ -94,7 +94,25 @@ FAMILIES = [
     ('TrCubeTurn', 'IMT7', 'IM Cube Turn', 'mixer', 'IMMINENCE transition: 3D cube turn.', [('tr-cube', 'Cube Turn')]),
     ('TrGlowDissolve', 'IMT8', 'IM Glow Dissolve', 'mixer', 'IMMINENCE transition: light dissolve through brightness.', [('tr-luma', 'Glow Dissolve')]),
     ('TrSpectrum', 'IMT9', 'IM Spectrum', 'mixer', 'IMMINENCE transition: RGB channels split and swap.', [('tr-rgb', 'Spectrum Split')]),
+    ('TrCarousel', 'IMTA', 'IM Carousel', 'mixer', 'IMMINENCE transition: the new clip slides in beside the old one, like a cinematic carousel.', [('tr-carousel', 'Carousel')]),
+    # colour: measure every frame, then fix and push it
+    ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
+     'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
+     [('eng-auto', 'Auto Master'), ('eng-detail', 'Ultra Detail'), ('eng-chroma', 'Chroma Max'), ('eng-hdr', 'HDR Fusion'),
+      ('eng-motion', 'Motion Boost'), ('eng-neon', 'Neon Amplify')]),
+    ('Enhance', 'IMEH', 'IM Enhance', 'effect',
+     'IMMINENCE: cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.',
+     [('enh-clean', 'Pro Clean'), ('enh-2383', 'Cinema Print'), ('enh-teal', 'Teal & Orange'), ('enh-concert', 'Concert Vivid'),
+      ('enh-neon', 'Neon Night'), ('enh-golden', 'Golden Hour'), ('enh-bleach', 'Bleach Bypass'), ('enh-hdr', 'HDR Pop'),
+      ('enh-noir', 'Noir')]),
 ]
+
+# Extra controls per family: slice layout (Slice layout, Layout file, one switch per slice), Colour picker, Thickness.
+FEATURES = {}
+for f in ['SliceTrace', 'Halo', 'Borders', 'SliceTraceSrc', 'HaloSrc', 'BordersSrc']:
+    FEATURES[f] = 'IM_F_SLICES | IM_F_COLOR | IM_F_THICK'
+for f in ['TypeSource', 'CausticsSrc']:
+    FEATURES[f] = 'IM_F_MASK | IM_F_COLOR'
 
 # ---------------------------------------------------------------- controls
 # Choice helpers. Each returns (labels, shader values).
@@ -194,7 +212,7 @@ tog('slitscan', 2, 'Reverse')
 opt('timetiles', 3, 'Split depth', steps(['None', 'Once', 'Twice', 'Three times'], 3.99), 2)
 opt('timetiles', 5, 'Shuffle', steps(['Every beat', '2 per beat', '4 per beat'], 2.99), 0)
 
-for t in ['tr-liquid', 'tr-flash', 'tr-whip', 'tr-slices', 'tr-smoke', 'tr-stream', 'tr-iris', 'tr-cube', 'tr-luma', 'tr-rgb']:
+for t in ['tr-liquid', 'tr-flash', 'tr-whip', 'tr-slices', 'tr-smoke', 'tr-stream', 'tr-iris', 'tr-cube', 'tr-luma', 'tr-rgb', 'tr-carousel']:
     hide(t, 0); hide(t, 1)          # Duration / Hold only existed for the preview's auto-play
 lab('tr-liquid', 5, 'Rim colour (0 = white)')
 lab('tr-iris', 4, 'Ring colour (0 = white)')
@@ -204,12 +222,21 @@ tog('tr-slices', 3, 'Horizontal')
 tog('tr-stream', 5, 'Right to left')
 tog('tr-cube', 3, 'Turn left')
 tog('tr-luma', 4, 'Darks first')
+tog('tr-carousel', 3, 'Slide to the right')
+
+# controls that only mean something for the equal columns (hidden when a slice layout is used), and Roundness
+LAYOUT_ROLE = {}
+for sid in ['slicetrace', 'slice-mercury', 'slice-neon', 'slice-surge', 'slice-braid', 'slice-spill']:
+    LAYOUT_ROLE[(sid, 0)] = 'IM_LR_COLUMNS'; LAYOUT_ROLE[(sid, 1)] = 'IM_LR_COLUMNS'
+for e in EFFECTS.values():
+    for pi, p in enumerate(e['params']):
+        if p[0] == 'Roundness': LAYOUT_ROLE[(e['id'], pi)] = 'IM_LR_ROUND'
 
 # ---------------------------------------------------------------- shaders
 PRELUDE = SRC['PRELUDE']
 assert PRELUDE.startswith('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n')
 PRELUDE = '#version 410 core\n' + PRELUDE[len('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n'):]
-PRELUDE = PRELUDE.replace('uniform float uP7;\n', 'uniform float uP7;\nuniform float uBeatAmt;\nuniform float uProgress;\n')
+PRELUDE = PRELUDE.replace('uniform float uP11;\n', 'uniform float uP11;\nuniform float uBeatAmt;\nuniform float uProgress;\n')
 assert 'uBeatAmt' in PRELUDE
 PRELUDE = PRELUDE.replace('float kick(){return exp(-uBeat*5.);}', 'float kick(){return exp(-uBeat*5.)*uBeatAmt;}')
 assert 'uBeatAmt;}' in PRELUDE
@@ -281,16 +308,18 @@ for fname, fid, aname, kind, desc, styles in FAMILIES:
             if ov['kind'] == 'hidden':
                 continue
             label = ov.get('label', pname)
+            lr = LAYOUT_ROLE.get((eid, pi), 'IM_LR_NONE')
+            assert pi < 12, eid
             if ov['kind'] == 'option':
                 osym = 'kOpt_%s_%d' % (sym, pi)
                 lines.append('static const char* const %s_l[] = {%s};' % (osym, ', '.join(cstr(x) for x in ov['labels'])))
                 lines.append('static const float %s_v[] = {%s};' % (osym, ', '.join('%.6ff' % v for v in ov['values'])))
                 dflt = min(range(len(ov['values'])), key=lambda k: abs(ov['values'][k] - pdef))
-                prow.append('  { %s, %d, IM_OPTION, %d.0f, %d, %s_l, %s_v }' % (cstr(label), pi, dflt, len(ov['labels']), osym, osym))
+                prow.append('  { %s, %d, IM_OPTION, %d.0f, %d, %s_l, %s_v, %s }' % (cstr(label), pi, dflt, len(ov['labels']), osym, osym, lr))
             elif ov['kind'] == 'toggle':
-                prow.append('  { %s, %d, IM_TOGGLE, %.1ff, 0, nullptr, nullptr }' % (cstr(label), pi, 1.0 if pdef > .5 else 0.0))
+                prow.append('  { %s, %d, IM_TOGGLE, %.1ff, 0, nullptr, nullptr, %s }' % (cstr(label), pi, 1.0 if pdef > .5 else 0.0, lr))
             else:
-                prow.append('  { %s, %d, IM_SLIDER, %.4ff, 0, nullptr, nullptr }' % (cstr(label), pi, float(pdef)))
+                prow.append('  { %s, %d, IM_SLIDER, %.4ff, 0, nullptr, nullptr, %s }' % (cstr(label), pi, float(pdef), lr))
         lines.append('static const ImParamDef kPar_%s[] = {' % sym)
         lines.append(',\n'.join(prow))
         lines.append('};')
@@ -300,7 +329,7 @@ for fname, fid, aname, kind, desc, styles in FAMILIES:
     lines.append(',\n'.join(style_rows))
     lines.append('};')
     kconst = {'effect': 'IM_KIND_EFFECT', 'source': 'IM_KIND_SOURCE', 'mixer': 'IM_KIND_MIXER'}[kind]
-    lines.append('static const ImFamilyDef kFamily = { %s, %s, %s, %s, kStyles_%s, %d };' % (cstr(fid), cstr(aname), cstr(desc), kconst, fname, len(styles)))
+    lines.append('static const ImFamilyDef kFamily = { %s, %s, %s, %s, kStyles_%s, %d, %s };' % (cstr(fid), cstr(aname), cstr(desc), kconst, fname, len(styles), FEATURES.get(fname, '0')))
     open(os.path.join(GEN, fname + '.inc'), 'w').write('\n'.join(lines) + '\n')
     open(os.path.join(PLUG, fname + '.cpp'), 'w').write(
         '// Generated by tools/gen/generate.py. Do not edit by hand.\n'
@@ -341,7 +370,10 @@ with open(os.path.join(DOCS, 'CONTROLS.md'), 'w') as f:
     f.write('# Every IMMINENCE plugin, style and control\n\n')
     f.write('Generated from the plugin tables. Every plugin also has **Beat punch** (how hard beat-synced moves hit; not on transitions), '
             '**Mix** (effects only: 0% = untouched clip, 100% = full effect), **Background** (sources only: See-through or Black), **Quality** (High / Medium / Low; lower is lighter on the '
-            'graphics card) and **Unlock code**. Transitions also have **Opacity**, which Arena moves for you during a transition.\n')
+            'graphics card) and **Unlock code**. Transitions also have **Opacity**, which Arena moves for you during a transition.\n\n'
+            'The border plugins (IM Slice Trace, IM Halo, IM Borders and their sources) also have **Slice layout**, **Layout file**, '
+            'one on/off switch per slice, a **Hue / Saturation / Brightness** colour picker and **Thickness**. IM Type Source and '
+            'IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).\n')
     last = None
     for fname, fid, aname, kind, desc, styles in FAMILIES:
         f.write('\n## %s\n\n%s\n\n' % (aname, desc.replace('IMMINENCE: ', '').replace('IMMINENCE transition: ', '')))

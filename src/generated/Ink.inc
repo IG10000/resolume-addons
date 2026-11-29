@@ -30,12 +30,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Ink_ink_0_l[] = {"1 beat", "2 beats", "4 beats", "8 beats"};
 static const float kOpt_Ink_ink_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Ink_ink[] = {
-  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_0_l, kOpt_Ink_ink_0_v },
-  { "Detail", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Edge", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Ink hue", 3, IM_SLIDER, 0.9000f, 0, nullptr, nullptr },
-  { "Hidden look", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Warp", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_0_l, kOpt_Ink_ink_0_v, IM_LR_NONE },
+  { "Detail", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ink hue", 3, IM_SLIDER, 0.9000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hidden look", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Warp", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Ink_ink_smoke[] = {
   R"IMSH(
@@ -61,12 +61,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Ink_ink_smoke_0_l[] = {"1 beat", "2 beats", "4 beats", "8 beats"};
 static const float kOpt_Ink_ink_smoke_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Ink_ink_smoke[] = {
-  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_smoke_0_l, kOpt_Ink_ink_smoke_0_v },
-  { "Detail", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Softness", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Smoke tint", 3, IM_SLIDER, 0.5800f, 0, nullptr, nullptr },
-  { "Hidden glow", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Turbulence", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_smoke_0_l, kOpt_Ink_ink_smoke_0_v, IM_LR_NONE },
+  { "Detail", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Softness", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Smoke tint", 3, IM_SLIDER, 0.5800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hidden glow", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Ink_ink_burn[] = {
   R"IMSH(
@@ -98,12 +98,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Ink_ink_burn_0_l[] = {"1 beat", "2 beats", "4 beats", "8 beats"};
 static const float kOpt_Ink_ink_burn_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Ink_ink_burn[] = {
-  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_burn_0_l, kOpt_Ink_ink_burn_0_v },
-  { "Detail", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Flame width", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Flame hue", 3, IM_SLIDER, 0.0600f, 0, nullptr, nullptr },
-  { "Embers", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Heat haze", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_burn_0_l, kOpt_Ink_ink_burn_0_v, IM_LR_NONE },
+  { "Detail", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flame width", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flame hue", 3, IM_SLIDER, 0.0600f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Embers", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Heat haze", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Ink_ink_water[] = {
   R"IMSH(
@@ -137,12 +137,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Ink_ink_water_0_l[] = {"1 beat", "2 beats", "4 beats", "8 beats"};
 static const float kOpt_Ink_ink_water_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Ink_ink_water[] = {
-  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_water_0_l, kOpt_Ink_ink_water_0_v },
-  { "Spread", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Edge darkening", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Pigment hue", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Paper", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Granulation", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Cycle", 0, IM_OPTION, 2.0f, 4, kOpt_Ink_ink_water_0_l, kOpt_Ink_ink_water_0_v, IM_LR_NONE },
+  { "Spread", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge darkening", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Pigment hue", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Paper", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Granulation", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Ink[] = {
   { "Ink Bloom", "An organic ink mask that blooms open and closes again over 1, 2, 4 or 8 beats, with a glowing wet edge.", kSrc_Ink_ink, kPar_Ink_ink, 6, 0 },
@@ -150,4 +150,4 @@ static const ImStyleDef kStyles_Ink[] = {
   { "Burn", "The clip burns away like paper, with a flame front, charred edge, heat shimmer and embers, then reforms.", kSrc_Ink_ink_burn, kPar_Ink_ink_burn, 6, 0 },
   { "Watercolour", "Three pigment drops bloom across the frame with dark rims and paper grain, revealing the clip tinted in their colours. New drops each cycle.", kSrc_Ink_ink_water, kPar_Ink_ink_water, 6, 0 }
 };
-static const ImFamilyDef kFamily = { "IMIN", "IM Ink", "IMMINENCE: organic reveal masks that open and close on the beat.", IM_KIND_EFFECT, kStyles_Ink, 4 };
+static const ImFamilyDef kFamily = { "IMIN", "IM Ink", "IMMINENCE: organic reveal masks that open and close on the beat.", IM_KIND_EFFECT, kStyles_Ink, 4, 0 };

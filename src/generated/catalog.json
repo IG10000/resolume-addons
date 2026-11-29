@@ -2,15 +2,15 @@
  {
   "plugin": "IM Slice Trace",
   "style": "Liquid",
-  "desc": "White light flows around each LED slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.",
+  "desc": "Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.",
   "controls": [
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
-   "Thickness",
+   "Streak width",
    "Glow"
   ]
  },
@@ -22,10 +22,10 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
-   "Thickness",
+   "Streak width",
    "Shine"
   ]
  },
@@ -37,7 +37,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Hue",
@@ -52,7 +52,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Surge strength",
    "Surge speed",
@@ -67,7 +67,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Braid width",
@@ -82,7 +82,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Spill depth",
@@ -95,7 +95,7 @@
   "desc": "A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.",
   "controls": [
    "Width",
-   "Corner radius",
+   "Roundness",
    "Frost",
    "Edge light",
    "Glide speed",
@@ -110,7 +110,7 @@
   "desc": "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.",
   "controls": [
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Flow speed",
    "Hue",
    "Curtain depth",
@@ -124,11 +124,12 @@
   "controls": [
    "Inset",
    "Bracket length",
-   "Thickness",
+   "Line width",
    "Detail lines",
    "Hue",
    "Colour amount",
-   "Beat pulse"
+   "Beat pulse",
+   "Roundness"
   ]
  },
  {
@@ -141,7 +142,8 @@
    "Iridescence",
    "Beat ripple",
    "Inner shadow",
-   "Detail"
+   "Detail",
+   "Roundness"
   ]
  },
  {
@@ -154,7 +156,8 @@
    "Glow",
    "Chase speed",
    "Warm \u2192 rainbow",
-   "Housing"
+   "Housing",
+   "Roundness"
   ]
  },
  {
@@ -920,15 +923,15 @@
  {
   "plugin": "IM Slice Src",
   "style": "Liquid",
-  "desc": "White light flows around each LED slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.",
+  "desc": "Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.",
   "controls": [
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
-   "Thickness",
+   "Streak width",
    "Glow"
   ]
  },
@@ -940,10 +943,10 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
-   "Thickness",
+   "Streak width",
    "Shine"
   ]
  },
@@ -955,7 +958,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Hue",
@@ -970,7 +973,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Surge strength",
    "Surge speed",
@@ -985,7 +988,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Braid width",
@@ -1000,7 +1003,7 @@
    "Slices",
    "Centre slice width",
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Amount of light",
    "Flow speed",
    "Spill depth",
@@ -1013,7 +1016,7 @@
   "desc": "A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.",
   "controls": [
    "Width",
-   "Corner radius",
+   "Roundness",
    "Frost",
    "Edge light",
    "Glide speed",
@@ -1028,7 +1031,7 @@
   "desc": "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.",
   "controls": [
    "Inset",
-   "Corner radius",
+   "Roundness",
    "Flow speed",
    "Hue",
    "Curtain depth",
@@ -1042,11 +1045,12 @@
   "controls": [
    "Inset",
    "Bracket length",
-   "Thickness",
+   "Line width",
    "Detail lines",
    "Hue",
    "Colour amount",
-   "Beat pulse"
+   "Beat pulse",
+   "Roundness"
   ]
  },
  {
@@ -1059,7 +1063,8 @@
    "Iridescence",
    "Beat ripple",
    "Inner shadow",
-   "Detail"
+   "Detail",
+   "Roundness"
   ]
  },
  {
@@ -1072,7 +1077,8 @@
    "Glow",
    "Chase speed",
    "Warm \u2192 rainbow",
-   "Housing"
+   "Housing",
+   "Roundness"
   ]
  },
  {
@@ -1235,6 +1241,268 @@
    "Angle",
    "Smear",
    "Flash"
+  ]
+ },
+ {
+  "plugin": "IM Carousel",
+  "style": "Carousel",
+  "desc": "A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.",
+  "controls": [
+   "Depth",
+   "Slide to the right",
+   "Gap",
+   "3D tilt",
+   "Reflection",
+   "Motion blur"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "Auto Master",
+  "desc": "Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.",
+  "controls": [
+   "Auto exposure",
+   "Auto white balance",
+   "Adaptive contrast",
+   "Detail",
+   "Colour boost",
+   "Highlight protection",
+   "Shadow detail",
+   "Glow",
+   "Debanding"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "Ultra Detail",
+  "desc": "For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.",
+  "controls": [
+   "Anti-alias edges",
+   "Fine detail",
+   "Medium detail",
+   "Large detail",
+   "Halo control",
+   "Noise guard",
+   "Sharpen",
+   "Debanding"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "Chroma Max",
+  "desc": "Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.",
+  "controls": [
+   "Colour boost",
+   "Hue purify",
+   "Colour contrast",
+   "Skin protection",
+   "Gamut safety",
+   "Brightness",
+   "Shadow tint hue",
+   "Highlight tint hue",
+   "Split-tone amount"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "HDR Fusion",
+  "desc": "Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.",
+  "controls": [
+   "Compression",
+   "Detail",
+   "Shadow lift",
+   "Highlight recovery",
+   "Local scale",
+   "Colour boost",
+   "Contrast"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "Motion Boost",
+  "desc": "Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.",
+  "controls": [
+   "Sensitivity",
+   "Streak length",
+   "Streak glow",
+   "Trail",
+   "Still sharpen",
+   "Search range"
+  ]
+ },
+ {
+  "plugin": "IM Color Engine",
+  "style": "Neon Amplify",
+  "desc": "For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.",
+  "controls": [
+   "Glow",
+   "Glow size",
+   "Threshold",
+   "Chromatic halo",
+   "Black crush",
+   "Colour boost"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Pro Clean",
+  "desc": "Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Cinema Print",
+  "desc": "The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Teal & Orange",
+  "desc": "The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Concert Vivid",
+  "desc": "For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Neon Night",
+  "desc": "Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Golden Hour",
+  "desc": "Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Bleach Bypass",
+  "desc": "Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "HDR Pop",
+  "desc": "Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
+  ]
+ },
+ {
+  "plugin": "IM Enhance",
+  "style": "Noir",
+  "desc": "Black and white with a red filter for strong skies and skin, deep contrast and film grain.",
+  "controls": [
+   "Exposure",
+   "Contrast",
+   "Clarity",
+   "Sharpness",
+   "Vibrance",
+   "Warmth",
+   "Tint",
+   "Highlight rolloff",
+   "Shadow lift",
+   "Glow",
+   "Grain"
   ]
  }
 ]

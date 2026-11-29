@@ -28,14 +28,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_LiveFX_hologram[] = {
-  { "Hue", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Scanlines", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Glitch", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Edge glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Flicker", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Background", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Beam", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Hue", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Scanlines", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glitch", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flicker", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beam", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveFX_pointcloud[] = {
   R"IMSH(
@@ -67,14 +67,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_LiveFX_pointcloud[] = {
-  { "Density", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Orbit speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Orbit angle", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Depth", 3, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Dot size", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Single colour", 6, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Density", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Orbit speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Orbit angle", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Depth", 3, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Dot size", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Single colour", 6, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveFX_clonewall[] = {
   R"IMSH(
@@ -100,16 +100,16 @@ static const float kOpt_LiveFX_clonewall_0_v[] = {0.000000f, 0.333333f, 0.666667
 static const char* const kOpt_LiveFX_clonewall_2_l[] = {"Natural", "Rainbow tiles", "Pop colours"};
 static const float kOpt_LiveFX_clonewall_2_v[] = {0.167224f, 0.501672f, 0.836120f};
 static const ImParamDef kPar_LiveFX_clonewall[] = {
-  { "Grid", 0, IM_OPTION, 1.0f, 4, kOpt_LiveFX_clonewall_0_l, kOpt_LiveFX_clonewall_0_v },
-  { "Delay per tile", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Colour mode", 2, IM_OPTION, 2.0f, 3, kOpt_LiveFX_clonewall_2_l, kOpt_LiveFX_clonewall_2_v },
-  { "Gap", 3, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Zoom", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Shuffle on beat", 5, IM_TOGGLE, 1.0f, 0, nullptr, nullptr }
+  { "Grid", 0, IM_OPTION, 1.0f, 4, kOpt_LiveFX_clonewall_0_l, kOpt_LiveFX_clonewall_0_v, IM_LR_NONE },
+  { "Delay per tile", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour mode", 2, IM_OPTION, 2.0f, 3, kOpt_LiveFX_clonewall_2_l, kOpt_LiveFX_clonewall_2_v, IM_LR_NONE },
+  { "Gap", 3, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Zoom", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shuffle on beat", 5, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_LiveFX[] = {
   { "Hologram", "The performer as a projected hologram: tinted light, scanlines, edge glow, flicker, glitch tears on the beat, and a projector beam. Dark areas fall away.", kSrc_LiveFX_hologram, kPar_LiveFX_hologram, 8, 0 },
   { "Point Cloud", "The live feed rebuilt as a 3D cloud of glowing points, pushed forward by brightness and orbiting slowly like a volumetric capture. Kicks punch the depth.", kSrc_LiveFX_pointcloud, kPar_LiveFX_pointcloud, 8, 0 },
   { "Clone Wall", "The live feed repeated in a grid, each tile a few frames behind the last so movement ripples across the wall. Pop colours per tile, and the order can reshuffle on the beat.", kSrc_LiveFX_clonewall, kPar_LiveFX_clonewall, 6, IM_HISTORY }
 };
-static const ImFamilyDef kFamily = { "IMLF", "IM Live FX", "IMMINENCE: show-stopping effects for live feeds.", IM_KIND_EFFECT, kStyles_LiveFX, 3 };
+static const ImFamilyDef kFamily = { "IMLF", "IM Live FX", "IMMINENCE: show-stopping effects for live feeds.", IM_KIND_EFFECT, kStyles_LiveFX, 3, 0 };

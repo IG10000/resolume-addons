@@ -16,12 +16,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Echo_echo[] = {
-  { "Zoom", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Rotate", 1, IM_SLIDER, 0.6200f, 0, nullptr, nullptr },
-  { "Hue drift", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 3, IM_SLIDER, 0.6500f, 0, nullptr, nullptr },
-  { "Cut-through level", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Drift", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Zoom", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rotate", 1, IM_SLIDER, 0.6200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue drift", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 3, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Cut-through level", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Drift", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Echo_echo_kaleido[] = {
   R"IMSH(
@@ -41,12 +41,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Echo_echo_kaleido_0_l[] = {"3", "4", "5", "6", "7", "8", "9", "10", "11", "12"};
 static const float kOpt_Echo_echo_kaleido_0_v[] = {0.000000f, 0.111111f, 0.222222f, 0.333333f, 0.444444f, 0.555556f, 0.666667f, 0.777778f, 0.888889f, 1.000000f};
 static const ImParamDef kPar_Echo_echo_kaleido[] = {
-  { "Segments", 0, IM_OPTION, 3.0f, 10, kOpt_Echo_echo_kaleido_0_l, kOpt_Echo_echo_kaleido_0_v },
-  { "Zoom", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Rotate", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Hue drift", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Cut-through level", 5, IM_SLIDER, 0.2000f, 0, nullptr, nullptr }
+  { "Segments", 0, IM_OPTION, 3.0f, 10, kOpt_Echo_echo_kaleido_0_l, kOpt_Echo_echo_kaleido_0_v, IM_LR_NONE },
+  { "Zoom", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rotate", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue drift", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Cut-through level", 5, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Echo_echo_vortex[] = {
   R"IMSH(
@@ -62,12 +62,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Echo_echo_vortex[] = {
-  { "Pull", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Twist", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Hue drift", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 3, IM_SLIDER, 0.6500f, 0, nullptr, nullptr },
-  { "Cut-through level", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Core glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Pull", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Twist", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue drift", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 3, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Cut-through level", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Core glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Echo_echo_stutter[] = {
   R"IMSH(
@@ -94,12 +94,12 @@ static const float kOpt_Echo_echo_stutter_0_v[] = {0.167224f, 0.501672f, 0.83612
 static const char* const kOpt_Echo_echo_stutter_1_l[] = {"2", "3", "4", "5"};
 static const float kOpt_Echo_echo_stutter_1_v[] = {0.125000f, 0.375000f, 0.625000f, 0.875000f};
 static const ImParamDef kPar_Echo_echo_stutter[] = {
-  { "Rate", 0, IM_OPTION, 1.0f, 3, kOpt_Echo_echo_stutter_0_l, kOpt_Echo_echo_stutter_0_v },
-  { "Copies", 1, IM_OPTION, 2.0f, 4, kOpt_Echo_echo_stutter_1_l, kOpt_Echo_echo_stutter_1_v },
-  { "Drift", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Persistence", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Tint hue", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Tint amount", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Rate", 0, IM_OPTION, 1.0f, 3, kOpt_Echo_echo_stutter_0_l, kOpt_Echo_echo_stutter_0_v, IM_LR_NONE },
+  { "Copies", 1, IM_OPTION, 2.0f, 4, kOpt_Echo_echo_stutter_1_l, kOpt_Echo_echo_stutter_1_v, IM_LR_NONE },
+  { "Drift", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Persistence", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tint hue", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tint amount", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Echo[] = {
   { "Tunnel", "Every frame is fed back into the next, zoomed, rotated and hue-shifted, for endless trails. Key sets what cuts through.", kSrc_Echo_echo, kPar_Echo_echo, 6, IM_FEEDBACK },
@@ -107,4 +107,4 @@ static const ImStyleDef kStyles_Echo[] = {
   { "Vortex", "Trails get pulled into a spinning vortex at the centre, cycling colour with every generation. Kicks tighten the spin.", kSrc_Echo_echo_vortex, kPar_Echo_echo_vortex, 6, IM_FEEDBACK },
   { "Stutter", "Beat-quantised freeze-frames: copies of the bright parts are stamped on every 1/2, 1/4 or 1/8 note and trail behind like a multi-exposure photo.", kSrc_Echo_echo_stutter, kPar_Echo_echo_stutter, 6, IM_HISTORY }
 };
-static const ImFamilyDef kFamily = { "IMEC", "IM Echo", "IMMINENCE: feedback trails.", IM_KIND_EFFECT, kStyles_Echo, 4 };
+static const ImFamilyDef kFamily = { "IMEC", "IM Echo", "IMMINENCE: feedback trails.", IM_KIND_EFFECT, kStyles_Echo, 4, 0 };

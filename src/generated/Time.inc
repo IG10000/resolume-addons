@@ -18,11 +18,11 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Time_slitscan_0_l[] = {"Left to right", "Bottom to top", "From centre", "Organic"};
 static const float kOpt_Time_slitscan_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Time_slitscan[] = {
-  { "Direction", 0, IM_OPTION, 0.0f, 4, kOpt_Time_slitscan_0_l, kOpt_Time_slitscan_0_v },
-  { "Depth", 1, IM_SLIDER, 0.8000f, 0, nullptr, nullptr },
-  { "Reverse", 2, IM_TOGGLE, 0.0f, 0, nullptr, nullptr },
-  { "Mix", 3, IM_SLIDER, 1.0000f, 0, nullptr, nullptr },
-  { "Wave", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Direction", 0, IM_OPTION, 0.0f, 4, kOpt_Time_slitscan_0_l, kOpt_Time_slitscan_0_v, IM_LR_NONE },
+  { "Depth", 1, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Reverse", 2, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Mix", 3, IM_SLIDER, 1.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Wave", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Time_timesplit[] = {
   R"IMSH(
@@ -36,12 +36,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Time_timesplit[] = {
-  { "Red delay", 0, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Green delay", 1, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Blue delay", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Beat pump", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Echo trails", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Saturation", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Red delay", 0, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Green delay", 1, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Blue delay", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat pump", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Echo trails", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Saturation", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Time_timetiles[] = {
   R"IMSH(
@@ -69,16 +69,16 @@ static const float kOpt_Time_timetiles_3_v[] = {0.125313f, 0.375940f, 0.626566f,
 static const char* const kOpt_Time_timetiles_5_l[] = {"Every beat", "2 per beat", "4 per beat"};
 static const float kOpt_Time_timetiles_5_v[] = {0.167224f, 0.501672f, 0.836120f};
 static const ImParamDef kPar_Time_timetiles[] = {
-  { "Tiles", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Max delay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Amount", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Split depth", 3, IM_OPTION, 2.0f, 4, kOpt_Time_timetiles_3_l, kOpt_Time_timetiles_3_v },
-  { "Borders", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Shuffle", 5, IM_OPTION, 0.0f, 3, kOpt_Time_timetiles_5_l, kOpt_Time_timetiles_5_v }
+  { "Tiles", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Max delay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Amount", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Split depth", 3, IM_OPTION, 2.0f, 4, kOpt_Time_timetiles_3_l, kOpt_Time_timetiles_3_v, IM_LR_NONE },
+  { "Borders", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shuffle", 5, IM_OPTION, 0.0f, 3, kOpt_Time_timetiles_5_l, kOpt_Time_timetiles_5_v, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Time[] = {
   { "Slit Scan", "Each slice of the frame shows a different moment in the last second, so motion stretches and bends through time.", kSrc_Time_slitscan, kPar_Time_slitscan, 5, IM_HISTORY },
   { "RGB Time Split", "Red, green and blue each lag by a different number of frames, so anything moving tears into colour ghosts. Beats stretch the gap.", kSrc_Time_timesplit, kPar_Time_timesplit, 6, IM_HISTORY },
   { "Time Tiles", "Datamosh-style tiles, each replaying a different moment from the frame buffer, reshuffled on the beat.", kSrc_Time_timetiles, kPar_Time_timetiles, 6, IM_HISTORY }
 };
-static const ImFamilyDef kFamily = { "IMTI", "IM Time", "IMMINENCE: time effects built on a frame buffer.", IM_KIND_EFFECT, kStyles_Time, 3 };
+static const ImFamilyDef kFamily = { "IMTI", "IM Time", "IMMINENCE: time effects built on a frame buffer.", IM_KIND_EFFECT, kStyles_Time, 3, 0 };

@@ -25,14 +25,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_TypeSource_type_carousel_0_l[] = {"2", "3", "4", "5", "6", "7", "8"};
 static const float kOpt_TypeSource_type_carousel_0_v[] = {0.000000f, 0.166667f, 0.333333f, 0.500000f, 0.666667f, 0.833333f, 1.000000f};
 static const ImParamDef kPar_TypeSource_type_carousel[] = {
-  { "Rows", 0, IM_OPTION, 2.0f, 7, kOpt_TypeSource_type_carousel_0_l, kOpt_TypeSource_type_carousel_0_v },
-  { "Speed", 1, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Beat snap", 2, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Outline every other row", 3, IM_TOGGLE, 1.0f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Shine", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Rows", 0, IM_OPTION, 2.0f, 7, kOpt_TypeSource_type_carousel_0_l, kOpt_TypeSource_type_carousel_0_v, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat snap", 2, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Outline every other row", 3, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shine", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_TypeSource_type_wave[] = {
   R"IMSH(
@@ -55,14 +55,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_TypeSource_type_wave_0_l[] = {"1", "2", "3", "4", "5", "6"};
 static const float kOpt_TypeSource_type_wave_0_v[] = {0.000000f, 0.200000f, 0.400000f, 0.600000f, 0.800000f, 1.000000f};
 static const ImParamDef kPar_TypeSource_type_wave[] = {
-  { "Rows", 0, IM_OPTION, 1.0f, 6, kOpt_TypeSource_type_wave_0_l, kOpt_TypeSource_type_wave_0_v },
-  { "Wave speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Amplitude", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Frequency", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Scroll", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Rows", 0, IM_OPTION, 1.0f, 6, kOpt_TypeSource_type_wave_0_l, kOpt_TypeSource_type_wave_0_v, IM_LR_NONE },
+  { "Wave speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Amplitude", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Frequency", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Scroll", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_TypeSource_type_cylinder[] = {
   R"IMSH(
@@ -101,14 +101,14 @@ static const float kOpt_TypeSource_type_cylinder_0_v[] = {0.000000f, 0.333333f, 
 static const char* const kOpt_TypeSource_type_cylinder_3_l[] = {"1", "2", "3", "4"};
 static const float kOpt_TypeSource_type_cylinder_3_v[] = {0.000000f, 0.333333f, 0.666667f, 1.000000f};
 static const ImParamDef kPar_TypeSource_type_cylinder[] = {
-  { "Drums", 0, IM_OPTION, 1.0f, 4, kOpt_TypeSource_type_cylinder_0_l, kOpt_TypeSource_type_cylinder_0_v },
-  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Radius", 2, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Words around drum", 3, IM_OPTION, 2.0f, 4, kOpt_TypeSource_type_cylinder_3_l, kOpt_TypeSource_type_cylinder_3_v },
-  { "Hue", 4, IM_SLIDER, 0.8500f, 0, nullptr, nullptr },
-  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Background", 6, IM_SLIDER, 0.2000f, 0, nullptr, nullptr },
-  { "Beat snap", 7, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Drums", 0, IM_OPTION, 1.0f, 4, kOpt_TypeSource_type_cylinder_0_l, kOpt_TypeSource_type_cylinder_0_v, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Radius", 2, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Words around drum", 3, IM_OPTION, 2.0f, 4, kOpt_TypeSource_type_cylinder_3_l, kOpt_TypeSource_type_cylinder_3_v, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 6, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat snap", 7, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_TypeSource_type_slam[] = {
   R"IMSH(
@@ -144,14 +144,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_TypeSource_type_slam_0_l[] = {"2", "3", "4", "5", "6"};
 static const float kOpt_TypeSource_type_slam_0_v[] = {0.000000f, 0.250000f, 0.500000f, 0.750000f, 1.000000f};
 static const ImParamDef kPar_TypeSource_type_slam[] = {
-  { "Rows", 0, IM_OPTION, 1.0f, 5, kOpt_TypeSource_type_slam_0_l, kOpt_TypeSource_type_slam_0_v },
-  { "Slam time", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Overshoot", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Motion blur", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.9500f, 0, nullptr, nullptr },
-  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Flash", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Rows", 0, IM_OPTION, 1.0f, 5, kOpt_TypeSource_type_slam_0_l, kOpt_TypeSource_type_slam_0_v, IM_LR_NONE },
+  { "Slam time", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Overshoot", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Motion blur", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.9500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fill letters with clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 6, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flash", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_TypeSource_type_echo[] = {
   R"IMSH(
@@ -182,14 +182,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_TypeSource_type_echo_0_l[] = {"3", "4", "5", "6", "7", "8", "9", "10", "11", "12"};
 static const float kOpt_TypeSource_type_echo_0_v[] = {0.000000f, 0.111111f, 0.222222f, 0.333333f, 0.444444f, 0.555556f, 0.666667f, 0.777778f, 0.888889f, 1.000000f};
 static const ImParamDef kPar_TypeSource_type_echo[] = {
-  { "Copies", 0, IM_OPTION, 3.0f, 10, kOpt_TypeSource_type_echo_0_l, kOpt_TypeSource_type_echo_0_v },
-  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Spread", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Size", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.8000f, 0, nullptr, nullptr },
-  { "Rainbow", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Fill letters with clip", 6, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Background", 7, IM_SLIDER, 0.2000f, 0, nullptr, nullptr }
+  { "Copies", 0, IM_OPTION, 3.0f, 10, kOpt_TypeSource_type_echo_0_l, kOpt_TypeSource_type_echo_0_v, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Spread", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Size", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rainbow", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fill letters with clip", 6, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 7, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TypeSource[] = {
   { "Carousel", "The scrolling word rows from the Kinetic type source, now as an effect: alternating directions, outline rows, a light sweep, and optional beat-snapped motion. Change the word in Word.", kSrc_TypeSource_type_carousel, kPar_TypeSource_type_carousel, 8, IM_TEXT },
@@ -198,4 +198,4 @@ static const ImStyleDef kStyles_TypeSource[] = {
   { "Slam", "On every beat a row slams in from alternating sides with overshoot, motion blur and a flash, building a stack.", kSrc_TypeSource_type_slam, kPar_TypeSource_type_slam, 8, IM_TEXT },
   { "Echo Stack", "A solid word at the centre throws a stream of outline copies that grow outward through the colour wheel. Beats push the stream.", kSrc_TypeSource_type_echo, kPar_TypeSource_type_echo, 8, IM_TEXT }
 };
-static const ImFamilyDef kFamily = { "IMTS", "IM Type Source", "IMMINENCE: kinetic type generator. Type your word in Word.", IM_KIND_SOURCE, kStyles_TypeSource, 5 };
+static const ImFamilyDef kFamily = { "IMTS", "IM Type Source", "IMMINENCE: kinetic type generator. Type your word in Word.", IM_KIND_SOURCE, kStyles_TypeSource, 5, IM_F_MASK | IM_F_COLOR };

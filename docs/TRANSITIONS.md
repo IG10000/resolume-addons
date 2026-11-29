@@ -93,7 +93,7 @@ fixed quickly. Menu names can be worded slightly differently between Arena versi
 
 | Transition | What happens |
 |---|---|
-| **IM Carousel** (next update) | The old clip slides out while the new one slides in beside it, like a cinematic carousel with depth, tilt and a floor reflection |
+| **IM Carousel** | The old clip slides out while the new one slides in beside it, like a cinematic carousel with depth, tilt and a floor reflection |
 | **IM Liquid Wipe** | A smooth liquid front with a glossy rim washes the new clip in |
 | **IM Flash Burn** | The old clip blows out into a bright flash, and the new clip comes out of the light |
 | **IM Whip Zoom** | The old clip rockets into the screen, and the new one whips back out |

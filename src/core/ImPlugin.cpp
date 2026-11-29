@@ -13,6 +13,8 @@ namespace
 {
 const char* kQualityLabels[] = { "High", "Medium", "Low" };
 const char* kBackgroundLabels[] = { "See-through", "Black" };
+const char* kLayoutLabels[]     = { "Equal columns", "Arena's output", "From file" };
+const char* kLayoutLabelsMask[] = { "Whole picture", "Arena's output", "From file" };
 const float kQualityScale[]  = { 1.0f, 0.75f, 0.5f };
 const char* kDefaultWord     = "IMMINENCE";
 const int kHistFrames        = 48;
@@ -34,6 +36,8 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 	family( fam )
 {
 	startTime = lastFrame = std::chrono::steady_clock::now();
+	for( int k = 0; k < imslice::kRows; ++k )
+		sliceParam[ k ] = -1;
 
 	switch( family.kind )
 	{
@@ -73,6 +77,26 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 		wordParam = AddHostParam( { R_WORD } );
 		fontParam = AddHostParam( { R_FONT } );
 	}
+	if( family.features & ( IM_F_SLICES | IM_F_MASK ) )
+	{
+		layoutModeParam = AddHostParam( { R_LAYOUT_MODE } );
+		layoutFileParam = AddHostParam( { R_LAYOUT_FILE } );
+		for( int k = 0; k < imslice::kRows; ++k )
+		{
+			HostParam hp;
+			hp.role          = R_SLICE;
+			hp.slice         = k;
+			sliceParam[ k ] = AddHostParam( hp );
+		}
+	}
+	if( family.features & IM_F_COLOR )
+	{
+		colorParam = AddHostParam( { R_COLOR_H } );
+		AddHostParam( { R_COLOR_S } );
+		AddHostParam( { R_COLOR_B } );
+	}
+	if( family.features & IM_F_THICK )
+		thickParam = AddHostParam( { R_THICK } );
 	if( family.kind != IM_KIND_MIXER )
 		beatParam = AddHostParam( { R_BEAT } );
 	if( family.kind == IM_KIND_EFFECT )
@@ -173,6 +197,44 @@ int ImPlugin::AddHostParam( HostParam p )
 		SetParamInfo( i, "Unlock code", FF_TYPE_TEXT, "" );
 		SetParamGroup( i, "Licence" );
 		break;
+	case R_LAYOUT_MODE:
+	{
+		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : kLayoutLabelsMask;
+		p.value             = ( family.features & IM_F_SLICES ) ? 1.0f : 0.0f;
+		SetOptionParamInfo( i, "Slice layout", 3, p.value );
+		for( int k = 0; k < 3; ++k )
+			SetParamElementInfo( i, (unsigned int)k, labels[ k ], (float)k );
+		SetParamGroup( i, "Slices" );
+		break;
+	}
+	case R_LAYOUT_FILE:
+		SetFileParamInfo( i, "Layout file", { "xml" }, "" );
+		SetParamGroup( i, "Slices" );
+		break;
+	case R_SLICE:
+	{
+		std::string name = "Slice " + std::to_string( p.slice + 1 );
+		SetParamInfo( i, name.c_str(), FF_TYPE_BOOLEAN, true );
+		SetParamGroup( i, "Slices" );
+		p.value = 1.0f;
+		break;
+	}
+	case R_COLOR_H:
+		SetParamInfo( i, "Hue", FF_TYPE_HUE, 0.0f );
+		p.value = 0.0f;
+		break;
+	case R_COLOR_S:
+		SetParamInfo( i, "Saturation", FF_TYPE_SATURATION, 0.0f );
+		p.value = 0.0f;
+		break;
+	case R_COLOR_B:
+		SetParamInfo( i, "Brightness", FF_TYPE_BRIGHTNESS, 1.0f );
+		p.value = 1.0f;
+		break;
+	case R_THICK:
+		SetParamInfo( i, "Thickness", FF_TYPE_STANDARD, 0.5f );
+		p.value = 0.5f;
+		break;
 	}
 	params.push_back( p );
 	return (int)i;
@@ -195,9 +257,13 @@ void ImPlugin::UpdateVisibility( bool raise )
 		const HostParam& p = params[ i ];
 		bool visible       = true;
 		if( p.role == R_STYLE_PARAM )
-			visible = p.style == style;
+			visible = p.style == style && !( p.def->layoutRole == IM_LR_COLUMNS && LayoutActive() );
 		else if( p.role == R_WORD || p.role == R_FONT )
 			visible = styleText;
+		else if( p.role == R_LAYOUT_FILE )
+			visible = LayoutMode() == 2;
+		else if( p.role == R_SLICE )
+			visible = LayoutActive() && p.slice < (int)layout.slices.size();
 		SetParamVisibility( (unsigned int)i, visible, raise );
 	}
 }
@@ -247,6 +313,10 @@ FFResult ImPlugin::SetFloatParameter( unsigned int index, float value )
 	case R_BACKGROUND:
 		p.value = std::round( value );
 		break;
+	case R_LAYOUT_MODE:
+	case R_LAYOUT_FILE:
+		p.value = std::round( value );
+		break;
 	case R_STYLE_PARAM:
 		p.value = p.def->kind == IM_OPTION ? std::round( value ) : value;
 		break;
@@ -269,7 +339,7 @@ FFResult ImPlugin::SetTextParameter( unsigned int index, const char* value )
 	if( index >= params.size() )
 		return FF_FAIL;
 	HostParam& p = params[ index ];
-	if( p.role != R_WORD && p.role != R_UNLOCK )
+	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE )
 		return FF_FAIL;
 	p.text = value ? value : "";
 	if( p.role == R_UNLOCK && !p.text.empty() )
@@ -282,7 +352,7 @@ char* ImPlugin::GetTextParameter( unsigned int index )
 	if( index >= params.size() )
 		return (char*)FF_FAIL;
 	HostParam& p = params[ index ];
-	if( p.role != R_WORD && p.role != R_UNLOCK )
+	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE )
 		return (char*)FF_FAIL;
 	return const_cast< char* >( p.text.c_str() );
 }
@@ -314,7 +384,17 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		break;
 	case R_WORD:
 	case R_UNLOCK:
+	case R_LAYOUT_FILE:
 		return (char*)FF_FAIL;
+	case R_LAYOUT_MODE:
+	{
+		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : kLayoutLabelsMask;
+		std::snprintf( buf, sizeof( buf ), "%s", labels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
+		break;
+	}
+	case R_SLICE:
+		std::snprintf( buf, sizeof( buf ), "%s", p.value > 0.5f ? "On" : "Off" );
+		break;
 	case R_STYLE_PARAM:
 		if( p.def->kind == IM_OPTION )
 		{
@@ -333,6 +413,107 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		break;
 	}
 	return buf;
+}
+
+// ------------------------------------------------------------------------------------------------ slice layout
+
+int ImPlugin::LayoutMode() const
+{
+	if( layoutModeParam < 0 )
+		return 0;
+	return std::max( 0, std::min( 2, (int)std::lround( params[ layoutModeParam ].value ) ) );
+}
+
+bool ImPlugin::LayoutActive() const
+{
+	return LayoutMode() > 0 && layoutLoaded && !layout.slices.empty();
+}
+
+void ImPlugin::ApplyLayoutNames( bool raise )
+{
+	for( int k = 0; k < imslice::kRows; ++k )
+	{
+		if( sliceParam[ k ] < 0 )
+			continue;
+		std::string name = LayoutActive() && k < (int)layout.slices.size() ? layout.slices[ k ].name : "Slice " + std::to_string( k + 1 );
+		SetParamDisplayName( (unsigned int)sliceParam[ k ], name, raise );
+	}
+	if( layoutModeParam >= 0 )
+	{
+		std::string label = "Slice layout";
+		if( !layoutStatus.empty() )
+			label += ": " + layoutStatus;
+		if( label.size() > 60 )
+			label = label.substr( 0, 57 ) + "...";
+		SetParamDisplayName( (unsigned int)layoutModeParam, label, raise );
+	}
+}
+
+// Finds and (re)loads the layout. Checks the files every few seconds, so saving the preset again in Arena updates the
+// plugin by itself.
+void ImPlugin::RefreshLayout()
+{
+	if( layoutModeParam < 0 )
+		return;
+	int mode         = LayoutMode();
+	std::string file = mode == 2 && layoutFileParam >= 0 ? params[ layoutFileParam ].text : std::string();
+	auto now         = std::chrono::steady_clock::now();
+	bool changed     = mode != layoutModeSeen || file != layoutFileSeen;
+	if( !changed && now - layoutChecked < std::chrono::milliseconds( 2500 ) )
+		return;
+	layoutChecked  = now;
+	layoutModeSeen = mode;
+	layoutFileSeen = file;
+	std::string path = mode == 1 ? imslice::FindArenaLayout() : file;
+	long long stamp  = imslice::FileStamp( path );
+	if( !changed && path == layoutPath && stamp == layoutStamp )
+		return;
+	layoutPath   = path;
+	layoutStamp  = stamp;
+	layoutLoaded = false;
+	layoutStatus.clear();
+	if( mode > 0 )
+	{
+		std::string err;
+		imslice::Layout l;
+		if( !path.empty() && imslice::LoadLayoutFile( path, l, err ) )
+		{
+			layout       = std::move( l );
+			layoutLoaded = true;
+			layoutStatus = layout.name + " (" + std::to_string( layout.slices.size() ) + " slices)";
+		}
+		else if( path.empty() )
+			layoutStatus = mode == 1 ? "no saved layout found" : "choose a file";
+		else
+			layoutStatus = err;
+	}
+	layoutDirty = true;
+	ApplyLayoutNames( true );
+	UpdateVisibility( true );
+}
+
+void ImPlugin::UploadLayout()
+{
+	if( !sliceTex || !LayoutActive() )
+		return;
+	float round = 0.0f;
+	int style   = StyleIndex();
+	for( const HostParam& p : params )
+		if( p.role == R_STYLE_PARAM && p.style == style && p.def->layoutRole == IM_LR_ROUND )
+			round = p.value;
+	std::vector< bool > on( layout.slices.size(), true );
+	for( size_t k = 0; k < on.size() && k < (size_t)imslice::kRows; ++k )
+		on[ k ] = sliceParam[ k ] < 0 || params[ sliceParam[ k ] ].value > 0.5f;
+	if( !layoutDirty && std::fabs( round - packedRound ) < 1e-4f && on == packedOn )
+		return;
+	std::vector< float > data;
+	imslice::Pack( layout, on, round, data );
+	glBindTexture( GL_TEXTURE_2D, sliceTex );
+	glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, imslice::kTexW, imslice::kRows, GL_RGBA, GL_FLOAT, data.data() );
+	glBindTexture( GL_TEXTURE_2D, 0 );
+	packedRound = round;
+	packedOn    = on;
+	layoutDirty = false;
 }
 
 // ------------------------------------------------------------------------------------------------ GL helpers
@@ -608,6 +789,16 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 	glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
 	glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
 	glBindTexture( GL_TEXTURE_2D_ARRAY, 0 );
+	std::vector< float > zeros( (size_t)imslice::kTexW * imslice::kRows * 4, 0.0f );
+	glGenTextures( 1, &sliceTex );
+	glBindTexture( GL_TEXTURE_2D, sliceTex );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA32F, imslice::kTexW, imslice::kRows, 0, GL_RGBA, GL_FLOAT, zeros.data() );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+	glBindTexture( GL_TEXTURE_2D, 0 );
+	layoutDirty = true;
 	return CFFGLPlugin::InitGL( vp );
 }
 
@@ -627,7 +818,7 @@ FFResult ImPlugin::DeInitGL()
 	FreeTarget( src2 );
 	FreeTarget( out[ 0 ] );
 	FreeTarget( out[ 1 ] );
-	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray } )
+	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray, &sliceTex } )
 		if( *t )
 		{
 			glDeleteTextures( 1, t );
@@ -663,6 +854,8 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	}
 
 	UpdateClock();
+	RefreshLayout();
+	UploadLayout();
 	bool locked = !imlic::IsUnlocked();
 	if( !locked && !unlockedShown )
 	{
@@ -747,6 +940,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 			{ "uHist", GL_TEXTURE_2D_ARRAY, histTex ? histTex : dummyArray },
 			{ "uGlyph", GL_TEXTURE_2D, glyphTex ? glyphTex : dummy2D },
 			{ "uSrc2", GL_TEXTURE_2D, src2.tex ? src2.tex : dummy2D },
+			{ "uSlices", GL_TEXTURE_2D, sliceTex ? sliceTex : dummy2D },
 		};
 		for( int u = 0; u < (int)( sizeof( binds ) / sizeof( binds[ 0 ] ) ); ++u )
 		{
@@ -756,13 +950,32 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		}
 		glActiveTexture( GL_TEXTURE0 );
 
-		float pv[ 8 ] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+		float pv[ 12 ] = { 0 };
 		for( const HostParam& p : params )
-			if( p.role == R_STYLE_PARAM && p.style == style && p.def->slot >= 0 && p.def->slot < 8 )
+			if( p.role == R_STYLE_PARAM && p.style == style && p.def->slot >= 0 && p.def->slot < 12 )
 				pv[ p.def->slot ] = ShaderValue( p );
-		static const char* slotNames[ 8 ] = { "uP0", "uP1", "uP2", "uP3", "uP4", "uP5", "uP6", "uP7" };
-		for( int k = 0; k < 8; ++k )
+		static const char* slotNames[ 12 ] = { "uP0", "uP1", "uP2", "uP3", "uP4", "uP5", "uP6", "uP7", "uP8", "uP9", "uP10", "uP11" };
+		for( int k = 0; k < 12; ++k )
 			glUniform1f( prg->Loc( slotNames[ k ] ), pv[ k ] );
+
+		// slices, colour and thickness
+		bool active = LayoutActive();
+		glUniform1f( prg->Loc( "uLayout" ), active ? 1.0f : 0.0f );
+		glUniform1f( prg->Loc( "uSliceN" ), active ? (float)layout.slices.size() : 0.0f );
+		glUniform1f( prg->Loc( "uSliceMask" ), active && ( family.features & IM_F_MASK ) ? 1.0f : 0.0f );
+		glUniform1f( prg->Loc( "uThickLog" ), thickParam >= 0 ? ( params[ thickParam ].value - 0.5f ) * 3.0f : 0.0f );
+		float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
+		if( colorParam >= 0 )
+		{
+			float h = params[ colorParam ].value, sat = params[ colorParam + 1 ].value, v = params[ colorParam + 2 ].value;
+			for( int c = 0; c < 3; ++c )
+			{
+				float k  = std::fmod( h * 6.0f + ( c == 0 ? 0.0f : c == 1 ? 4.0f : 2.0f ), 6.0f );
+				float hc = std::max( 0.0f, std::min( 1.0f, std::fabs( k - 3.0f ) - 1.0f ) );
+				tint[ c ] = v * ( 1.0f - sat + sat * hc );
+			}
+		}
+		glUniform3f( prg->Loc( "uTintInv" ), 1.0f - tint[ 0 ], 1.0f - tint[ 1 ], 1.0f - tint[ 2 ] );
 
 		float tempo = bpm > 1.0f ? bpm : 120.0f;
 		glUniform2f( prg->Loc( "uRes" ), (float)IW, (float)IH );

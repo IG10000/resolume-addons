@@ -29,12 +29,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrHaloIris_tr_iris[] = {
-  { "Ring glow", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Refraction", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Ring colour (0 = white)", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Wobble", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Ring glow", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Refraction", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ring colour (0 = white)", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Wobble", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrHaloIris[] = {
   { "Halo Iris", "B opens out of the centre inside an expanding ring of light that wobbles like liquid and bends both pictures at its edge.", kSrc_TrHaloIris_tr_iris, kPar_TrHaloIris_tr_iris, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT6", "IM Halo Iris", "IMMINENCE transition: expanding ring of light.", IM_KIND_MIXER, kStyles_TrHaloIris, 1 };
+static const ImFamilyDef kFamily = { "IMT6", "IM Halo Iris", "IMMINENCE transition: expanding ring of light.", IM_KIND_MIXER, kStyles_TrHaloIris, 1, 0 };

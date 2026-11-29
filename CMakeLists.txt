@@ -17,7 +17,8 @@ add_library(imcore OBJECT
     ${FFGL_SOURCES}
     src/core/ImPlugin.cpp
     src/core/ImLicense.cpp
-    src/core/ImText.cpp)
+    src/core/ImText.cpp
+    src/core/ImSlices.cpp)
 
 target_include_directories(imcore PUBLIC
     ${FFGL_DIR}/source/lib
@@ -33,7 +34,7 @@ if(WIN32)
         set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         set_property(TARGET imcore PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     endif()
-    set(IM_GL_LIBS ${FFGL_DIR}/deps/glew-2.1.0/lib/Release/x64/glew32s.lib opengl32)
+    set(IM_GL_LIBS ${FFGL_DIR}/deps/glew-2.1.0/lib/Release/x64/glew32s.lib opengl32 shell32)
 else()
     find_package(OpenGL REQUIRED)
     find_package(GLEW REQUIRED)

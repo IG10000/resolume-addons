@@ -1,7 +1,7 @@
 # The IMMINENCE Colour & Detail Engine
 
-**Status:** in the browser test page now (category **Engine**). It goes into the Arena plugins as **IM Color Engine**
-in the next update.
+**In Arena:** the effect **IM Color Engine** (pick the mode with **Style**). The same looks are in the browser test page
+under **Engine**. The simpler looks are in **IM Enhance**.
 
 This page explains how the Engine works: first in plain words, then the exact algorithms for anyone who wants the
 detail.

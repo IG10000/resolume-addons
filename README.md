@@ -1,10 +1,12 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-29 plugins for **Resolume Arena 7 on Windows**: borders, auras, live-camera looks, overlays, masks, kinetic type,
-feedback, time effects and transitions. Every effect follows Arena's BPM.
+32 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, colour and detail enhancement,
+auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects and transitions. Every effect follows
+Arena's BPM.
 
 - **Download:** go to [Releases](../../releases), open the newest release, download **IMMINENCE-Windows.zip**.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
+- **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
 - **The Colour & Detail Engine (how it works):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md)
 - **Try the looks in a browser first:** open [`preview/index.html`](preview/index.html) (download it and double-click).
@@ -15,6 +17,8 @@ feedback, time effects and transitions. Every effect follows Arena's BPM.
 
 | In Arena | What it is | Styles |
 |---|---|---|
+| **IM Color Engine** | Effect: measures every frame, then fixes and pushes colour, detail and motion | Auto Master, Ultra Detail, Chroma Max, HDR Fusion, Motion Boost, Neon Amplify |
+| **IM Enhance** | Effect: cinematic colour looks for anything that plays | Pro Clean, Cinema Print, Teal & Orange, Concert Vivid, Neon Night, Golden Hour, Bleach Bypass, HDR Pop, Noir |
 | **IM Slice Trace** | Effect: liquid light borders for each LED slice | Liquid, Mercury, Neon Liquid, Surge, Braid, Spill |
 | **IM Halo** | Effect: premium frames for keynotes and concerts | Glass Frame, Aurora, Corners |
 | **IM Borders** | Effect: classic borders | Chrome Ribbon, Bulb Marquee |
@@ -34,7 +38,7 @@ feedback, time effects and transitions. Every effect follows Arena's BPM.
 | **IM Echo** | Effect: feedback trails | Tunnel, Kaleido, Vortex, Stutter |
 | **IM Melt** | Effect: liquid feedback | Paint, Drip, Marble, Inferno |
 | **IM Time** | Effect: time tricks | Slit Scan, RGB Time Split, Time Tiles |
-| **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum** | Transitions | one each |
+| **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel** | Transitions | one each |
 
 ---
 
@@ -44,7 +48,7 @@ feedback, time effects and transitions. Every effect follows Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 29 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 32 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.
@@ -101,15 +105,18 @@ A source makes its own picture, so it lives in a clip slot like a video:
 One difference: **Glass Frame** can't frost the picture under it when it's a source, because a source can't see the
 other layers. Use the **IM Halo** effect for the frosted look.
 
-### Slice Trace and your LED slices
+### Borders on your real LED slices
 
-Plugins can't see Arena's slices, so you tell Slice Trace your layout:
+The border plugins (Slice Trace, Halo, Borders and their sources) draw around **your real Advanced Output slices**:
+diamonds, L shapes, strips, rotated slices.
 
-- **Slices:** how many LED sections, side by side (1 to 5).
-- **Centre slice width:** how much wider the middle section is (for left / big centre / right stages).
-- **Inset** and **Corner radius:** where the line sits inside each slice, and how round its corners are.
+1. In **Advanced Output**, save your setup as a **preset**.
+2. Add the border plugin. Under **Slices** it lists your slices by name, like Arena's own Slice Outline.
+3. Switch slices on or off, pick a **colour**, set the **Thickness** and **Roundness**.
 
-Put it on the composition, then line it up with your slices once.
+Save the preset again after changing your slices and the borders follow within a few seconds. **Slice layout → From
+file** lets you pick a preset yourself, and **Equal columns** brings back the old side-by-side columns.
+IM Type Source and IM Caustics Src can stay inside the slices you pick. Full guide: [docs/SLICES.md](docs/SLICES.md).
 
 ### Transitions
 
@@ -133,6 +140,8 @@ Every plugin uses the same layout, so once you know one you know them all:
 - **Style:** pick the look. The controls below change to match the style you picked.
 - **Look controls:** the style's own sliders, dropdowns and switches.
 - **Word / Font:** for text styles. Type anything into **Word**.
+- **Slices, colour, Thickness:** on the border plugins (and Type Source / Caustics Src). See
+  [docs/SLICES.md](docs/SLICES.md).
 - **Beat punch:** how hard the beat hits. 0% = no beat pulses, 100% = full punch. Everything follows Arena's BPM
   and **Tap**.
 - **Mix:** 0% = the untouched clip, 100% = the full effect.

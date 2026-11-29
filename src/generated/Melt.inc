@@ -16,12 +16,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Melt_melt[] = {
-  { "Flow", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Scale", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Inject", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Turbulence", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Colour bleed", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Flow", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Scale", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Inject", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour bleed", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Melt_melt_drip[] = {
   R"IMSH(
@@ -37,12 +37,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Melt_melt_drip[] = {
-  { "Flow", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Wobble", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Inject", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Drip variance", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Colour bleed", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Flow", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Wobble", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Inject", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Drip variance", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour bleed", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Melt_melt_marble[] = {
   R"IMSH(
@@ -68,12 +68,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Melt_melt_marble_2_l[] = {"2", "3", "4", "5", "6"};
 static const float kOpt_Melt_melt_marble_2_v[] = {0.000000f, 0.250000f, 0.500000f, 0.750000f, 1.000000f};
 static const ImParamDef kPar_Melt_melt_marble[] = {
-  { "Swirl", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Decay", 1, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Vortices", 2, IM_OPTION, 2.0f, 5, kOpt_Melt_melt_marble_2_l, kOpt_Melt_melt_marble_2_v },
-  { "Inject", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Comb density", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Colour bleed", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Swirl", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Decay", 1, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vortices", 2, IM_OPTION, 2.0f, 5, kOpt_Melt_melt_marble_2_l, kOpt_Melt_melt_marble_2_v, IM_LR_NONE },
+  { "Inject", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Comb density", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour bleed", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Melt_melt_inferno[] = {
   R"IMSH(
@@ -91,12 +91,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Melt_melt_inferno[] = {
-  { "Rise", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Cooling", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Turbulence", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Fuel", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Flame hue", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Clip mix", 5, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Rise", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Cooling", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Fuel", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flame hue", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Clip mix", 5, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Melt[] = {
   { "Paint", "Feedback pushed through a curl-noise flow field, so the clip smears and swirls like wet paint. Beats stir it harder.", kSrc_Melt_melt, kPar_Melt_melt, 6, IM_FEEDBACK },
@@ -104,4 +104,4 @@ static const ImStyleDef kStyles_Melt[] = {
   { "Marble", "Orbiting vortices swirl the trails into marbled paper patterns, with the clip combed in as stripes.", kSrc_Melt_melt_marble, kPar_Melt_melt_marble, 6, IM_FEEDBACK },
   { "Inferno", "The clip feeds a fire: heat rises through curling turbulence and cools from white to yellow to red to black.", kSrc_Melt_melt_inferno, kPar_Melt_melt_inferno, 6, IM_FEEDBACK }
 };
-static const ImFamilyDef kFamily = { "IMME", "IM Melt", "IMMINENCE: liquid feedback that smears, drips, marbles and burns.", IM_KIND_EFFECT, kStyles_Melt, 4 };
+static const ImFamilyDef kFamily = { "IMME", "IM Melt", "IMMINENCE: liquid feedback that smears, drips, marbles and burns.", IM_KIND_EFFECT, kStyles_Melt, 4, 0 };

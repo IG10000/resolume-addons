@@ -38,12 +38,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Reveal_typemask_4_l[] = {"1", "2", "3", "4", "5"};
 static const float kOpt_Reveal_typemask_4_v[] = {0.000000f, 0.250000f, 0.500000f, 0.750000f, 1.000000f};
 static const ImParamDef kPar_Reveal_typemask[] = {
-  { "Scale", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Outside dim", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Motion", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Rows", 4, IM_OPTION, 0.0f, 5, kOpt_Reveal_typemask_4_l, kOpt_Reveal_typemask_4_v },
-  { "Hue", 5, IM_SLIDER, 0.8000f, 0, nullptr, nullptr }
+  { "Scale", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Outside dim", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Motion", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rows", 4, IM_OPTION, 0.0f, 5, kOpt_Reveal_typemask_4_l, kOpt_Reveal_typemask_4_v, IM_LR_NONE },
+  { "Hue", 5, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Reveal_flipgrid[] = {
   R"IMSH(
@@ -77,12 +77,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Reveal_flipgrid_0_l[] = {"2", "3", "4", "5", "6", "7", "8", "9", "10"};
 static const float kOpt_Reveal_flipgrid_0_v[] = {0.000000f, 0.125000f, 0.250000f, 0.375000f, 0.500000f, 0.625000f, 0.750000f, 0.875000f, 1.000000f};
 static const ImParamDef kPar_Reveal_flipgrid[] = {
-  { "Tile rows", 0, IM_OPTION, 2.0f, 9, kOpt_Reveal_flipgrid_0_l, kOpt_Reveal_flipgrid_0_v },
-  { "Flip speed", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Stagger", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Back look", 3, IM_SLIDER, 0.8000f, 0, nullptr, nullptr },
-  { "Gap", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Perspective", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Tile rows", 0, IM_OPTION, 2.0f, 9, kOpt_Reveal_flipgrid_0_l, kOpt_Reveal_flipgrid_0_v, IM_LR_NONE },
+  { "Flip speed", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Stagger", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Back look", 3, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Gap", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Perspective", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Reveal_disintegrate[] = {
   R"IMSH(
@@ -123,16 +123,16 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Reveal_disintegrate_0_l[] = {"2 beats", "4 beats", "8 beats", "16 beats"};
 static const float kOpt_Reveal_disintegrate_0_v[] = {0.125313f, 0.375940f, 0.626566f, 0.877193f};
 static const ImParamDef kPar_Reveal_disintegrate[] = {
-  { "Cycle", 0, IM_OPTION, 1.0f, 4, kOpt_Reveal_disintegrate_0_l, kOpt_Reveal_disintegrate_0_v },
-  { "Grain size", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Drift", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Ember glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Turbulence", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Ember hue", 5, IM_SLIDER, 0.0600f, 0, nullptr, nullptr }
+  { "Cycle", 0, IM_OPTION, 1.0f, 4, kOpt_Reveal_disintegrate_0_l, kOpt_Reveal_disintegrate_0_v, IM_LR_NONE },
+  { "Grain size", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Drift", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ember glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ember hue", 5, IM_SLIDER, 0.0600f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Reveal[] = {
   { "Type Cutout", "The clip shows only through a giant word that punches on the beat. Raise Rows to tile it into scrolling lines.", kSrc_Reveal_typemask, kPar_Reveal_typemask, 6, IM_TEXT },
   { "Flip Grid", "The frame splits into tiles that flip over in a 3D wave every bar, revealing a hue-shifted back side. The wave origin alternates.", kSrc_Reveal_flipgrid, kPar_Reveal_flipgrid, 6, 0 },
   { "Disintegrate", "The clip crumbles into glowing particles that blow away on the wind, then reassembles, over 2 to 16 beats.", kSrc_Reveal_disintegrate, kPar_Reveal_disintegrate, 6, 0 }
 };
-static const ImFamilyDef kFamily = { "IMRV", "IM Reveal", "IMMINENCE: type cut-outs, flipping tiles and particle dissolves.", IM_KIND_EFFECT, kStyles_Reveal, 3 };
+static const ImFamilyDef kFamily = { "IMRV", "IM Reveal", "IMMINENCE: type cut-outs, flipping tiles and particle dissolves.", IM_KIND_EFFECT, kStyles_Reveal, 3, 0 };

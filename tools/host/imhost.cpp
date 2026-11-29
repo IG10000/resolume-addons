@@ -211,8 +211,8 @@ int main( int argc, char** argv )
 	for( auto& t : texts ) SetText( inst, t.first, t.second.c_str() );
 	if( !unlock.empty() ) SetText( inst, ParamIndex( inst, n, "Unlock code" ), unlock.c_str() );
 
-	if( list )
-	{
+	auto printList = [ & ]() {
+		{
 		printf( "%s  (%s)  type=%u  params=%d\n", name, info->PluginUniqueID[ 0 ] ? std::string( info->PluginUniqueID, 4 ).c_str() : "", info->PluginType, n );
 		for( int i = 0; i < n; ++i )
 		{
@@ -233,6 +233,10 @@ int main( int argc, char** argv )
 					( disp && disp != (char*)(uintptr_t)FF_FAIL ) ? disp : "-", ne > 1 && ne != FF_FAIL ? ( " (" + std::to_string( ne ) + " choices)" ).c_str() : "" );
 		}
 	}
+
+	};
+	if( list )
+		printList();
 
 	// sources
 	std::string pre;
@@ -330,6 +334,11 @@ int main( int argc, char** argv )
 			printf( "wrote %s (mean alpha %.2f)\n", fn, alphaSum / ( (double)W * H * 255.0 ) );
 		}
 		glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+	}
+	if( list )
+	{
+		printf( "--- after rendering ---\n" );
+		printList();
 	}
 	Call( FF_DEINSTANTIATE_GL, U( 0 ), inst );
 	Call( FF_DEINITIALISE, U( 0 ), nullptr );

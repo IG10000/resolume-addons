@@ -5,7 +5,8 @@
 static const char* const kSrc_BordersSrc_chrome[] = {
   R"IMSH(
 float chromeH(vec2 p,vec2 b,float w,float t,out float ww,out float edge){
-  edge=-sdRB(p,b,0.);
+  float s_,L_,id_;edge=-frameGeo(p,b,min(mix(0.,.45,uP6*uP6),min(b.x,b.y)-.002),0.,s_,L_,id_);
+  if(uLayout>.5&&id_>=0.)w=min(w,.3*slSize(int(id_+.5)));
   float wob=(fbm(p*2.2+vec2(t,-t*.7))-.5)*w*.8;
   ww=w+wob;
   float x=clamp(edge/ww,0.,1.);
@@ -16,7 +17,7 @@ float chromeH(vec2 p,vec2 b,float w,float t,out float ww,out float edge){
 }
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec2 b=A*.5;
-  float w=mix(.03,.15,uP0);float t=uTime*mix(.03,.5,uP1);float k=kick();
+  float w=mix(.03,.15,uP0)*thick();float t=uTime*mix(.03,.5,uP1);float k=kick();
   float ww,edge,a1,a2,a3,a4;
   float h=chromeH(p,b,w,t,ww,edge);
   float e=1.5/uRes.y;
@@ -30,7 +31,7 @@ vec3 fx(vec2 uv){
   float fres=pow(1.-n.z,2.);
   vec3 film=pal(h*1.3+dot(n.xy,vec2(1.,.6))*2.+uTime*.1);
   vec3 chrome=mix(env,env*film*1.6,uP2)+fres*.6;
-  float mask=smoothstep(ww+.002,ww-.002,edge);
+  float mask=smoothstep(ww+.002,ww-.002,edge)*smoothstep(-.002,.002,edge);
   vec3 col=src(uv).rgb;
   float inner=max(edge-ww,0.);
   col*=1.-uP4*.75*exp(-inner/.035);
@@ -40,25 +41,25 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_BordersSrc_chrome[] = {
-  { "Width", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Flow", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Iridescence", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Beat ripple", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Inner shadow", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Detail", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Width", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flow", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Iridescence", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat ripple", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Inner shadow", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Detail", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Roundness", 6, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_ROUND }
 };
 static const char* const kSrc_BordersSrc_marquee[] = {
   R"IMSH(
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float inset=mix(.03,.1,uP0);float rad=.05;
-  vec2 b=vec2(A.x*.5-inset,.5-inset);
-  float d=sdRB(p,b,rad);float s=perim(p,b,rad);
-  float L=4.*(b.x-rad)+4.*(b.y-rad)+TAU*rad;
-  float N=floor(mix(40.,140.,uP1)*.5)*2.;
+  float inset=mix(.03,.1,uP0);
+  vec2 b=vec2(A.x*.5-inset,.5-inset);float rad=max(min(mix(0.,.4,uP6*uP6),min(b.x,b.y)-.002),.001);
+  float s,L,fid;float d=frameGeo(p,b,rad,inset,s,L,fid);
+  float N=max(floor(mix(40.,140.,uP1)*.5*(uLayout>.5?clamp(L/5.5,.08,4.):1.))*2.,8.);
   float fi=s*N;float idx=floor(fi+.5);float ds=(fi-idx)/N*L;
   float bd=length(vec2(ds,d));
-  float br=L/N*.3;
+  float br=L/N*.3*clamp(thick(),.4,1.6);if(uLayout>.5&&fid>=0.)br=min(br,.09*slSize(int(fid+.5)));
   float pat=mod(floor(uBeats/4.),4.);
   float t=uBeats*mix(1.,4.,uP3);
   float on;
@@ -80,15 +81,16 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_BordersSrc_marquee[] = {
-  { "Inset", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Bulb count", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Glow", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Chase speed", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Warm → rainbow", 4, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Housing", 5, IM_SLIDER, 0.8000f, 0, nullptr, nullptr }
+  { "Inset", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Bulb count", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Chase speed", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Warm → rainbow", 4, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Housing", 5, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Roundness", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_ROUND }
 };
 static const ImStyleDef kStyles_BordersSrc[] = {
-  { "Chrome Ribbon", "A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.", kSrc_BordersSrc_chrome, kPar_BordersSrc_chrome, 6, 0 },
-  { "Bulb Marquee", "A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.", kSrc_BordersSrc_marquee, kPar_BordersSrc_marquee, 6, 0 }
+  { "Chrome Ribbon", "A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.", kSrc_BordersSrc_chrome, kPar_BordersSrc_chrome, 7, 0 },
+  { "Bulb Marquee", "A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.", kSrc_BordersSrc_marquee, kPar_BordersSrc_marquee, 7, 0 }
 };
-static const ImFamilyDef kFamily = { "IMBS", "IM Borders Src", "IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.", IM_KIND_SOURCE, kStyles_BordersSrc, 2 };
+static const ImFamilyDef kFamily = { "IMBS", "IM Borders Src", "IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.", IM_KIND_SOURCE, kStyles_BordersSrc, 2, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };

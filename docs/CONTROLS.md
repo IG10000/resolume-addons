@@ -2,42 +2,44 @@
 
 Generated from the plugin tables. Every plugin also has **Beat punch** (how hard beat-synced moves hit; not on transitions), **Mix** (effects only: 0% = untouched clip, 100% = full effect), **Background** (sources only: See-through or Black), **Quality** (High / Medium / Low; lower is lighter on the graphics card) and **Unlock code**. Transitions also have **Opacity**, which Arena moves for you during a transition.
 
+The border plugins (IM Slice Trace, IM Halo, IM Borders and their sources) also have **Slice layout**, **Layout file**, one on/off switch per slice, a **Hue / Saturation / Brightness** colour picker and **Thickness**. IM Type Source and IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).
+
 ## IM Slice Trace
 
 liquid light borders for every LED slice.
 
-- **Liquid**: White light flows around each LED slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Thickness, Glow
+- **Liquid**: Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Glow
 - **Mercury**: Liquid metal running around each slice: rounded silver beads that swell, merge and split, catching a moving highlight.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Thickness, Shine
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Shine
 - **Neon Liquid**: The same liquid flow in colour: streams of neon whose hue drifts along the outline, with a white-hot core and soft bloom.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Hue, Colour spread
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Hue, Colour spread
 - **Surge**: Calm liquid streaks until the beat hits: then a surge pours from the top of each slice and races down both sides before draining away.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Surge strength, Surge speed, Glow
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Surge strength, Surge speed, Glow
 - **Braid**: Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Braid width, Accent hue
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Braid width, Accent hue
 - **Spill**: The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Spill depth, Tint (0 = white)
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Spill depth, Tint (0 = white)
 
 ## IM Halo
 
 premium frames for keynotes, award shows and concerts.
 
 - **Glass Frame**: A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.  
-  _Controls:_ Width, Corner radius, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
+  _Controls:_ Width, Roundness, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
 - **Aurora**: A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.  
-  _Controls:_ Inset, Corner radius, Flow speed, Hue, Curtain depth, Beat lift
+  _Controls:_ Inset, Roundness, Flow speed, Hue, Curtain depth, Beat lift
 - **Corners**: Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.  
-  _Controls:_ Inset, Bracket length, Thickness, Detail lines, Hue, Colour amount, Beat pulse
+  _Controls:_ Inset, Bracket length, Line width, Detail lines, Hue, Colour amount, Beat pulse, Roundness
 
 ## IM Borders
 
 chrome ribbon and theatre bulb borders.
 
 - **Chrome Ribbon**: A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.  
-  _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail
+  _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail, Roundness
 - **Bulb Marquee**: A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.  
-  _Controls:_ Inset, Bulb count, Glow, Chase speed, Warm → rainbow, Housing
+  _Controls:_ Inset, Bulb count, Glow, Chase speed, Warm → rainbow, Housing, Roundness
 
 ## IM Aura
 
@@ -219,38 +221,38 @@ time effects built on a frame buffer.
 
 IMMINENCE source: liquid light outlines for LED slices, on a see-through background.
 
-- **Liquid**: White light flows around each LED slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Thickness, Glow
+- **Liquid**: Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Glow
 - **Mercury**: Liquid metal running around each slice: rounded silver beads that swell, merge and split, catching a moving highlight.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Thickness, Shine
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Shine
 - **Neon Liquid**: The same liquid flow in colour: streams of neon whose hue drifts along the outline, with a white-hot core and soft bloom.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Hue, Colour spread
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Hue, Colour spread
 - **Surge**: Calm liquid streaks until the beat hits: then a surge pours from the top of each slice and races down both sides before draining away.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Surge strength, Surge speed, Glow
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Surge strength, Surge speed, Glow
 - **Braid**: Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Braid width, Accent hue
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Braid width, Accent hue
 - **Spill**: The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.  
-  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Corner radius, Amount of light, Flow speed, Spill depth, Tint (0 = white)
+  _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Spill depth, Tint (0 = white)
 
 ## IM Halo Src
 
 IMMINENCE source: premium frames on a see-through background.
 
 - **Glass Frame**: A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.  
-  _Controls:_ Width, Corner radius, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
+  _Controls:_ Width, Roundness, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
 - **Aurora**: A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.  
-  _Controls:_ Inset, Corner radius, Flow speed, Hue, Curtain depth, Beat lift
+  _Controls:_ Inset, Roundness, Flow speed, Hue, Curtain depth, Beat lift
 - **Corners**: Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.  
-  _Controls:_ Inset, Bracket length, Thickness, Detail lines, Hue, Colour amount, Beat pulse
+  _Controls:_ Inset, Bracket length, Line width, Detail lines, Hue, Colour amount, Beat pulse, Roundness
 
 ## IM Borders Src
 
 IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.
 
 - **Chrome Ribbon**: A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.  
-  _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail
+  _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail, Roundness
 - **Bulb Marquee**: A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.  
-  _Controls:_ Inset, Bulb count, Glow, Chase speed, Warm → rainbow, Housing
+  _Controls:_ Inset, Bulb count, Glow, Chase speed, Warm → rainbow, Housing, Roundness
 
 ## IM Caustics Src
 
@@ -334,3 +336,50 @@ RGB channels split and swap.
 
 - **Controls**: Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.  
   _Controls:_ Spread, Angle, Smear, Flash
+
+## IM Carousel
+
+the new clip slides in beside the old one, like a cinematic carousel.
+
+- **Controls**: A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.  
+  _Controls:_ Depth, Slide to the right (on/off), Gap, 3D tilt, Reflection, Motion blur
+
+## IM Color Engine
+
+the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.
+
+- **Auto Master**: Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.  
+  _Controls:_ Auto exposure, Auto white balance, Adaptive contrast, Detail, Colour boost, Highlight protection, Shadow detail, Glow, Debanding
+- **Ultra Detail**: For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.  
+  _Controls:_ Anti-alias edges, Fine detail, Medium detail, Large detail, Halo control, Noise guard, Sharpen, Debanding
+- **Chroma Max**: Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.  
+  _Controls:_ Colour boost, Hue purify, Colour contrast, Skin protection, Gamut safety, Brightness, Shadow tint hue, Highlight tint hue, Split-tone amount
+- **HDR Fusion**: Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.  
+  _Controls:_ Compression, Detail, Shadow lift, Highlight recovery, Local scale, Colour boost, Contrast
+- **Motion Boost**: Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.  
+  _Controls:_ Sensitivity, Streak length, Streak glow, Trail, Still sharpen, Search range
+- **Neon Amplify**: For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.  
+  _Controls:_ Glow, Glow size, Threshold, Chromatic halo, Black crush, Colour boost
+
+## IM Enhance
+
+cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.
+
+- **Pro Clean**: Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Cinema Print**: The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Teal & Orange**: The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Concert Vivid**: For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Neon Night**: Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Golden Hour**: Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Bleach Bypass**: Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **HDR Pop**: Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+- **Noir**: Black and white with a red filter for strong skies and skin, deep contrast and film grain.  
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain

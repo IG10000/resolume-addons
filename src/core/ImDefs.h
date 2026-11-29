@@ -12,12 +12,28 @@ enum ImParamKind
 struct ImParamDef
 {
 	const char* label;        // what the user sees in Arena
-	int slot;                 // which shader uniform (uP0..uP7) receives the value
+	int slot;                 // which shader uniform (uP0..uP11) receives the value
 	ImParamKind kind;
 	float defaultValue;       // slider/toggle: value. option: index of the default choice
 	int numOptions;
 	const char* const* optionLabels;
 	const float* optionValues;// value sent to the shader for each choice
+	int layoutRole;           // IM_LR_* : how this control relates to a slice layout
+};
+
+enum ImLayoutRole
+{
+	IM_LR_NONE    = 0,
+	IM_LR_COLUMNS = 1,// only means something for the equal columns (Slices, Centre slice width): hidden with a layout
+	IM_LR_ROUND   = 2 // Roundness: also rounds the corners of the layout's slices
+};
+
+enum ImFamilyFeatures
+{
+	IM_F_SLICES = 1 << 0,// draws along slice outlines: can follow an Arena slice layout
+	IM_F_MASK   = 1 << 1,// source that can be kept inside the chosen slices
+	IM_F_COLOR  = 1 << 2,// has a Colour picker
+	IM_F_THICK  = 1 << 3 // has Thickness
 };
 
 enum ImStyleFlags
@@ -54,4 +70,5 @@ struct ImFamilyDef
 	ImKind kind;
 	const ImStyleDef* styles;
 	int numStyles;
+	unsigned features;// IM_F_*
 };

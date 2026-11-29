@@ -14,7 +14,7 @@ float ease3(float x){return x<.5?4.*x*x*x:1.-pow(-2.*x+2.,3.)/2.;}
 
 vec3 fx(vec2 uv){
   float pr=tprog();
-  float f=pow(sin(pr*PI),3.)*mix(.6,1.6,uP5);
+  float f=pow(sin(pr*PI),1.5)*mix(.6,1.6,uP5);
   float sw=smoothstep(.42,.58,pr);
   vec3 base=mix(TA(uv).rgb,TB(uv).rgb,sw);
   vec3 bl=mix(TAl(uv,4.).rgb,TBl(uv,4.).rgb,sw);
@@ -28,12 +28,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrFlashBurn_tr_flash[] = {
-  { "Warm ↔ cool", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Streaks", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Bloom", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Peak", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Warm ↔ cool", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Streaks", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Bloom", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Peak", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrFlashBurn[] = {
   { "Flash Burn", "A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.", kSrc_TrFlashBurn_tr_flash, kPar_TrFlashBurn_tr_flash, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT1", "IM Flash Burn", "IMMINENCE transition: overexposed flash reveal.", IM_KIND_MIXER, kStyles_TrFlashBurn, 1 };
+static const ImFamilyDef kFamily = { "IMT1", "IM Flash Burn", "IMMINENCE transition: overexposed flash reveal.", IM_KIND_MIXER, kStyles_TrFlashBurn, 1, 0 };

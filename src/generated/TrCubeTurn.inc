@@ -45,12 +45,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrCubeTurn_tr_cube[] = {
-  { "Pull back", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Turn left", 3, IM_TOGGLE, 0.0f, 0, nullptr, nullptr },
-  { "Edge light", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Background", 5, IM_SLIDER, 0.1000f, 0, nullptr, nullptr }
+  { "Pull back", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turn left", 3, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge light", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 5, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrCubeTurn[] = {
   { "Cube Turn", "A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.", kSrc_TrCubeTurn_tr_cube, kPar_TrCubeTurn_tr_cube, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT7", "IM Cube Turn", "IMMINENCE transition: 3D cube turn.", IM_KIND_MIXER, kStyles_TrCubeTurn, 1 };
+static const ImFamilyDef kFamily = { "IMT7", "IM Cube Turn", "IMMINENCE transition: 3D cube turn.", IM_KIND_MIXER, kStyles_TrCubeTurn, 1, 0 };

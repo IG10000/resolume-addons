@@ -31,12 +31,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrLiquidWipe_tr_liquid[] = {
-  { "Angle", 2, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Turbulence", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Rim glow", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Rim colour (0 = white)", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr }
+  { "Angle", 2, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rim glow", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rim colour (0 = white)", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrLiquidWipe[] = {
   { "Liquid Wipe", "B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.", kSrc_TrLiquidWipe_tr_liquid, kPar_TrLiquidWipe_tr_liquid, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT0", "IM Liquid Wipe", "IMMINENCE transition: liquid front with a glossy rim.", IM_KIND_MIXER, kStyles_TrLiquidWipe, 1 };
+static const ImFamilyDef kFamily = { "IMT0", "IM Liquid Wipe", "IMMINENCE transition: liquid front with a glossy rim.", IM_KIND_MIXER, kStyles_TrLiquidWipe, 1, 0 };

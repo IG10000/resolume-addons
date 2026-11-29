@@ -26,12 +26,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrGlowDissolve_tr_luma[] = {
-  { "Edge glow", 2, IM_SLIDER, 0.8000f, 0, nullptr, nullptr },
-  { "Edge colour (0 = white)", 3, IM_SLIDER, 0.1000f, 0, nullptr, nullptr },
-  { "Darks first", 4, IM_TOGGLE, 0.0f, 0, nullptr, nullptr },
-  { "Softness", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Edge glow", 2, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge colour (0 = white)", 3, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darks first", 4, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Softness", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrGlowDissolve[] = {
   { "Glow Dissolve", "B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.", kSrc_TrGlowDissolve_tr_luma, kPar_TrGlowDissolve_tr_luma, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT8", "IM Glow Dissolve", "IMMINENCE transition: light dissolve through brightness.", IM_KIND_MIXER, kStyles_TrGlowDissolve, 1 };
+static const ImFamilyDef kFamily = { "IMT8", "IM Glow Dissolve", "IMMINENCE transition: light dissolve through brightness.", IM_KIND_MIXER, kStyles_TrGlowDissolve, 1, 0 };

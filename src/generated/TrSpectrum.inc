@@ -30,12 +30,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrSpectrum_tr_rgb[] = {
-  { "Spread", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Angle", 3, IM_SLIDER, 0.1000f, 0, nullptr, nullptr },
-  { "Smear", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Flash", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Spread", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Angle", 3, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Smear", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flash", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrSpectrum[] = {
   { "Spectrum Split", "Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.", kSrc_TrSpectrum_tr_rgb, kPar_TrSpectrum_tr_rgb, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT9", "IM Spectrum", "IMMINENCE transition: RGB channels split and swap.", IM_KIND_MIXER, kStyles_TrSpectrum, 1 };
+static const ImFamilyDef kFamily = { "IMT9", "IM Spectrum", "IMMINENCE transition: RGB channels split and swap.", IM_KIND_MIXER, kStyles_TrSpectrum, 1, 0 };

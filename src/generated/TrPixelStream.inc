@@ -38,12 +38,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrPixelStream_tr_stream[] = {
-  { "Row size", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Streak length", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Glitch colour", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Right to left", 5, IM_TOGGLE, 0.0f, 0, nullptr, nullptr }
+  { "Row size", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Streak length", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glitch colour", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Right to left", 5, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrPixelStream[] = {
   { "Pixel Stream", "Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.", kSrc_TrPixelStream_tr_stream, kPar_TrPixelStream_tr_stream, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT5", "IM Pixel Stream", "IMMINENCE transition: pixel-sorted streaks.", IM_KIND_MIXER, kStyles_TrPixelStream, 1 };
+static const ImFamilyDef kFamily = { "IMT5", "IM Pixel Stream", "IMMINENCE transition: pixel-sorted streaks.", IM_KIND_MIXER, kStyles_TrPixelStream, 1, 0 };

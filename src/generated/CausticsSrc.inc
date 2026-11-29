@@ -25,12 +25,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_CausticsSrc_caustics[] = {
-  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Intensity", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Refraction", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Tint", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Deep water", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Intensity", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Refraction", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tint", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Deep water", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_CausticsSrc_caus_rays[] = {
   R"IMSH(
@@ -63,12 +63,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_CausticsSrc_caus_rays[] = {
-  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Caustic strength", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Ray strength", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Particles", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Deep water", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Caustic strength", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ray strength", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Particles", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Deep water", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_CausticsSrc_caus_prism[] = {
   R"IMSH(
@@ -93,12 +93,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_CausticsSrc_caus_prism[] = {
-  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Intensity", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Dispersion", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Darken clip", 4, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Refraction", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Scale", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Intensity", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Dispersion", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken clip", 4, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Refraction", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_CausticsSrc_caus_rain[] = {
   R"IMSH(
@@ -138,12 +138,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_CausticsSrc_caus_rain_0_l[] = {"1 per beat", "2 per beat", "4 per beat"};
 static const float kOpt_CausticsSrc_caus_rain_0_v[] = {0.167224f, 0.501672f, 0.836120f};
 static const ImParamDef kPar_CausticsSrc_caus_rain[] = {
-  { "Drops", 0, IM_OPTION, 0.0f, 3, kOpt_CausticsSrc_caus_rain_0_l, kOpt_CausticsSrc_caus_rain_0_v },
-  { "Ripple speed", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Persistence", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Refraction", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Highlight", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Caustic floor", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Drops", 0, IM_OPTION, 0.0f, 3, kOpt_CausticsSrc_caus_rain_0_l, kOpt_CausticsSrc_caus_rain_0_v, IM_LR_NONE },
+  { "Ripple speed", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Persistence", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Refraction", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Caustic floor", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_CausticsSrc[] = {
   { "Classic", "Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.", kSrc_CausticsSrc_caustics, kPar_CausticsSrc_caustics, 6, 0 },
@@ -151,4 +151,4 @@ static const ImStyleDef kStyles_CausticsSrc[] = {
   { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_CausticsSrc_caus_prism, kPar_CausticsSrc_caus_prism, 6, 0 },
   { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_CausticsSrc_caus_rain, kPar_CausticsSrc_caus_rain, 6, 0 }
 };
-static const ImFamilyDef kFamily = { "IMCS", "IM Caustics Src", "IMMINENCE source: underwater light overlays on a see-through background.", IM_KIND_SOURCE, kStyles_CausticsSrc, 4 };
+static const ImFamilyDef kFamily = { "IMCS", "IM Caustics Src", "IMMINENCE source: underwater light overlays on a see-through background.", IM_KIND_SOURCE, kStyles_CausticsSrc, 4, IM_F_MASK | IM_F_COLOR };

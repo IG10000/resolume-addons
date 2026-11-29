@@ -6,10 +6,10 @@ static const char* const kSrc_HaloSrc_halo[] = {
   R"IMSH(
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float w=mix(.02,.09,uP0);float rad=max(mix(0.,.08,uP1),.001);
-  vec2 bi=A*.5-w;
-  float di=sdRB(p,bi,rad);
-  float px=1./uRes.y;
+  float w=mix(.02,.09,uP0);
+  vec2 bi=A*.5-w;float rad=max(min(mix(0.,.45,uP1*uP1),min(bi.x,bi.y)-.002),.001);
+  float s0,Lf,fid;float di=frameGeo(p,bi,rad,w,s0,Lf,fid);
+  float px=1./uRes.y;float tk=thick();
   vec3 s=src(uv).rgb;
   vec3 content=s*(1.-.45*uP2*exp(min(di,0.)/.035));
   vec3 tint=hsv(uP5,.35,1.);
@@ -17,94 +17,103 @@ vec3 fx(vec2 uv){
   vec3 glass=fr*.75+mix(vec3(.05),tint*.12,uP6)+vec3(.05)*(uv.y);
   float inside=smoothstep(px,-px,di);
   vec3 col=mix(glass,content,inside);
-  float s0=perim(p,bi,rad);
   float sp=mix(.02,.25,uP4);
   float sw=pow(.5+.5*cos(TAU*(s0-uTime*sp)),6.)+pow(.5+.5*cos(TAU*(s0+uTime*sp*.7+.5)),10.);
-  float line=smoothstep(px*1.5,0.,abs(di));
-  float glow=exp(-abs(di)/.012);
+  float line=smoothstep(px*1.5*tk,0.,abs(di));
+  float glow=exp(-abs(di)/(.012*tk));
   vec3 ec=mix(vec3(1.),tint,uP6);
   float br=1.+uP7*.5*k;
   col+=ec*(line*(.35+1.2*sw)+glow*(.07+.35*sw))*uP3*br;
-  float de=-sdRB(p,A*.5-px*2.,0.);
-  col+=ec*smoothstep(px*1.5,0.,abs(de))*.2*uP3;
+  float de=uLayout>.5?di-min(w,.12*slSize(int(max(fid,0.)+.5)))+px*2.:-sdRB(p,A*.5-px*2.,0.);
+  col+=ec*smoothstep(px*1.5*tk,0.,abs(de))*.2*uP3;
   return col;
 })IMSH",
   nullptr };
 static const ImParamDef kPar_HaloSrc_halo[] = {
-  { "Width", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Corner radius", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Frost", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Edge light", 3, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Glide speed", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Hue", 5, IM_SLIDER, 0.5800f, 0, nullptr, nullptr },
-  { "Tint", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Beat breathe", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Width", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Roundness", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_ROUND },
+  { "Frost", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Edge light", 3, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glide speed", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 5, IM_SLIDER, 0.5800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tint", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat breathe", 7, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_HaloSrc_halo_aurora[] = {
   R"IMSH(
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
-  float m=mix(.01,.08,uP0);float rad=max(mix(0.,.08,uP1),.001);
-  vec2 b=A*.5-m;float d=sdRB(p,b,rad);float s=perim(p,b,rad);
-  float Lp=4.*(b.x-rad)+4.*(b.y-rad)+TAU*rad;
+  float m=mix(.01,.08,uP0);
+  vec2 b=A*.5-m;float rad=max(min(mix(0.,.45,uP1*uP1),min(b.x,b.y)-.002),.001);
+  float s,Lp,fid;float d=frameGeo(p,b,rad,m,s,Lp,fid);
   float t=uTime*mix(.02,.2,uP2);
   vec3 col=src(uv).rgb*mix(1.,.25,smoothstep(0.,.01,d));
   float h=uP3+.12*sin(TAU*(s*2.-t))+.08*sin(TAU*(s*5.+t*1.7));
   vec3 c=hsv(h,.7,1.);
   float I=.55+.45*sin(TAU*(s*3.-t*1.3));
-  float px=1./uRes.y;float ad=abs(d);
-  float line=smoothstep(px*1.5,0.,ad);
+  float px=1./uRes.y;float ad=abs(d);float tk=thick();
+  float line=smoothstep(px*1.5*tk,0.,ad);
   float inner=max(-d,0.);
-  float cur=pow(fbm(p*9.+vec2(t*2.,-t*1.6)+normalize(p+1e-4)*inner*6.),2.)*exp(-inner/mix(.02,.15,uP4));
-  col+=c*(line*1.2*I+exp(-ad/.006)*.45*I+cur*I*1.8*step(d,0.))*(1.+.6*k*uP5);
+  float cur=pow(fbm(p*9.+vec2(t*2.,-t*1.6)+normalize(p+1e-4)*inner*6.),2.)*exp(-inner/(uLayout>.5&&fid>=0.?min(mix(.02,.15,uP4),.15*slSize(int(fid+.5))):mix(.02,.15,uP4)));
+  col+=c*(line*1.2*I+exp(-ad/(.006*tk))*.45*I+cur*I*1.8*step(d,0.))*(1.+.6*k*uP5);
   return col;
 })IMSH",
   nullptr };
 static const ImParamDef kPar_HaloSrc_halo_aurora[] = {
-  { "Inset", 0, IM_SLIDER, 0.2500f, 0, nullptr, nullptr },
-  { "Corner radius", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Flow speed", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Hue", 3, IM_SLIDER, 0.4200f, 0, nullptr, nullptr },
-  { "Curtain depth", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Beat lift", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Inset", 0, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Roundness", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_ROUND },
+  { "Flow speed", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 3, IM_SLIDER, 0.4200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Curtain depth", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat lift", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_HaloSrc_halo_corners[] = {
   R"IMSH(
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float m=mix(.02,.08,uP0);vec2 b=A*.5-m;
-  float px=1./uRes.y;float th=px*mix(1.,4.,uP2);
+  float px=1./uRes.y;float th=px*mix(1.,4.,uP2)*thick();
   vec3 c=mix(vec3(1.),hsv(uP4,.6,1.),uP5);
   vec3 col=src(uv).rgb;
   float draw=smoothstep(0.,1.,clamp(fract(uBeats/16.)*6.,0.,1.));
   float Lfull=mix(.04,.2,uP1);float Lb=Lfull*draw;
   vec2 q=abs(p);vec2 cb=q-b;
-  float br=smoothstep(th,0.,abs(cb.y))*step(-Lb,cb.x)*step(cb.x,th*.5)+smoothstep(th,0.,abs(cb.x))*step(-Lb,cb.y)*step(cb.y,th*.5);
-  float frameD=abs(sdRB(p,b,0.));
+  float rr=min(mix(0.,.25,uP7*uP7),min(b.x,b.y)-.002);
+  float frameD=abs(sdRB(p,b,max(rr,.0005)));
+  float br=smoothstep(th,0.,frameD)*step(b.x-max(Lb,rr*min(draw*3.,1.)),q.x)*step(b.y-max(Lb,rr*min(draw*3.,1.)),q.y)*step(.001,draw);
   float hl=smoothstep(px*1.2,0.,frameD)*.2*uP3;
   float cell=A.x/48.;
   float tx=abs(fract(p.x/cell+.5)-.5)*cell;
   float tick=smoothstep(px*1.2,0.,tx)*step(b.y-.012,q.y)*step(q.y,b.y)*step(q.x,b.x-Lfull-.01)*.45*uP3;
   float cm=smoothstep(th,0.,abs(p.x))*step(b.y-.03,q.y)*step(q.y,b.y)+smoothstep(th,0.,abs(p.y))*step(b.x-.03,q.x)*step(q.x,b.x);
-  float s=perim(p,b,.001);float dt=abs(fract(s-uTime*.05+.5)-.5);
+  float s=perim(p,b,max(rr,.001));float dt=abs(fract(s-uTime*.05+.5)-.5);
   float dg=exp(-dt*300.)*exp(-frameD/.003);
   float cg=exp(-length(cb)/.025);
+  if(uLayout>.5){
+    float sL,LL,fid;float dd=frameGeo(p,b,rr,m,sL,LL,fid);frameD=abs(dd);
+    float cd=fid>=0.?slCorner(int(fid+.5),sL):1e3;
+    br=smoothstep(th,0.,frameD)*step(cd,max(Lb,rr*min(draw*3.,1.)))*step(.001,draw);
+    hl=smoothstep(px*1.2,0.,frameD)*.2*uP3;tick=0.;cm=0.;
+    dt=abs(fract(sL-uTime*.05+.5)-.5);dg=exp(-dt*300.)*exp(-frameD/.003);
+    cg=exp(-length(vec2(cd,frameD))/.025);
+  }
   col+=c*(br*(1.+.4*k*uP6)+hl+tick+cm*.7+dg*.9+cg*.12*(1.+k*uP6));
   return col;
 })IMSH",
   nullptr };
 static const ImParamDef kPar_HaloSrc_halo_corners[] = {
-  { "Inset", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Bracket length", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Thickness", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Detail lines", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Colour amount", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Beat pulse", 6, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Inset", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Bracket length", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Line width", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Detail lines", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour amount", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat pulse", 6, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Roundness", 7, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_ROUND }
 };
 static const ImStyleDef kStyles_HaloSrc[] = {
   { "Glass Frame", "A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.", kSrc_HaloSrc_halo, kPar_HaloSrc_halo, 8, 0 },
   { "Aurora", "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.", kSrc_HaloSrc_halo_aurora, kPar_HaloSrc_halo_aurora, 6, 0 },
-  { "Corners", "Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.", kSrc_HaloSrc_halo_corners, kPar_HaloSrc_halo_corners, 7, 0 }
+  { "Corners", "Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.", kSrc_HaloSrc_halo_corners, kPar_HaloSrc_halo_corners, 8, 0 }
 };
-static const ImFamilyDef kFamily = { "IMHS", "IM Halo Src", "IMMINENCE source: premium frames on a see-through background.", IM_KIND_SOURCE, kStyles_HaloSrc, 3 };
+static const ImFamilyDef kFamily = { "IMHS", "IM Halo Src", "IMMINENCE source: premium frames on a see-through background.", IM_KIND_SOURCE, kStyles_HaloSrc, 3, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };

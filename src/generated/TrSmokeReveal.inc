@@ -27,12 +27,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_TrSmokeReveal_tr_smoke[] = {
-  { "Detail", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Softness", 3, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Smoke tint", 4, IM_SLIDER, 0.5800f, 0, nullptr, nullptr },
-  { "Turbulence", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr }
+  { "Detail", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Softness", 3, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Smoke tint", 4, IM_SLIDER, 0.5800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrSmokeReveal[] = {
   { "Smoke Reveal", "A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.", kSrc_TrSmokeReveal_tr_smoke, kPar_TrSmokeReveal_tr_smoke, 4, IM_SECOND }
 };
-static const ImFamilyDef kFamily = { "IMT4", "IM Smoke Reveal", "IMMINENCE transition: smoke dissolve.", IM_KIND_MIXER, kStyles_TrSmokeReveal, 1 };
+static const ImFamilyDef kFamily = { "IMT4", "IM Smoke Reveal", "IMMINENCE transition: smoke dissolve.", IM_KIND_MIXER, kStyles_TrSmokeReveal, 1, 0 };

@@ -14,6 +14,10 @@ IMMINENCE VJ PACK - HOW TO INSTALL (Resolume Arena 7, Windows)
    Border and overlay looks are in BOTH lists: as effects (IM Slice Trace...) and as
    see-through sources (IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src).
 
+   Borders follow your real Advanced Output slices: save your Advanced Output as a preset
+   and the border plugins list your slices by name (group "Slices"). Full guide:
+   https://github.com/IG10000/resolume-addons/blob/main/docs/SLICES.md
+
 4. Unlock: add any IMMINENCE effect, find the "Unlock code" box at the bottom of its
    controls, type your code and press Enter. Every IMMINENCE plugin on this computer unlocks,
    and stays unlocked. Without the code everything still works, with an IMMINENCE watermark.

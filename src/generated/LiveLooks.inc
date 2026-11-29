@@ -25,14 +25,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_LiveLooks_cinema[] = {
-  { "Grade", 0, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Letterbox", 1, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Halation", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Grain", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Gate weave", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Vignette", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Bloom", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Exposure", 7, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Grade", 0, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Letterbox", 1, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Halation", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Grain", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Gate weave", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vignette", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Bloom", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Exposure", 7, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveLooks_dream[] = {
   R"IMSH(
@@ -56,13 +56,13 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_LiveLooks_dream[] = {
-  { "Diffusion", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Prism", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Star glints", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Star length", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Pastel grade", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Light leak", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Glint threshold", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Diffusion", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Prism", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Star glints", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Star length", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Pastel grade", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Light leak", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glint threshold", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveLooks_vhs[] = {
   R"IMSH(
@@ -94,13 +94,13 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_LiveLooks_vhs[] = {
-  { "Wobble", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Tracking", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Chroma bleed", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Tape noise", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Softness", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Colour fade", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "REC dot", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr }
+  { "Wobble", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tracking", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Chroma bleed", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tape noise", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Softness", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour fade", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "REC dot", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveLooks_popduo[] = {
   R"IMSH(
@@ -129,12 +129,12 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_LiveLooks_popduo_1_l[] = {"2", "3", "4", "5", "6"};
 static const float kOpt_LiveLooks_popduo_1_v[] = {0.000000f, 0.250000f, 0.500000f, 0.750000f, 1.000000f};
 static const ImParamDef kPar_LiveLooks_popduo[] = {
-  { "Hue", 0, IM_SLIDER, 0.9200f, 0, nullptr, nullptr },
-  { "Colour levels", 1, IM_OPTION, 1.0f, 5, kOpt_LiveLooks_popduo_1_l, kOpt_LiveLooks_popduo_1_v },
-  { "Halftone", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Outline", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Misregister", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Swap palette every bar", 5, IM_TOGGLE, 1.0f, 0, nullptr, nullptr }
+  { "Hue", 0, IM_SLIDER, 0.9200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Colour levels", 1, IM_OPTION, 1.0f, 5, kOpt_LiveLooks_popduo_1_l, kOpt_LiveLooks_popduo_1_v, IM_LR_NONE },
+  { "Halftone", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Outline", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Misregister", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Swap palette every bar", 5, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_LiveLooks_thermal[] = {
   R"IMSH(
@@ -164,13 +164,13 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_LiveLooks_thermal_1_l[] = {"Iron", "Rainbow", "Arctic"};
 static const float kOpt_LiveLooks_thermal_1_v[] = {0.167224f, 0.501672f, 0.836120f};
 static const ImParamDef kPar_LiveLooks_thermal[] = {
-  { "Contrast", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Palette", 1, IM_OPTION, 0.0f, 3, kOpt_LiveLooks_thermal_1_l, kOpt_LiveLooks_thermal_1_v },
-  { "Black-hot", 2, IM_TOGGLE, 0.0f, 0, nullptr, nullptr },
-  { "Smoothing", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Scale and crosshair", 4, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Beat heat", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Sensor noise", 6, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Contrast", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Palette", 1, IM_OPTION, 0.0f, 3, kOpt_LiveLooks_thermal_1_l, kOpt_LiveLooks_thermal_1_v, IM_LR_NONE },
+  { "Black-hot", 2, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Smoothing", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Scale and crosshair", 4, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat heat", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Sensor noise", 6, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_LiveLooks[] = {
   { "Cinema", "Turns a live camera into a film: teal-and-orange grade, filmic highlights, red halation glow, grain, gate weave and an optional 2.39 letterbox.", kSrc_LiveLooks_cinema, kPar_LiveLooks_cinema, 8, 0 },
@@ -179,4 +179,4 @@ static const ImStyleDef kStyles_LiveLooks[] = {
   { "Pop Duotone", "Screen-print poster look: posterised duotone, halftone dots, bold outlines and off-register ink. The palette can flip every bar.", kSrc_LiveLooks_popduo, kPar_LiveLooks_popduo, 6, 0 },
   { "Thermal", "Thermal-camera look for live feeds: iron, rainbow or arctic palettes, white-hot or black-hot, a scale bar and crosshair, and a heat pulse on the beat.", kSrc_LiveLooks_thermal, kPar_LiveLooks_thermal, 7, 0 }
 };
-static const ImFamilyDef kFamily = { "IMLL", "IM Live Looks", "IMMINENCE: camera looks for live feeds.", IM_KIND_EFFECT, kStyles_LiveLooks, 5 };
+static const ImFamilyDef kFamily = { "IMLL", "IM Live Looks", "IMMINENCE: camera looks for live feeds.", IM_KIND_EFFECT, kStyles_LiveLooks, 5, 0 };

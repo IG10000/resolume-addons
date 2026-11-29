@@ -18,6 +18,10 @@ uniform float uP4;
 uniform float uP5;
 uniform float uP6;
 uniform float uP7;
+uniform float uP8;
+uniform float uP9;
+uniform float uP10;
+uniform float uP11;
 uniform float uBeatAmt;
 uniform float uProgress;
 uniform float uFPB;
@@ -80,8 +84,110 @@ vec2 perimPoint(float u,vec2 b,float r){
   if(s<ar){float a=PI-s/r;return vec2(-c.x,c.y)+r*vec2(cos(a),sin(a));}s-=ar;
   return vec2(-c.x+s,b.y);
 }
+/* ---------- slice layout: your real Advanced Output slices (from a saved .xml) ----------
+   uSlices row i = slice i. texel 0: points, outline length, corners, on/off. texel 1: bounding box (uv).
+   texels 2..65: outline points (uv, length so far). texels 66..81: where the corners are along the outline. */
+uniform sampler2D uSlices;
+uniform float uLayout;
+uniform float uSliceN;
+uniform float uThickLog;
+uniform vec3 uTintInv;
+uniform float uSliceMask;
+float thick(){return exp2(uThickLog);}
+vec4 slT(int x,int r){return texelFetch(uSlices,ivec2(x,r),0);}
+// smallest side of slice i (picture units): insets and widths are capped by it so small slices still work
+float slSize(int i){vec4 b=slT(1,i);vec2 e=(b.zw-b.xy)*aspect();return min(e.x,e.y);}
+bool slOn(int i){vec4 h=slT(0,i);return h.w>.5&&h.x>2.5;}
+bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
+// signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
+float slDist(int i,vec2 p,out float s,out float L){
+  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
+  vec4 a=slT(2,i);vec2 pa=(a.xy-.5)*A;
+  float best=1e9,sb=0.;bool inside=false;
+  for(int j=0;j<64;j++){
+    if(j>=n)break;
+    int jn=j+1<n?j+1:0;
+    vec4 b=slT(2+jn,i);vec2 pb=(b.xy-.5)*A;
+    vec2 e=pb-pa,w=p-pa;float t=clamp(dot(w,e)/max(dot(e,e),1e-12),0.,1.);
+    vec2 q=w-e*t;float dd=dot(q,q);
+    if(dd<best){best=dd;sb=mix(a.z,jn==0?L:b.z,t);}
+    if((pa.y>p.y)!=(pb.y>p.y)&&p.x<(pb.x-pa.x)*(p.y-pa.y)/(pb.y-pa.y)+pa.x)inside=!inside;
+    a=b;pa=pb;
+  }
+  s=sb/max(L,1e-6);
+  return inside?-sqrt(best):sqrt(best);
+}
+// distance along the outline to the nearest corner of slice i
+float slCorner(int i,float s){
+  vec4 h=slT(0,i);int nc=int(h.z+.5);float L=h.y;float x=s*L;float m=1e9;
+  for(int k=0;k<16;k++){if(k>=nc)break;float c=slT(66+k,i).x;float d=abs(x-c);m=min(m,min(d,L-d));}
+  return m;
+}
+// the equal side-by-side slices used when no layout is loaded
+void colSlice(float fi,float n,float wc,float inset,float rad,vec2 A,out vec2 c,out vec2 b,out float r){
+  bool odd=mod(n,2.)>.5;float tot=n+(odd?wc-1.:0.);float mid=(n-1.)*.5;
+  float w=(odd&&abs(fi-mid)<.1)?wc:1.;
+  float before=fi+((odd&&fi>mid+.1)?wc-1.:0.);
+)IMSH",
+  R"IMSH(  float sw=A.x*w/tot;float x0=-A.x*.5+A.x*before/tot;
+  c=vec2(x0+sw*.5,0.);b=vec2(sw*.5-inset,.5-inset);r=max(min(rad,min(b.x,b.y)-.001),.0005);
+}
+int slCount(float n){return uLayout>.5?int(uSliceN+.5):int(n+.5);}
+// slice i of the layout (or of the equal columns): signed distance d (inset moves the outline inward),
+// position along the outline s (0 = top middle, running clockwise) and outline length L.
+// false when the slice is off or the pixel is further than margin from its outline.
+bool sliceGeo(int i,vec2 p,float n,float wc,float inset,float rad,float margin,out float d,out float s,out float L){
+  vec2 A=aspect();d=1e3;s=0.;L=1.;
+  if(uLayout>.5){
+    if(!slOn(i)||!slBox(i,p,margin))return false;
+    d=slDist(i,p,s,L)+min(inset,.12*slSize(i));
+    return abs(d)<=margin;
+  }
+  vec2 c,b;float r;colSlice(float(i),n,wc,inset,rad,A,c,b,r);
+  vec2 q=p-c;d=sdRB(q,b,r);
+  if(abs(d)>margin)return false;
+  s=perim(q,b,r);L=4.*(b.x-r)+4.*(b.y-r)+TAU*r;
+  return true;
+}
+// liquid streak density: in a layout, small slices get fewer streaks than big ones
+float slDens(float L){return uLayout>.5?clamp(.25+L*.12,.3,1.):.5;}
+// one frame: the whole picture (b, r) or, with a layout, the selected slice nearest to this pixel
+// (the slice the pixel is inside wins). Returns the signed distance; s, L and id describe that outline.
+float frameGeo(vec2 p,vec2 b,float r,float inset,out float s,out float L,out float id){
+  s=0.;L=1.;id=-1.;
+  if(uLayout>.5){
+    float bd=1e3;bool bin=false;
+    for(int i=0;i<16;i++){
+      if(i>=slCount(0.))break;
+      if(!slOn(i)||!slBox(i,p,.25+inset))continue;
+      float si,Li;float di=slDist(i,p,si,Li);bool ins=di<0.;di+=min(inset,.12*slSize(i));
+      if(id<0.||(ins&&!bin)||(ins==bin&&abs(di)<abs(bd))){bd=di;s=si;L=Li;id=float(i);bin=ins;}
+    }
+    return bd;
+  }
+  id=0.;s=perim(p,b,r);L=4.*(b.x-r)+4.*(b.y-r)+TAU*r;
+  return sdRB(p,b,r);
+}
+// 1 inside the selected slices, 0 outside (used to keep a source inside its slices)
+float sliceCover(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;float m=0.;
+  for(int i=0;i<16;i++){
+    if(i>=slCount(0.))break;
+    if(!slOn(i)||!slBox(i,p,px))continue;
+    float s,L;float d=slDist(i,p,s,L);m=max(m,smoothstep(px,-px,d));
+  }
+  return m;
+}
 )IMSH",
   nullptr };
 static const char* const kImMain = R"IMSH(
-void main(){vec3 c=fx(vUv);fragColor=vec4(clamp(c,0.,1.),clamp(gA,0.,1.));}
+void main(){
+  vec3 c=fx(vUv);
+  if(uSliceMask>.5||dot(uTintInv,uTintInv)>0.){
+    vec3 o=src(vUv).rgb;
+    if(uSliceMask>.5&&uLayout>.5)c=o+(c-o)*sliceCover(vUv);
+    c=c-(c-o)*uTintInv;
+  }
+  fragColor=vec4(clamp(c,0.,1.),clamp(gA,0.,1.));
+}
 )IMSH";

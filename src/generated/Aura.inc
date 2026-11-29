@@ -22,13 +22,13 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura[] = {
-  { "Edge sensitivity", 0, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Rise", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Persistence", 2, IM_SLIDER, 0.6500f, 0, nullptr, nullptr },
-  { "Turbulence", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Hue spread", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Darken feed", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr }
+  { "Edge sensitivity", 0, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rise", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Persistence", 2, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue spread", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken feed", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_flame[] = {
   R"IMSH(
@@ -66,14 +66,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_flame[] = {
-  { "Reach", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Rise", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Turbulence", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Height", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Flame hue", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Darken background", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Person in front", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rise", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Turbulence", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Height", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flame hue", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Person in front", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_photo[] = {
   R"IMSH(
@@ -112,14 +112,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_photo[] = {
-  { "Reach", 0, IM_SLIDER, 0.8500f, 0, nullptr, nullptr },
-  { "Drift", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Hue", 2, IM_SLIDER, 0.8000f, 0, nullptr, nullptr },
-  { "Darken background", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Intensity", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Wash over subject", 5, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Film finish", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Drift", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 2, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Intensity", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Wash over subject", 5, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Film finish", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_electric[] = {
   R"IMSH(
@@ -157,14 +157,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_electric[] = {
-  { "Reach", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Crackle rate", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Detail", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Hue", 3, IM_SLIDER, 0.6200f, 0, nullptr, nullptr },
-  { "Darken background", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Beat surge", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Person in front", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Crackle rate", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Detail", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 3, IM_SLIDER, 0.6200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat surge", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Person in front", 6, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_embers[] = {
   R"IMSH(
@@ -209,14 +209,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_embers[] = {
-  { "Reach", 0, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Ember size", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Rise speed", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Density", 3, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.0600f, 0, nullptr, nullptr },
-  { "Darken background", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Halo glow", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ember size", 1, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rise speed", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Density", 3, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.0600f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Halo glow", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_rings[] = {
   R"IMSH(
@@ -254,14 +254,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_rings[] = {
-  { "Reach", 0, IM_SLIDER, 0.6500f, 0, nullptr, nullptr },
-  { "Ring count", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Speed", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Thickness", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Rainbow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Darken background", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ring count", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Speed", 2, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Thickness", 3, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rainbow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_neon[] = {
   R"IMSH(
@@ -305,14 +305,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Aura_aura_neon_1_l[] = {"1", "2", "3", "4"};
 static const float kOpt_Aura_aura_neon_1_v[] = {0.000000f, 0.333333f, 0.666667f, 1.000000f};
 static const ImParamDef kPar_Aura_aura_neon[] = {
-  { "Reach", 0, IM_SLIDER, 0.8500f, 0, nullptr, nullptr },
-  { "Strokes", 1, IM_OPTION, 2.0f, 4, kOpt_Aura_aura_neon_1_l, kOpt_Aura_aura_neon_1_v },
-  { "Thickness", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.8500f, 0, nullptr, nullptr },
-  { "Rainbow", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Beat breathe", 6, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Reach", 0, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Strokes", 1, IM_OPTION, 2.0f, 4, kOpt_Aura_aura_neon_1_l, kOpt_Aura_aura_neon_1_v, IM_LR_NONE },
+  { "Thickness", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rainbow", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Beat breathe", 6, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_ghost[] = {
   R"IMSH(
@@ -354,14 +354,14 @@ vec3 fx(vec2 uv){
 static const char* const kOpt_Aura_aura_ghost_0_l[] = {"2", "3", "4", "5", "6"};
 static const float kOpt_Aura_aura_ghost_0_v[] = {0.000000f, 0.250000f, 0.500000f, 0.750000f, 1.000000f};
 static const ImParamDef kPar_Aura_aura_ghost[] = {
-  { "Ghosts", 0, IM_OPTION, 2.0f, 5, kOpt_Aura_aura_ghost_0_l, kOpt_Aura_aura_ghost_0_v },
-  { "Spacing", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Drift", 2, IM_SLIDER, 0.8500f, 0, nullptr, nullptr },
-  { "Rainbow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Hue", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Darken background", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Ghost opacity", 6, IM_SLIDER, 0.7500f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Ghosts", 0, IM_OPTION, 2.0f, 5, kOpt_Aura_aura_ghost_0_l, kOpt_Aura_aura_ghost_0_v, IM_LR_NONE },
+  { "Spacing", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Drift", 2, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Rainbow", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 4, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ghost opacity", 6, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Aura_aura_radiance[] = {
   R"IMSH(
@@ -399,14 +399,14 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Aura_aura_radiance[] = {
-  { "Ray length", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Shimmer", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Hue", 2, IM_SLIDER, 0.1200f, 0, nullptr, nullptr },
-  { "Saturation", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Darken background", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Centre height", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Intensity", 6, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr }
+  { "Ray length", 0, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shimmer", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 2, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Saturation", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Darken background", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Centre height", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Intensity", 6, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Aura[] = {
   { "Edge Flow", "An energy aura streams off the outline of whoever is on camera, rising and swirling like heat, with colour drifting through it. Kicks flare it up.", kSrc_Aura_aura, kPar_Aura_aura, 7, IM_FEEDBACK },
@@ -419,4 +419,4 @@ static const ImStyleDef kStyles_Aura[] = {
   { "Ghost Trail", "Coloured ghost silhouettes from the last moments trail behind the performer, so every move leaves a spectral echo.", kSrc_Aura_aura_ghost, kPar_Aura_aura_ghost, 8, IM_HISTORY },
   { "Radiance", "Shafts of light burst outward from behind the performer, a heavenly walk-on glow with a shimmer in the rays.", kSrc_Aura_aura_radiance, kPar_Aura_aura_radiance, 8, 0 }
 };
-static const ImFamilyDef kFamily = { "IMAU", "IM Aura", "IMMINENCE: energy auras around performers. Works best on a keyed (cut-out) person.", IM_KIND_EFFECT, kStyles_Aura, 9 };
+static const ImFamilyDef kFamily = { "IMAU", "IM Aura", "IMMINENCE: energy auras around performers. Works best on a keyed (cut-out) person.", IM_KIND_EFFECT, kStyles_Aura, 9, 0 };

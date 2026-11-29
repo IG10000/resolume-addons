@@ -30,12 +30,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_led[] = {
-  { "Pitch", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Bloom", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Ripple", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr },
-  { "LED to halftone", 3, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Gap", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Saturation", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Pitch", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Bloom", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ripple", 2, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "LED to halftone", 3, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Gap", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Saturation", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Stylize_contour[] = {
   R"IMSH(
@@ -57,12 +57,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_contour[] = {
-  { "Lines", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Width", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr },
-  { "Black background", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Palette", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Smoothness", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr }
+  { "Lines", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Speed", 1, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Width", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Black background", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Palette", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Smoothness", 5, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Stylize_edgeneon[] = {
   R"IMSH(
@@ -87,12 +87,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_edgeneon[] = {
-  { "Threshold", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Glow", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Background", 2, IM_SLIDER, 0.1200f, 0, nullptr, nullptr },
-  { "Hue", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Hue spread", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Thickness", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr }
+  { "Threshold", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 1, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 2, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Hue spread", 4, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Thickness", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Stylize_ascii[] = {
   R"IMSH(
@@ -114,12 +114,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_ascii[] = {
-  { "Cell size", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Clip colours to single colour", 1, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Contrast", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Flicker", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Single colour hue", 4, IM_SLIDER, 0.3800f, 0, nullptr, nullptr },
-  { "Background", 5, IM_SLIDER, 0.2000f, 0, nullptr, nullptr }
+  { "Cell size", 0, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Clip colours to single colour", 1, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Flicker", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Single colour hue", 4, IM_SLIDER, 0.3800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Background", 5, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Stylize_ruttetra[] = {
   R"IMSH(
@@ -151,12 +151,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_ruttetra[] = {
-  { "Lines", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr },
-  { "Height", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr },
-  { "Thickness", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Tilt", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr },
-  { "Clip colours to neon", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr },
-  { "Glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr }
+  { "Lines", 0, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Height", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Thickness", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Tilt", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Clip colours to neon", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Glow", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const char* const kSrc_Stylize_opart[] = {
   R"IMSH(
@@ -176,12 +176,12 @@ vec3 fx(vec2 uv){
 })IMSH",
   nullptr };
 static const ImParamDef kPar_Stylize_opart[] = {
-  { "Density", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr },
-  { "Warp", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Moiré", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Pulse", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr },
-  { "Ink colour (0 = black)", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr },
-  { "Paper from clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr }
+  { "Density", 0, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Warp", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Moiré", 2, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Pulse", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Ink colour (0 = black)", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Paper from clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Stylize[] = {
   { "LED Wall", "Rebuilds the clip as an LED panel with RGB sub-pixels, bloom and a beat ripple. Crossfade to a rotated halftone.", kSrc_Stylize_led, kPar_Stylize_led, 6, 0 },
@@ -191,4 +191,4 @@ static const ImStyleDef kStyles_Stylize[] = {
   { "Rutt-Etra", "The classic analogue video-synth look: scanlines lifted into 3D by brightness, tilted like a landscape.", kSrc_Stylize_ruttetra, kPar_Stylize_ruttetra, 6, 0 },
   { "Op-Art", "Bold black-and-white line fields bent by the clip’s brightness, with moiré interference and a beat pulse rippling outward.", kSrc_Stylize_opart, kPar_Stylize_opart, 6, 0 }
 };
-static const ImFamilyDef kFamily = { "IMST", "IM Stylize", "IMMINENCE: LED wall, contour, edge neon, ASCII, Rutt-Etra and op-art looks.", IM_KIND_EFFECT, kStyles_Stylize, 6 };
+static const ImFamilyDef kFamily = { "IMST", "IM Stylize", "IMMINENCE: LED wall, contour, edge neon, ASCII, Rutt-Etra and op-art looks.", IM_KIND_EFFECT, kStyles_Stylize, 6, 0 };
