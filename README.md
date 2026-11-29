@@ -8,7 +8,8 @@ Arena's BPM.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
 - **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
-- **The Colour & Detail Engine (how it works):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md)
+- **The Colour & Detail Engine (how it works):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md); for programmers, every
+  formula of IM Color Engine and IM Enhance: [docs/ENGINE-TECHNICAL.md](docs/ENGINE-TECHNICAL.md)
 - **Try the looks in a browser first:** open [`preview/index.html`](preview/index.html) (download it and double-click).
 
 ---
