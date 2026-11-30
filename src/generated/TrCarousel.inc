@@ -68,4 +68,4 @@ static const ImParamDef kPar_TrCarousel_tr_carousel[] = {
 static const ImStyleDef kStyles_TrCarousel[] = {
   { "Carousel", "A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.", kSrc_TrCarousel_tr_carousel, kPar_TrCarousel_tr_carousel, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTA", "IM Carousel", "IMMINENCE transition: the new clip slides in beside the old one, like a cinematic carousel.", IM_KIND_MIXER, kStyles_TrCarousel, 1, 0 };
+static const ImFamilyDef kFamily = { "IMTA", "IM Carousel", "IMMINENCE transition: the new clip slides in beside the old one, like a cinematic carousel.", IM_KIND_MIXER, kStyles_TrCarousel, 1, 0, 0 };

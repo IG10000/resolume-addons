@@ -198,4 +198,4 @@ static const ImStyleDef kStyles_Type[] = {
   { "Slam", "On every beat a row slams in from alternating sides with overshoot, motion blur and a flash, building a stack.", kSrc_Type_type_slam, kPar_Type_type_slam, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
   { "Echo Stack", "A solid word at the centre throws a stream of outline copies that grow outward through the colour wheel. Beats push the stream.", kSrc_Type_type_echo, kPar_Type_type_echo, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTY", "IM Type", "IMMINENCE: kinetic type over your clip. Type your word in Word.", IM_KIND_EFFECT, kStyles_Type, 5, 0 };
+static const ImFamilyDef kFamily = { "IMTY", "IM Type", "IMMINENCE: kinetic type over your clip. Type your word in Word.", IM_KIND_EFFECT, kStyles_Type, 5, 0, 0 };

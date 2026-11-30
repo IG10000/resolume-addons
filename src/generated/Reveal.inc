@@ -135,4 +135,4 @@ static const ImStyleDef kStyles_Reveal[] = {
   { "Flip Grid", "The frame splits into tiles that flip over in a 3D wave every bar, revealing a hue-shifted back side. The wave origin alternates.", kSrc_Reveal_flipgrid, kPar_Reveal_flipgrid, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Disintegrate", "The clip crumbles into glowing particles that blow away on the wind, then reassembles, over 2 to 16 beats.", kSrc_Reveal_disintegrate, kPar_Reveal_disintegrate, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMRV", "IM Reveal", "IMMINENCE: type cut-outs, flipping tiles and particle dissolves.", IM_KIND_EFFECT, kStyles_Reveal, 3, 0 };
+static const ImFamilyDef kFamily = { "IMRV", "IM Reveal", "IMMINENCE: type cut-outs, flipping tiles and particle dissolves.", IM_KIND_EFFECT, kStyles_Reveal, 3, 0, 0 };

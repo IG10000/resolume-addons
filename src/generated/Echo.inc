@@ -107,4 +107,4 @@ static const ImStyleDef kStyles_Echo[] = {
   { "Vortex", "Trails get pulled into a spinning vortex at the centre, cycling colour with every generation. Kicks tighten the spin.", kSrc_Echo_echo_vortex, kPar_Echo_echo_vortex, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
   { "Stutter", "Beat-quantised freeze-frames: copies of the bright parts are stamped on every 1/2, 1/4 or 1/8 note and trail behind like a multi-exposure photo.", kSrc_Echo_echo_stutter, kPar_Echo_echo_stutter, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMEC", "IM Echo", "IMMINENCE: feedback trails.", IM_KIND_EFFECT, kStyles_Echo, 4, 0 };
+static const ImFamilyDef kFamily = { "IMEC", "IM Echo", "IMMINENCE: feedback trails.", IM_KIND_EFFECT, kStyles_Echo, 4, 0, 0 };

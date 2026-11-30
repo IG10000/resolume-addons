@@ -151,4 +151,4 @@ static const ImStyleDef kStyles_Caustics[] = {
   { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_Caustics_caus_prism, kPar_Caustics_caus_prism, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_Caustics_caus_rain, kPar_Caustics_caus_rain, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMCA", "IM Caustics", "IMMINENCE: underwater light overlays.", IM_KIND_EFFECT, kStyles_Caustics, 4, 0 };
+static const ImFamilyDef kFamily = { "IMCA", "IM Caustics", "IMMINENCE: underwater light overlays.", IM_KIND_EFFECT, kStyles_Caustics, 4, 0, 0 };

@@ -131,6 +131,7 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
             <button id="srcReds" data-src="reds" aria-pressed="false" title="Three reds, skin tones, near-black ramp">Reds &amp; skin</button>
             <button id="srcFlash" data-src="flash" aria-pressed="false" title="Presenter with a white flash every 4 s, hard cut to a concert from 5 to 8 s">Flash &amp; cut</button>
             <button id="srcStrip" data-src="strip" aria-pressed="false" title="Presenter full-frame, then in a thin strip on black (every 4 s)">Strip</button>
+            <button id="srcCutblack" data-src="cutblack" aria-pressed="false" title="Moving neon for 3 s, then a hard cut to black for 3 s">Cut to black</button>
           </div>
         </div>
         <div class="tgroup">
@@ -256,7 +257,8 @@ vec2 aspect(){return vec2(uRes.x/uRes.y,1.);}
 vec4 src(vec2 uv){return texture(uSrc,uv);}
 vec3 prevf(vec2 uv){vec2 e=smoothstep(0.,.004,uv)*smoothstep(1.,.996,uv);return texture(uPrev,uv).rgb*e.x*e.y;}
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-#define HN 48.
+uniform float uHN;
+#define HN uHN
 // only frames recorded since this style started (or since Arena last paused it) are used: never older pictures
 vec3 hist(vec2 uv,float age){age=clamp(age,0.,min(HN-2.,max(uFresh-1.,0.)));float a0=floor(age);float f=age-a0;
   float l0=mod(uHead-a0+HN,HN),l1=mod(uHead-a0-1.+HN,HN);
@@ -568,6 +570,10 @@ vec3 fx(vec2 uv){
   if(uv.y>.12){float i=floor(uv.x*5.);vec3 c=i<.5?vec3(.96,.8,.7):i<1.5?vec3(.87,.64,.5):i<2.5?vec3(.7,.47,.33):i<3.5?vec3(.47,.3,.2):vec3(.3,.18,.12);return c*vec3(1.04,1.,.92);}
   return vec3(uv.x*.08);
 }`;
+// bright moving neon for 3 s, then a hard cut to black for 3 s: a blackout cue straight out of moving content
+// (trails, glow and exposure must not leave anything on the wall)
+SOURCES.cutblack = SOURCES.loop.replace('vec3 fx(vec2 uv){', 'vec3 loopFx(vec2 uv){') + `
+vec3 fx(vec2 uv){return mod(uTime,6.)<3.?loopFx(uv):vec3(0.);}`;
 // a lit presenter in a studio (face, dark suit, backdrop): mid-tones the exposure meter can work with
 const PRESENTER = `
 vec3 presenter(vec2 uv){
@@ -3383,7 +3389,7 @@ function sh(type, srcText){
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
   return s;
 }
-const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes'];
+const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes','uHN'];
 const cache = new Map();
 function program(key, body, main){
   if (cache.has(key)) return cache.get(key);
@@ -3470,7 +3476,7 @@ const passTargets = new Map();
 const PASS_MAIN = `
 void main(){fragColor=pass(vUv);}
 `;
-const LINEARIZE = `vec4 pass(vec2 uv){vec4 c=texture(uSrc,uv);c.rgb=max(c.rgb,0.);c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));return c;}`;
+const LINEARIZE = `vec4 pass(vec2 uv){vec4 c=texture(uSrc,uv);c.rgb=c.a>0.?min(c.rgb/c.a,vec3(1.)):vec3(0.);c.rgb=max(c.rgb,0.);c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));return c;}`;
 const linTex = tex({ mip:true, wrap:gl.MIRRORED_REPEAT }); let linFbo = null, linW = 0, linH = 0;
 function samplerDecls(inputs){ return Object.keys(inputs || {}).map(n => 'uniform sampler2D ' + n + ';\n').join(''); }
 function passDims(p){ if (p.size[0] === 'div') return [Math.max(1, Math.ceil(W / p.size[1])), Math.max(1, Math.ceil(H / p.size[1]))]; return [p.size[1], p.size[2]]; }
@@ -3495,17 +3501,20 @@ function passTarget(key, p){
   passTargets.set(key, t);
   return t;
 }
+// textures are shared by every effect whose pass has the same id, size and format (only one effect renders a frame)
+function passKey(p){ return p.id + '|' + JSON.stringify([p.size, p.fmt || 'f16', !!p.mips, !!p.fb]); }
 function resolveInput(e, srcT, source){
   if (source === 'src') return srcT;
   const prev = source.endsWith('@prev');
-  const t = passTargets.get(e.id + ':' + (prev ? source.slice(0, -5) : source));
+  const id = prev ? source.slice(0, -5) : source;
+  const t = passTargets.get(passKey(e.passes.find(p => p.id === id)));
   return prev ? t.tex[t.prev] : t.tex[t.cur];
 }
 function runPasses(e, srcT, params){
   if (!e.passes) return;
-  e.passes.forEach(p => { const t = passTarget(e.id + ':' + p.id, p); t.prev = t.cur; });
+  e.passes.forEach(p => { const t = passTarget(passKey(p), p); t.prev = t.cur; });
   e.passes.forEach(p => {
-    const t = passTargets.get(e.id + ':' + p.id);
+    const t = passTargets.get(passKey(p));
     const write = p.fb ? 1 - t.prev : 0;
     const prog = program('pass:' + e.id + ':' + p.id, samplerDecls(p.inputs) + p.glsl, PASS_MAIN);
     const inputs = Object.entries(p.inputs || {}).map(([n, s]) => [n, resolveInput(e, srcT, s)]);
@@ -3730,7 +3739,7 @@ function select(i){
 function setSource(s){
   if (s === 'clip' && !clip) { $('clipFile').click(); return; }
   state.src = s;
-  ['loop','type','stage','testcard','clip','hues','gold','reds','flash','strip'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
+  ['loop','type','stage','testcard','clip','hues','gold','reds','flash','strip','cutblack'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
   clearFeedback();
 }
 $('srcSeg2').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSource(b.dataset.src); });
@@ -3842,6 +3851,7 @@ function draw(prog, target, srcT, prevT, params, opt){
   gl.uniform2f(L.uSrcRes, W, H);
   gl.uniform1f(L.uDT, Math.max(frameDT, 1e-3));
   gl.uniform1f(L.uFresh, state.fresh);
+  gl.uniform1f(L.uHN, HN);
   gl.uniform1f(L.uRefH, refHeight());
   gl.uniform1f(L.uTime, state.clock);
   gl.uniform1f(L.uBeat, ((b % 1) + 1) % 1);

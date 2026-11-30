@@ -38,4 +38,4 @@ static const ImParamDef kPar_TrSpectrum_tr_rgb[] = {
 static const ImStyleDef kStyles_TrSpectrum[] = {
   { "Spectrum Split", "Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.", kSrc_TrSpectrum_tr_rgb, kPar_TrSpectrum_tr_rgb, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMT9", "IM Spectrum", "IMMINENCE transition: RGB channels split and swap.", IM_KIND_MIXER, kStyles_TrSpectrum, 1, 0 };
+static const ImFamilyDef kFamily = { "IMT9", "IM Spectrum", "IMMINENCE transition: RGB channels split and swap.", IM_KIND_MIXER, kStyles_TrSpectrum, 1, 0, 0 };

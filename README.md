@@ -7,6 +7,7 @@ Arena's BPM.
 - **Download:** go to [Releases](../../releases), open the newest release, download **IMMINENCE-Windows.zip**.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
 - **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
+- **Rehearsal checklist and measured results (memory, switching):** [docs/REHEARSAL.md](docs/REHEARSAL.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
 - **The Colour & Detail Engine (how it works, and the live-show controls):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md);
   for programmers, every formula, pass and test of IM Color Engine and IM Enhance:

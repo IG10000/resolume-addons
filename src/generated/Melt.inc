@@ -104,4 +104,4 @@ static const ImStyleDef kStyles_Melt[] = {
   { "Marble", "Orbiting vortices swirl the trails into marbled paper patterns, with the clip combed in as stripes.", kSrc_Melt_melt_marble, kPar_Melt_melt_marble, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
   { "Inferno", "The clip feeds a fire: heat rises through curling turbulence and cools from white to yellow to red to black.", kSrc_Melt_melt_inferno, kPar_Melt_melt_inferno, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMME", "IM Melt", "IMMINENCE: liquid feedback that smears, drips, marbles and burns.", IM_KIND_EFFECT, kStyles_Melt, 4, 0 };
+static const ImFamilyDef kFamily = { "IMME", "IM Melt", "IMMINENCE: liquid feedback that smears, drips, marbles and burns.", IM_KIND_EFFECT, kStyles_Melt, 4, 0, 0 };

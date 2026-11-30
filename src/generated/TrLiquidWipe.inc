@@ -39,4 +39,4 @@ static const ImParamDef kPar_TrLiquidWipe_tr_liquid[] = {
 static const ImStyleDef kStyles_TrLiquidWipe[] = {
   { "Liquid Wipe", "B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.", kSrc_TrLiquidWipe_tr_liquid, kPar_TrLiquidWipe_tr_liquid, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMT0", "IM Liquid Wipe", "IMMINENCE transition: liquid front with a glossy rim.", IM_KIND_MIXER, kStyles_TrLiquidWipe, 1, 0 };
+static const ImFamilyDef kFamily = { "IMT0", "IM Liquid Wipe", "IMMINENCE transition: liquid front with a glossy rim.", IM_KIND_MIXER, kStyles_TrLiquidWipe, 1, 0, 0 };

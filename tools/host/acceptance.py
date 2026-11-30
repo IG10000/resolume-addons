@@ -53,12 +53,20 @@ def check(name, ok, detail):
 S = ['--size', '320x180']
 
 # 1. Preserve black: the gold logo fades to black and holds it (t = 8..10 s). At t = 9 s every mode must output black.
-cases = [(CE, 0, 'Auto Master'), (CE, 1, 'Ultra Detail'), (CE, 2, 'Chroma Max'), (CE, 3, 'HDR Fusion')] + [(EN, k, 'Enhance look %d' % k) for k in range(9)]
+ENGINE = ['Auto Master', 'Ultra Detail', 'Chroma Max', 'HDR Fusion', 'Motion Boost', 'Neon Amplify']
+cases = [(CE, k, n) for k, n in enumerate(ENGINE)] + [(EN, k, 'Enhance look %d' % k) for k in range(9)]
 for plugin, st, name in cases:
     tag = 'black_%s_%d' % (os.path.basename(plugin)[10:-3], st)
     run(plugin, S + ['--style', str(st), '--source', 'gold', '--frames', '271', '--shots', '270'], tag)
     mx = img(tag, 270)[..., :3].max() * 255
     check('Preserve black: ' + name, mx <= 0.5, 'brightest value in a blackout = %.1f / 255' % mx)
+# 1b. A hard cut from bright moving content to black (frame 90): 2 frames and 2 seconds later the wall must be black,
+#     in every mode and look (no trail, glow or exposure left over)
+for plugin, st, name in cases:
+    tag = 'cut_%s_%d' % (os.path.basename(plugin)[10:-3], st)
+    run(plugin, S + ['--style', str(st), '--source', 'cutblack', '--frames', '151', '--shots', '92,150'], tag)
+    m1, m2 = img(tag, 92)[..., :3].max() * 255, img(tag, 150)[..., :3].max() * 255
+    check('Hard cut to black: ' + name, m1 <= 0.5 and m2 <= 0.5, 'brightest value 2 frames after the cut %.1f, 2 s after %.1f / 255' % (m1, m2))
 pb = index(CE, 'Auto Master - Preserve black')
 run(CE, S + ['--style', '0', '--source', 'gold', '--frames', '271', '--shots', '270', '--set', '%d=0' % pb], 'black_off')
 mx = img('black_off', 270)[..., :3].max() * 255
@@ -112,15 +120,48 @@ ramp = (np.arange(320) + .5) / 320
 err = np.abs(a - ramp[None, :]).max() * 255
 check('Alpha kept exactly (Enhance)', err <= 1.5, 'largest alpha difference = %.1f / 255' % err)
 
-# 7. Old pictures are never reused: after Arena pauses the effect (0.6 s), RGB Time Split starts from the current frame
+# 6b. Colour fringe at soft logo edges: a soft white logo on a see-through layer, composited over black, mid grey and
+#     red, compared with the logo composited without the effect. Arena hands plugins premultiplied colour (Resolume's FFGL
+#     sample AddSubtract says so), so that is the one that must pass; straight alpha is reported for reference.
+def fringe(plugin, style, conv):
+    tag = 'logo_%s_%d_%s' % (os.path.basename(plugin)[10:-3], style, conv)
+    run(plugin, S + ['--style', str(style), '--source', 'logo-' + conv, '--frames', '3', '--shots', '2', '--alpha'], tag)
+    o = img(tag, 2); rgb, a = o[..., :3], o[..., 3:]
+    yy, xx = np.mgrid[0:180, 0:320]
+    p = np.stack([((xx + .5) / 320 - .5) * 320 / 180, .5 - (yy + .5) / 180], -1)
+    d = np.linalg.norm(p, axis=-1) - .25
+    t = np.clip((d + .06) / .12, 0, 1); ain = (1 - t * t * (3 - 2 * t))[..., None]   # the input alpha
+    rin = np.ones_like(rgb) if conv == 'straight' else np.repeat(ain, 3, -1)
+    worst = 0
+    for bg in (np.array([0., 0, 0]), np.array([.5, .5, .5]), np.array([1., 0, 0])):
+        comp = rgb * a + bg * (1 - a) if conv == 'straight' else rgb + bg * (1 - a)
+        ref = rin * ain + bg * (1 - ain) if conv == 'straight' else rin + bg * (1 - ain)
+        err = np.abs(comp - ref).max(-1)
+        band = (ain[..., 0] > .1) & (ain[..., 0] < .9); inner = ain[..., 0] > .99
+        worst = max(worst, (err[band].max() - err[inner].mean()) * 255)
+    return worst
+for plugin, st, name in [(EN, 0, 'Enhance Pro Clean'), (CE, 0, 'Auto Master'), (CE, 2, 'Chroma Max')]:
+    fs, fp = fringe(plugin, st, 'straight'), fringe(plugin, st, 'premult')
+    check('No colour fringe at soft edges (premultiplied, as Arena sends): ' + name, fp <= 8, 'edge error beyond the logo itself: %.1f / 255 (straight input, for reference: %.1f / 255)' % (fp, fs))
+
+# 6c. The Quality control reports the picture Arena hands in and the size it renders to
+out = subprocess.run([HOST, EN, '--list', '--frames', '2', '--size', '640x360', '--insize', '320x180', '--out', os.path.join(OUT, 'size')], capture_output=True, text=True, env=env).stdout
+m = re.findall(r'Quality .*value=(.*?) \(3 choices\)', out)
+check('Size readout (input 320x180, output 640x360)', bool(m) and 'in 320x180, out 640x360' in m[-1], 'Quality shows "%s"' % (m[-1] if m else '-'))
+
+# 7. Old pictures are never reused: after Arena stops calling the effect for 1.5 s (bypass), RGB Time Split starts from
+#    the current frame. A short stall (0.6 s, e.g. a heavy clip loading) must NOT reset it.
 TI = os.path.join(B, 'IMMINENCE_Time.so')
-run(TI, S + ['--style', '1', '--source', 'loop', '--frames', '62', '--shots', '61', '--pause', '60:600'], 'hist_pause')
+run(TI, S + ['--style', '1', '--source', 'loop', '--frames', '62', '--shots', '61', '--pause', '60:1500'], 'hist_pause')
+run(TI, S + ['--style', '1', '--source', 'loop', '--frames', '62', '--shots', '61', '--pause', '60:600'], 'hist_stall')
 run(TI, S + ['--style', '1', '--source', 'loop', '--frames', '62', '--shots', '61'], 'hist_nopause')
 gidx, bidx = index(TI, 'RGB Time Split - Green delay'), index(TI, 'RGB Time Split - Blue delay')
 run(TI, S + ['--style', '1', '--source', 'loop', '--frames', '62', '--shots', '61', '--set', '%d=0' % gidx, '--set', '%d=0' % bidx], 'hist_ref')
 dp = np.abs(img('hist_pause', 61)[..., :3] - img('hist_ref', 61)[..., :3]).mean()
 dn = np.abs(img('hist_nopause', 61)[..., :3] - img('hist_ref', 61)[..., :3]).mean()
-check('No old frames after a pause (IM Time)', dp < dn * .35, 'difference from the current frame: after pause %.4f, without pause %.4f' % (dp, dn))
+ds = np.abs(img('hist_stall', 61)[..., :3] - img('hist_ref', 61)[..., :3]).mean()
+check('No old frames after a 1.5 s pause (IM Time)', dp < dn * .35, 'difference from the current frame: after pause %.4f, without pause %.4f' % (dp, dn))
+check('A 0.6 s stall keeps the trails (IM Time)', abs(ds - dn) < dn * .35, 'difference from the current frame: after the stall %.4f, without %.4f' % (ds, dn))
 
 # 8. Overshoot limiter: Ultra Detail at full Fine detail and Sharpen adds no halo beyond the local range
 fi, sh = index(CE, 'Ultra Detail - Fine detail'), index(CE, 'Ultra Detail - Sharpen')
@@ -152,6 +193,23 @@ st = index(CE, 'Style')
 out = subprocess.run([HOST, CE, '--out', os.path.join(OUT, 'warm'), '--frames', '12', '--size', '320x180', '--at', '6:%d=4' % st], capture_output=True, text=True, env=env2).stdout
 ms = [float(x) for x in re.findall(r'frame \d+: ([\d.]+) ms', out)]
 check('Style switch without a compile stall', ms[6] < max(ms[2:6]) * 3 + 30, 'frame times around the switch: %s ms' % ', '.join('%.0f' % m for m in ms[3:9]))
+
+# 11. Memory and style switching at the real canvas size, 6420 x 1682 (software renderer: times are relative only)
+envm = dict(env); envm['IMMINENCE_MEMLOG'] = '1'; envm['IMHOST_TIMES'] = '1'
+for plugin, n, limit in [(EN, 9, 260), (CE, 6, 320)]:
+    st = index(plugin, 'Style')
+    ats = []
+    for k in range(1, n): ats += ['--at', '%d:%d=%d' % (2 * k + 1, st, k)]
+    out = subprocess.run([HOST, plugin, '--out', os.path.join(OUT, 'big'), '--frames', str(2 * n + 1), '--size', '6420x1682', '--shots', '0'] + ats,
+                         capture_output=True, text=True, env=envm)
+    mem = max(int(x) for x in re.findall(r'IMMEM (\d+)', out.stderr)) / 2 ** 20
+    ms = [float(x) for x in re.findall(r'frame \d+: ([\d.]+) ms', out.stdout)]
+    sw = [ms[2 * k + 1] for k in range(1, n)]; normal = [ms[2 * k + 2] for k in range(1, n)]
+    worst = max(s / max(nm, 1e-3) for s, nm in zip(sw, normal))
+    name = os.path.basename(plugin)[10:-3]
+    check('Memory at 6420 x 1682: ' + name, mem <= limit, '%.0f MiB per instance (limit %d)' % (mem, limit))
+    check('Switching through every style at 6420 x 1682: ' + name, worst < 1.6,
+          'worst switch frame / the frame after it = %.2f (switch frames %s ms; normal %s ms)' % (worst, ', '.join('%.0f' % x for x in sw), ', '.join('%.0f' % x for x in normal)))
 
 print('\n%d of %d passed' % (sum(ok for _, ok in results), len(results)))
 sys.exit(0 if all(ok for _, ok in results) else 1)

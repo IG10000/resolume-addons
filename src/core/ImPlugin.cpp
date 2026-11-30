@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include "ImLicense.h"
 #include "ImShaders.h"
 #include "ImText.h"
@@ -18,7 +19,7 @@ const char* kLayoutLabelsMask[] = { "Whole picture", "Arena's output", "From fil
 const char* kLayoutLabelsMeter[] = { "None", "Arena's output", "From file" };
 const float kQualityScale[]  = { 1.0f, 0.75f, 0.5f };
 const char* kDefaultWord     = "IMMINENCE";
-const int kHistFrames        = 48;
+const int kHistFrames        = 48;// default history depth (IM Time and others); a family can ask for fewer
 const int kMaxUnits          = 16;
 const int kInputUnit         = 8;// first texture unit for pass outputs
 }// namespace
@@ -40,6 +41,7 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 	startTime = lastFrame = std::chrono::steady_clock::now();
 	for( int k = 0; k < imslice::kRows; ++k )
 		sliceParam[ k ] = -1;
+	histLayers = family.historyFrames > 0 ? family.historyFrames : kHistFrames;
 
 	switch( family.kind )
 	{
@@ -386,12 +388,19 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		break;
 	}
 	case R_QUALITY:
-		// also shows the size of the picture Arena hands this plugin (useful to see what a clip effect receives)
-		if( currentViewport.width > 0 )
-			std::snprintf( buf, sizeof( buf ), "%s - %ux%u", kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ], (unsigned)currentViewport.width, (unsigned)currentViewport.height );
+	{
+		// Also shows what Arena hands this plugin (the input picture, for effects and transitions), the size it renders
+		// to, and the graphics memory this instance holds. Use it to check what a clip effect receives.
+		const char* q = kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ];
+		int mb        = (int)( ( MemoryBytes() + ( 1u << 19 ) ) >> 20 );
+		if( currentViewport.width > 0 && inW > 0 )
+			std::snprintf( buf, sizeof( buf ), "%s - in %dx%d, out %ux%u, %d MB", q, inW, inH, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb );
+		else if( currentViewport.width > 0 )
+			std::snprintf( buf, sizeof( buf ), "%s - out %ux%u, %d MB", q, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb );
 		else
-			std::snprintf( buf, sizeof( buf ), "%s", kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
+			std::snprintf( buf, sizeof( buf ), "%s", q );
 		break;
+	}
 	case R_BACKGROUND:
 		std::snprintf( buf, sizeof( buf ), "%s", kBackgroundLabels[ std::max( 0, std::min( 1, (int)std::lround( p.value ) ) ) ] );
 		break;
@@ -662,7 +671,7 @@ ImPlugin::Program* ImPlugin::StyleProgram( int style )
 		fs += *c;
 	fs += kImMain;
 	std::string what = std::string( family.name ) + " / " + family.styles[ style ].label;
-	p.id             = Compile( fs, what.c_str() );
+	p.id             = CompileCached( fs, what.c_str() );
 	p.failed         = p.id == 0;
 	return &p;
 }
@@ -713,10 +722,41 @@ std::vector< ImPlugin::PassState >& ImPlugin::StylePasses( int style )
 			fs += *c;
 		fs += kImPassMain;
 		std::string what  = std::string( family.name ) + " / " + sd.label + " / pass " + pd.id;
-		v[ i ].prog.id     = Compile( fs, what.c_str() );
+		v[ i ].prog.id     = CompileCached( fs, what.c_str() );
 		v[ i ].prog.failed = v[ i ].prog.id == 0;
+		std::string key    = std::string( pd.id ) + "|" + std::to_string( (int)pd.size ) + "|" + std::to_string( pd.a ) + "|" +
+						  std::to_string( pd.b ) + "|" + ( pd.f32 ? "f32" : "f16" ) + ( pd.mips ? "|mips" : "" ) + ( pd.feedback ? "|fb" : "" );
+		v[ i ].tgt = &sharedTargets[ key ];
 	}
 	return v;
+}
+
+GLuint ImPlugin::CompileCached( const std::string& fragment, const char* what )
+{
+	auto it = programCache.find( fragment );
+	if( it != programCache.end() )
+		return it->second;
+	GLuint id                = Compile( fragment, what );
+	programCache[ fragment ] = id;
+	return id;
+}
+
+// Every texture this instance holds (shown in the Quality control, and logged by the test host).
+size_t ImPlugin::MemoryBytes() const
+{
+	auto bpp = []( GLenum f ) -> size_t { return f == GL_RGBA32F ? 16 : f == GL_RGBA16F ? 8 : 4; };
+	auto tex = [ & ]( const Target& t ) -> size_t {
+		if( !t.tex )
+			return 0;
+		size_t b = (size_t)t.w * t.h * bpp( t.format );
+		return t.mips ? b * 4 / 3 : b;
+	};
+	size_t total = tex( src ) + tex( src2 ) + tex( out[ 0 ] ) + tex( out[ 1 ] );
+	for( const auto& kv : sharedTargets )
+		total += tex( kv.second.t[ 0 ] ) + tex( kv.second.t[ 1 ] );
+	if( histTex )
+		total += (size_t)histW * histH * histLayers * ( histFmt == GL_RGBA16F ? 8 : 4 );
+	return total;
 }
 
 void ImPlugin::WarmUp( int W, int H )
@@ -775,12 +815,11 @@ void ImPlugin::WarmUp( int W, int H )
 
 void ImPlugin::ClearPasses()
 {
-	for( auto& kv : passStates )
-		for( PassState& ps : kv.second )
-		{
-			ClearTarget( ps.t[ 0 ] );
-			ClearTarget( ps.t[ 1 ] );
-		}
+	for( auto& kv : sharedTargets )
+	{
+		ClearTarget( kv.second.t[ 0 ] );
+		ClearTarget( kv.second.t[ 1 ] );
+	}
 }
 
 GLuint ImPlugin::ResolveInput( int style, const char* source )
@@ -796,8 +835,8 @@ GLuint ImPlugin::ResolveInput( int style, const char* source )
 	for( int i = 0; i < sd.numPasses; ++i )
 		if( s == sd.passes[ i ].id )
 		{
-			PassState& ps = v[ (size_t)i ];
-			GLuint t      = ps.t[ prev ? ps.prev : ps.cur ].tex;
+			SharedTarget& st = *v[ (size_t)i ].tgt;
+			GLuint t         = st.t[ prev ? st.prev : st.cur ].tex;
 			return t ? t : dummy2D;
 		}
 	return dummy2D;
@@ -827,6 +866,7 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 	glUniform1f( p.Loc( "uFPB" ), fps * 60.0f / tempo );
 	glUniform1f( p.Loc( "uDT" ), std::max( frameDT, 1e-3f ) );
 	glUniform1f( p.Loc( "uFresh" ), (float)freshFrames );
+	glUniform1f( p.Loc( "uHN" ), (float)histLayers );
 
 	// slices, colour and thickness
 	bool active = LayoutActive();
@@ -880,30 +920,31 @@ void ImPlugin::RunPasses( int style, int workW, int workH )
 	for( int i = 0; i < sd.numPasses; ++i )
 	{
 		const ImPassDef& pd = sd.passes[ i ];
-		PassState& ps       = v[ (size_t)i ];
+		SharedTarget& st    = *v[ (size_t)i ].tgt;
 		int w               = pd.size == IM_PS_DIV ? std::max( 1, ( workW + pd.a - 1 ) / pd.a ) : pd.a;
 		int h               = pd.size == IM_PS_DIV ? std::max( 1, ( workH + pd.a - 1 ) / pd.a ) : pd.b;
 		GLenum fmt          = pd.f32 ? GL_RGBA32F : GL_RGBA16F;
-		bool fresh          = EnsureTarget( ps.t[ 0 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
+		bool fresh          = EnsureTarget( st.t[ 0 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
 		if( pd.feedback )
-			fresh |= EnsureTarget( ps.t[ 1 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
+			fresh |= EnsureTarget( st.t[ 1 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
 		if( fresh )
-			ps.cur = 0;
-		ps.prev = ps.cur;
+			st.cur = 0;
+		st.prev = st.cur;
 	}
 	for( int i = 0; i < sd.numPasses; ++i )
 	{
 		const ImPassDef& pd = sd.passes[ i ];
 		PassState& ps       = v[ (size_t)i ];
-		int write           = pd.feedback ? 1 - ps.prev : 0;
-		Target& t           = ps.t[ write ];
+		SharedTarget& st    = *ps.tgt;
+		int write           = pd.feedback ? 1 - st.prev : 0;
+		Target& t           = st.t[ write ];
 		glBindFramebuffer( GL_FRAMEBUFFER, t.fbo );
 		glViewport( 0, 0, t.w, t.h );
 		if( !ps.prog.id )
 		{
 			glClearColor( 0, 0, 0, 0 );
 			glClear( GL_COLOR_BUFFER_BIT );
-			ps.cur = write;
+			st.cur = write;
 			continue;
 		}
 		glUseProgram( ps.prog.id );
@@ -917,7 +958,7 @@ void ImPlugin::RunPasses( int style, int workW, int workH )
 		glActiveTexture( GL_TEXTURE0 );
 		SetCommonUniforms( ps.prog, t.w, t.h );
 		quad.Draw();
-		ps.cur = write;
+		st.cur = write;
 		if( pd.mips )
 		{
 			glBindTexture( GL_TEXTURE_2D, t.tex );
@@ -982,7 +1023,7 @@ void ImPlugin::PushHistory( bool linear )
 			glDeleteTextures( 1, &histTex );
 		glGenTextures( 1, &histTex );
 		glBindTexture( GL_TEXTURE_2D_ARRAY, histTex );
-		glTexImage3D( GL_TEXTURE_2D_ARRAY, 0, hf, w, h, kHistFrames, 0, GL_RGBA, hf == GL_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, nullptr );
+		glTexImage3D( GL_TEXTURE_2D_ARRAY, 0, hf, w, h, histLayers, 0, GL_RGBA, hf == GL_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, nullptr );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
@@ -991,7 +1032,7 @@ void ImPlugin::PushHistory( bool linear )
 		if( !histFbo )
 			glGenFramebuffers( 1, &histFbo );
 		glBindFramebuffer( GL_FRAMEBUFFER, histFbo );
-		for( int l = 0; l < kHistFrames; ++l )
+		for( int l = 0; l < histLayers; ++l )
 		{
 			glFramebufferTextureLayer( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, histTex, 0, l );
 			glClearColor( 0, 0, 0, 0 );
@@ -1001,7 +1042,7 @@ void ImPlugin::PushHistory( bool linear )
 		histH    = h;
 		histHead = 0;
 	}
-	histHead = ( histHead + 1 ) % kHistFrames;
+	histHead = ( histHead + 1 ) % histLayers;
 	glBindFramebuffer( GL_READ_FRAMEBUFFER, src.fbo );
 	glBindFramebuffer( GL_DRAW_FRAMEBUFFER, histFbo );
 	glFramebufferTextureLayer( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, histTex, 0, histHead );
@@ -1091,19 +1132,18 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 
 FFResult ImPlugin::DeInitGL()
 {
-	for( auto& kv : stylePrograms )
-		if( kv.second.id )
-			glDeleteProgram( kv.second.id );
+	for( auto& kv : programCache )
+		if( kv.second )
+			glDeleteProgram( kv.second );
+	programCache.clear();
 	stylePrograms.clear();
-	for( auto& kv : passStates )
-		for( PassState& ps : kv.second )
-		{
-			if( ps.prog.id )
-				glDeleteProgram( ps.prog.id );
-			FreeTarget( ps.t[ 0 ] );
-			FreeTarget( ps.t[ 1 ] );
-		}
 	passStates.clear();
+	for( auto& kv : sharedTargets )
+	{
+		FreeTarget( kv.second.t[ 0 ] );
+		FreeTarget( kv.second.t[ 1 ] );
+	}
+	sharedTargets.clear();
 	for( GLuint* p : { &copyProg, &copyLinProg, &compProg, &clearProg } )
 		if( *p )
 		{
@@ -1149,6 +1189,11 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		inB = pGL->inputTextures[ 1 ];
 	}
 
+	if( inA )
+	{
+		inW = (int)inA->Width;
+		inH = (int)inA->Height;
+	}
 	UpdateClock();
 	RefreshLayout();
 	UploadLayout();
@@ -1211,7 +1256,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	// Start fresh when the style changes, the size changes, or Arena did not call us for a while (the effect was
 	// bypassed or its clip stopped): no trail, feedback or meter state from before is reused.
 	auto now   = std::chrono::steady_clock::now();
-	bool gap   = processedOnce && std::chrono::duration< double >( now - lastProcess ).count() > 0.25;
+	bool gap   = processedOnce && std::chrono::duration< double >( now - lastProcess ).count() > 1.0;
 	lastProcess   = now;
 	processedOnce = true;
 	if( resized || style != lastStyle || gap )
@@ -1313,6 +1358,8 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glUniform2f( glGetUniformLocation( compProg, "uRes" ), (float)W, (float)H );
 	quad.Draw();
 
+	if( std::getenv( "IMMINENCE_MEMLOG" ) )
+		std::fprintf( stderr, "IMMEM %zu\n", MemoryBytes() );
 	RestoreState( pGL->HostFBO );
 	if( wasBlend )
 		glEnable( GL_BLEND );

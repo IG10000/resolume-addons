@@ -55,20 +55,26 @@ flowchart LR
   M -->|"composite: Mix, keep alpha, watermark"| R["Arena framebuffer"]
 ```
 
-1. **Copy (`kImCopyLin`).** The input is sampled once and decoded with the **exact piecewise sRGB curve** into
-   **RGBA16F** (`IM_F_LINEAR` families only). `glGenerateMipmap` then builds the chain, so every mip is an average of
-   real light.
+1. **Copy (`kImCopyLin`).** Arena hands plugins **premultiplied** colour (Resolume's FFGL sample AddSubtract:
+   "The InputTexture contains premultiplied colors"), so the colour is first divided by alpha (where alpha > 0). It is
+   then decoded with the **exact piecewise sRGB curve** into **RGBA16F** (`IM_F_LINEAR` families only).
+   `glGenerateMipmap` builds the chain, so every mip is an average of real light.
 2. **Passes.** Declared per style (section 5) and run in order. Sizes are `1/n` of the *working* size (the Quality
    setting) or fixed. Formats are RGBA16F (filtered) or RGBA32F (state, read with `texelFetch`). Optional mips.
    Optional feedback: a second target, so a pass or the style can read `<pass>@prev`, last frame's result. Pass outputs
-   are bound to texture units 8 and up.
+   are bound to texture units 8 and up. **Textures are shared** by every style whose pass has the same id, size and
+   format (only one style renders per frame): the nine Enhance looks use one set of glow textures. **Identical shaders
+   are compiled once** (Enhance: 12 programs instead of 108).
 3. **Style pass.** Always at **full size**, whatever the Quality (sharpness is never lost). It reads the passes through
    its declared inputs, writes display-encoded values to RGBA16F, and `MAIN` clamps to [0, 1].
-4. **Composite.** Effects: `rgb = mix(original, fx, Mix)`. **Alpha = the input's own alpha** (`IM_F_KEEPALPHA`), unless
-   **Glow fills transparent areas** is on (then the old rule `max(a, maxrgb × Mix)`).
+4. **Composite.** Colour plugins (`IM_F_KEEPALPHA`): `rgb = mix(original, clamp(fx) × alpha, Mix)`, so the straight
+   result is multiplied back by **the input's own alpha**, which is kept. With **Glow fills transparent areas** on, the
+   old rule applies: `rgb = mix(original, fx, Mix)`, `alpha = max(a, maxrgb × Mix)`. Every plugin finally clamps
+   `rgb ≤ alpha`, because Arena expects premultiplied output.
 
 **Fresh frames.** `freshFrames` counts frames since the style started. It resets to 0 when the style changes, the size
-changes, or Arena has not called the plugin for more than 0.25 s (bypassed effect, stopped clip). On reset, every
+changes, or Arena has not called the plugin for more than 1 s (bypassed effect, stopped clip; a shorter stall, such as
+a heavy clip loading, keeps trails and the meter). On reset, every
 feedback target is cleared. Shaders get it as `uFresh`. `hist()` never reads frames older than `uFresh − 1`, and the
 meter re-initialises from the current frame.
 
@@ -76,7 +82,13 @@ meter re-initialises from the current frame.
 own targets. Drivers finish preparing a shader on its first real draw, so this removes the stall on the first switch
 (measured: 372 ms → normal frame time).
 
-**History** (Motion Boost, IM Time …): 48 layers, at most 768 px wide, RGBA16F for linear families.
+**History** (Motion Boost, IM Time …): at most 768 px wide, RGBA16F for linear families. Depth per family:
+`ImFamilyDef::historyFrames` (Color Engine 16, since Motion Boost reaches back 12; others 48); shaders get it as `uHN`.
+
+**Memory and size readout.** `MemoryBytes()` adds up every texture an instance holds. The **Quality** control shows
+`in W×H` (the incoming texture's own size), `out W×H` (the render size) and that figure, for example
+`High - in 1920x1080, out 6420x1682, 247 MB`. Measured at 6420 × 1682: Enhance 247 MiB, Color Engine 300 MiB per
+instance (v1.0.7: 687 and 393). See [REHEARSAL.md](REHEARSAL.md).
 
 ---
 
@@ -365,6 +377,11 @@ Reds & skin, Flash & cut, Strip).
 | Test | Clip | Pass condition |
 |---|---|---|
 | Preserve black, every mode and look | Gold logo (blackout at 8–10 s) | brightest value 0/255 (control: v1 behaviour gives 3/255) |
+| Hard cut to black, every mode and look | Cut to black (moving neon, then black) | 0/255 two frames and two seconds after the cut |
+| Soft logo edge (premultiplied input, as Arena sends) | soft white logo over black, grey, red | edge error ≤ 8/255 beyond the logo itself |
+| Size readout | 320×180 input into 640×360 | Quality shows "in 320x180, out 640x360" |
+| Pause vs stall | IM Time | a 1.5 s pause resets; a 0.6 s stall does not |
+| Memory / switching at 6420 × 1682 | any | Enhance ≤ 260 MiB, Color Engine ≤ 320 MiB; switch frame < 1.6 × a normal frame |
 | Flash hold | Flash & cut | face brightness after a white flash = before, within 4% |
 | Strip metering | Strip | Ignore black: same exposure full-frame and in a thin strip (±8%); Whole picture visibly fooled (control) |
 | Three reds | Reds & skin | the closest pair keeps > 70% of its OKLab separation, at default and full boost |
@@ -415,11 +432,13 @@ Arena** (section 10).
 
 - **Speed on a real GPU** (RTX 4060 at 6420 × 1682). The pass costs are small (meter 2 × 64², bloom ≈ ⅓ of a frame in
   total, HDR ⅛, motion ¼), but this must be measured in Arena. The Quality setting scales the helper passes.
-- **Premultiplied alpha.** The plugins now keep the input alpha, which is safe either way. If Arena hands over
-  premultiplied colour, transparent edges are still graded as darker colours. To confirm in Arena with a soft logo.
+- **Premultiplied alpha:** resolved. Resolume's FFGL sample states the input is premultiplied and the output must be;
+  the colour plugins now un-premultiply, work, and multiply back (soft-edge error 94/255 → 1.3/255). To confirm visually
+  in Arena with a soft logo (REHEARSAL.md, step 4).
 - **Real resolution increase (review 8.15).** A plugin only sees the picture Arena hands it, already scaled to the
-  layer or composition size. The **Quality** control now shows that size (for example "High - 1920x1080"), so you can
-  check in Arena whether a clip effect receives the clip's own size. If it does, an edge-adaptive upscale (FSR 1
+  layer or composition size. The **Quality** control now shows the incoming size (for example
+  "High - in 1280x720, out 6420x1682, 247 MB"), so you can check in Arena whether a clip effect receives the clip's own
+  size. If it does, an edge-adaptive upscale (FSR 1
   EASU-like) before Arena's own scaling becomes possible. Temporal super-resolution needs real sub-pixel motion and
   jitter control, and learned super-resolution (ESRGAN class) is too heavy for live use. Not implemented: research
   only.

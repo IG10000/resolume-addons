@@ -13,6 +13,21 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
   IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel
 
+**Release candidate for rehearsal** (memory, switching, size readout, alpha, regression tests; no look changes on
+opaque layers). What to measure in Arena: [docs/REHEARSAL.md](https://github.com/IG10000/resolume-addons/blob/main/docs/REHEARSAL.md).
+
+- **Memory at 6420 × 1682, per instance:** IM Enhance 687 → 247 MiB, IM Color Engine 393 → 300 MiB.
+- **Adding the effect:** identical shaders compiled once (Enhance 108 → 12, Color Engine 43 → 26).
+- **Switching styles** costs about one normal frame (measured through every style at 6420 × 1682).
+- **Quality control** shows what Arena hands in and the memory used: `High - in 1920x1080, out 6420x1682, 247 MB`.
+- **Alpha:** Arena sends premultiplied colour; Color Engine and Enhance now handle it, so soft logo edges stay clean
+  (edge error 94/255 → 1.3/255).
+- **Every plugin:** an effect only starts fresh after more than 1 s without frames (a short stall no longer wipes
+  Echo or Melt trails); output is always valid premultiplied colour.
+- **Tests:** 51 of 51 acceptance tests pass, including a hard cut to black in every mode and look.
+
+Earlier in 1.0.7:
+
 New in this version (Color Engine and Enhance v2, from two code reviews, 24 items):
 
 - **Live-show behaviour:** Preserve black (a blackout stays exactly black), Metering (Ignore black / Slices / Whole

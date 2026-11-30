@@ -179,4 +179,4 @@ static const ImStyleDef kStyles_LiveLooks[] = {
   { "Pop Duotone", "Screen-print poster look: posterised duotone, halftone dots, bold outlines and off-register ink. The palette can flip every bar.", kSrc_LiveLooks_popduo, kPar_LiveLooks_popduo, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Thermal", "Thermal-camera look for live feeds: iron, rainbow or arctic palettes, white-hot or black-hot, a scale bar and crosshair, and a heat pulse on the beat.", kSrc_LiveLooks_thermal, kPar_LiveLooks_thermal, 7, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMLL", "IM Live Looks", "IMMINENCE: camera looks for live feeds.", IM_KIND_EFFECT, kStyles_LiveLooks, 5, 0 };
+static const ImFamilyDef kFamily = { "IMLL", "IM Live Looks", "IMMINENCE: camera looks for live feeds.", IM_KIND_EFFECT, kStyles_LiveLooks, 5, 0, 0 };

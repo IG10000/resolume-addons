@@ -25,6 +25,8 @@ void main()
 )IMSH";
 
 // Copy that converts to linear light with the exact sRGB curve (Color Engine / Enhance), into a 16-bit texture.
+// Arena hands plugins PREMULTIPLIED colour (see Resolume's FFGL sample AddSubtract), so the colour is divided by alpha
+// first: the effect then works on the true colour of semi-transparent pixels, and the composite multiplies it back.
 static const char* kImCopyLin = R"IMSH(#version 410 core
 uniform sampler2D uIn;
 uniform vec2 uMaxUV;
@@ -33,6 +35,7 @@ out vec4 fragColor;
 void main()
 {
 	vec4 c = texture( uIn, vUv * uMaxUV );
+	c.rgb  = c.a > 0.0 ? min( c.rgb / c.a, vec3( 1.0 ) ) : vec3( 0.0 );
 	c.rgb  = max( c.rgb, 0.0 );
 	c.rgb  = mix( c.rgb / 12.92, pow( ( c.rgb + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), c.rgb ) );
 	fragColor = c;
@@ -63,7 +66,7 @@ uniform float uMix;          // effects: how much of the effect is used
 uniform float uProgress;     // transitions: crossfade position
 uniform float uLocked;       // 1 = draw the IMMINENCE watermark
 uniform float uOpaque;       // sources: 1 = black background instead of see-through
-uniform float uKeepAlpha;    // effects: 1 = keep the input's own alpha (colour correction)
+uniform float uKeepAlpha;    // effects: 1 = keep the input's own alpha (colour correction); fx is then straight colour
 uniform float uTime;
 uniform vec2 uRes;
 in vec2 vUv;
@@ -146,8 +149,18 @@ void main()
 	if( uKind < .5 )
 	{
 		vec4 o = texture( uOrig, vUv * uOrigMaxUV );
-		col    = mix( o.rgb, fx.rgb, uMix );
-		alpha  = uKeepAlpha > .5 ? o.a : max( o.a, max( max( fx.r, fx.g ), fx.b ) * uMix );
+		if( uKeepAlpha > .5 )
+		{
+			// colour plugins: fx is the straight (un-premultiplied) result; multiply it back by the input's alpha
+			col   = mix( o.rgb, clamp( fx.rgb, 0., 1. ) * o.a, uMix );
+			alpha = o.a;
+		}
+		else
+		{
+			col   = mix( o.rgb, fx.rgb, uMix );
+			alpha = max( o.a, max( max( fx.r, fx.g ), fx.b ) * uMix );
+		}
+		col = min( col, vec3( alpha ) );   // Arena expects premultiplied colour: never brighter than alpha
 	}
 	else if( uKind < 1.5 )
 	{

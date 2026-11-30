@@ -160,7 +160,8 @@ int main( int argc, char** argv )
 	struct At { int frame, index; float value; };
 	std::vector< At > ats;                    // --at F:I=V   set control I to V at frame F
 	std::map< int, int > pauses;              // --pause F:MS wait MS before frame F (like Arena bypassing the effect)
-	bool srcAlpha = false, realtime = false;  // --srcalpha: source alpha = a left-to-right ramp; --realtime: 30 fps wall clock
+	bool srcAlpha = false, realtime = false;
+	int inW = 0, inH = 0;                     // --insize WxH: the input picture is this size (default: the output size)  // --srcalpha: source alpha = a left-to-right ramp; --realtime: 30 fps wall clock
 	for( int i = 2; i < argc; ++i )
 	{
 		std::string a = argv[ i ];
@@ -183,6 +184,7 @@ int main( int argc, char** argv )
 		else if( a == "--pause" ) { std::string v = next(); int fr = 0, ms = 0; if( sscanf( v.c_str(), "%d:%d", &fr, &ms ) == 2 ) pauses[ fr ] = ms; }
 		else if( a == "--srcalpha" ) srcAlpha = true;
 		else if( a == "--realtime" ) realtime = true;
+		else if( a == "--insize" ) { std::string v = next(); sscanf( v.c_str(), "%dx%d", &inW, &inH ); }
 	}
 	if( shots.empty() )
 		shots.insert( frames - 1 );
@@ -212,7 +214,11 @@ int main( int argc, char** argv )
 	int n = (int)Call( FF_GET_NUM_PARAMETERS, U( 0 ), nullptr ).UIntValue;
 
 	FFGLViewportStruct vp = { 0, 0, (GLuint)W, (GLuint)H };
+	auto tInst0           = std::chrono::steady_clock::now();
 	FFInstanceID inst     = Call( FF_INSTANTIATE_GL, P( &vp ), nullptr ).PointerValue;
+	glFinish();
+	if( getenv( "IMHOST_TIMES" ) )
+		printf( "instantiate: %.1f ms\n", std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - tInst0 ).count() );
 	if( !inst || inst == (void*)(uintptr_t)FF_FAIL ) { fprintf( stderr, "instantiate failed\n" ); return 1; }
 
 	int styleIdx = ParamIndex( inst, n, "Style" );
@@ -259,6 +265,11 @@ int main( int argc, char** argv )
 		for( const char* const* c = kHostSrc_loop; *c; ++c ) b += *c;
 		progStage = CompileProgram( a + kHostMain );
 		progLoop  = CompileProgram( b + kHostMain );
+		// soft white logo on a see-through background, with straight or premultiplied colour (alpha tests)
+		if( source == "logo-straight" || source == "logo-premult" )
+			progChosen = CompileProgram( std::string( "#version 410 core\nin vec2 vUv;out vec4 fragColor;uniform vec2 uRes;\n" ) +
+										 "void main(){vec2 p=(vUv-.5)*vec2(uRes.x/uRes.y,1.);float a=1.-smoothstep(-.06,.06,length(p)-.25);" +
+										 ( source == "logo-premult" ? "fragColor=vec4(vec3(a),a);}\n" : "fragColor=vec4(vec3(1.),a);}\n" ) );
 		for( const HostSource* hs = kHostSources; hs->name; ++hs )
 			if( source == hs->name )
 			{
@@ -282,8 +293,9 @@ int main( int argc, char** argv )
 	glBindBuffer( GL_ARRAY_BUFFER, 0 );
 
 	Fbo srcA, srcB, host;
-	srcA.Make( W, H );
-	srcB.Make( W, H );
+	if( inW <= 0 || inH <= 0 ) { inW = W; inH = H; }
+	srcA.Make( inW, inH );
+	srcB.Make( inW, inH );
 	host.Make( W, H );
 	bool mixer = info->PluginType == FF_MIXER;
 	GLuint progA = progChosen;
@@ -310,9 +322,9 @@ int main( int argc, char** argv )
 		float beats = t * bpm / 60.0f;
 		auto renderSrc = [ & ]( GLuint prog, Fbo& dst ) {
 			glBindFramebuffer( GL_FRAMEBUFFER, dst.fbo );
-			glViewport( 0, 0, W, H );
+			glViewport( 0, 0, inW, inH );
 			glUseProgram( prog );
-			glUniform2f( glGetUniformLocation( prog, "uRes" ), (float)W, (float)H );
+			glUniform2f( glGetUniformLocation( prog, "uRes" ), (float)inW, (float)inH );
 			glUniform1f( glGetUniformLocation( prog, "uTime" ), t );
 			glUniform1f( glGetUniformLocation( prog, "uBeats" ), beats );
 			glUniform1f( glGetUniformLocation( prog, "uBeat" ), beats - floorf( beats ) );
@@ -326,7 +338,7 @@ int main( int argc, char** argv )
 		if( srcAlpha )
 		{
 			glBindFramebuffer( GL_FRAMEBUFFER, srcA.fbo );
-			glViewport( 0, 0, W, H );
+			glViewport( 0, 0, inW, inH );
 			glColorMask( GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE );
 			glUseProgram( progAlpha );
 			glBindVertexArray( vao );
@@ -344,8 +356,8 @@ int main( int argc, char** argv )
 		if( mixer && opacityIdx >= 0 )
 			SetFloat( inst, opacityIdx, sweep ? (float)f / std::max( 1, frames - 1 ) : ( progress >= 0 ? progress : 0.5f ) );
 
-		FFGLTextureStruct ta = { (FFUInt32)W, (FFUInt32)H, (FFUInt32)W, (FFUInt32)H, srcA.tex };
-		FFGLTextureStruct tb = { (FFUInt32)W, (FFUInt32)H, (FFUInt32)W, (FFUInt32)H, srcB.tex };
+		FFGLTextureStruct ta = { (FFUInt32)inW, (FFUInt32)inH, (FFUInt32)inW, (FFUInt32)inH, srcA.tex };
+		FFGLTextureStruct tb = { (FFUInt32)inW, (FFUInt32)inH, (FFUInt32)inW, (FFUInt32)inH, srcB.tex };
 		FFGLTextureStruct* arr[ 2 ] = { &ta, &tb };
 		ProcessOpenGLStruct pgl;
 		pgl.numInputTextures = info->PluginType == FF_SOURCE ? 0 : ( mixer ? 2 : 1 );

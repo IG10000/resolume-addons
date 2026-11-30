@@ -42,9 +42,14 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           $tag = "v1.0.${{ github.run_number }}"
+          $title = "IMMINENCE $tag"
+          # a commit marked [rc] publishes a release candidate for rehearsal: a pre-release, clearly named
+          $rc = "$env:COMMIT_MSG" -match '\[rc\]'
+          if ($rc) { $tag = "$tag-rc"; $title = "IMMINENCE $tag (release candidate for rehearsal)" }
           $ghArgs = @($tag, "dist/IMMINENCE-Windows.zip", "--target", "${{ github.sha }}",
-                    "--title", "IMMINENCE $tag", "--notes-file", "docs/RELEASE_NOTES.md")
-          if ("${{ github.ref_name }}" -ne "main") { $ghArgs += "--prerelease" }
+                    "--title", $title, "--notes-file", "docs/RELEASE_NOTES.md")
+          if ($rc -or "${{ github.ref_name }}" -ne "main") { $ghArgs += "--prerelease" }
           gh release create @ghArgs

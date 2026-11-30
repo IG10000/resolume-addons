@@ -116,4 +116,4 @@ static const ImStyleDef kStyles_HaloSrc[] = {
   { "Aurora", "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.", kSrc_HaloSrc_halo_aurora, kPar_HaloSrc_halo_aurora, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Corners", "Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.", kSrc_HaloSrc_halo_corners, kPar_HaloSrc_halo_corners, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMHS", "IM Halo Src", "IMMINENCE source: premium frames on a see-through background.", IM_KIND_SOURCE, kStyles_HaloSrc, 3, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };
+static const ImFamilyDef kFamily = { "IMHS", "IM Halo Src", "IMMINENCE source: premium frames on a see-through background.", IM_KIND_SOURCE, kStyles_HaloSrc, 3, IM_F_SLICES | IM_F_COLOR | IM_F_THICK, 0 };

@@ -282,4 +282,4 @@ static const ImStyleDef kStyles_SliceTrace[] = {
   { "Braid", "Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.", kSrc_SliceTrace_slice_braid, kPar_SliceTrace_slice_braid, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Spill", "The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.", kSrc_SliceTrace_slice_spill, kPar_SliceTrace_slice_spill, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMSL", "IM Slice Trace", "IMMINENCE: liquid light borders for every LED slice.", IM_KIND_EFFECT, kStyles_SliceTrace, 6, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };
+static const ImFamilyDef kFamily = { "IMSL", "IM Slice Trace", "IMMINENCE: liquid light borders for every LED slice.", IM_KIND_EFFECT, kStyles_SliceTrace, 6, IM_F_SLICES | IM_F_COLOR | IM_F_THICK, 0 };

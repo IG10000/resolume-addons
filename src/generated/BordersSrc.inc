@@ -93,4 +93,4 @@ static const ImStyleDef kStyles_BordersSrc[] = {
   { "Chrome Ribbon", "A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.", kSrc_BordersSrc_chrome, kPar_BordersSrc_chrome, 7, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Bulb Marquee", "A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.", kSrc_BordersSrc_marquee, kPar_BordersSrc_marquee, 7, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMBS", "IM Borders Src", "IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.", IM_KIND_SOURCE, kStyles_BordersSrc, 2, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };
+static const ImFamilyDef kFamily = { "IMBS", "IM Borders Src", "IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.", IM_KIND_SOURCE, kStyles_BordersSrc, 2, IM_F_SLICES | IM_F_COLOR | IM_F_THICK, 0 };

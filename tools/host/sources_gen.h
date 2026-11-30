@@ -69,7 +69,8 @@ vec2 aspect(){return vec2(uRes.x/uRes.y,1.);}
 vec4 src(vec2 uv){return texture(uSrc,uv);}
 vec3 prevf(vec2 uv){vec2 e=smoothstep(0.,.004,uv)*smoothstep(1.,.996,uv);return texture(uPrev,uv).rgb*e.x*e.y;}
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-#define HN 48.
+uniform float uHN;
+#define HN uHN
 // only frames recorded since this style started (or since Arena last paused it) are used: never older pictures
 vec3 hist(vec2 uv,float age){age=clamp(age,0.,min(HN-2.,max(uFresh-1.,0.)));float a0=floor(age);float f=age-a0;
   float l0=mod(uHead-a0+HN,HN),l1=mod(uHead-a0-1.+HN,HN);
@@ -454,6 +455,39 @@ vec3 fx(vec2 uv){
   return presenter(vec2((uv.x-x0)/w,uv.y));
 })IMSH",
   nullptr };
+static const char* const kHostSrc_cutblack[] = {
+  R"IMSH(
+float sdTri(vec2 p,float r){const float k=1.7320508;p.x=abs(p.x)-r;p.y=p.y+r/k;
+  if(p.x+k*p.y>0.)p=vec2(p.x-k*p.y,-k*p.x-p.y)/2.;p.x-=clamp(p.x,-2.*r,0.);return -length(p)*sign(p.y);}
+vec3 loopFx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;float k=kick();
+  vec3 col=mix(vec3(.015,.01,.04),vec3(.09,.02,.15),uv.y);
+  float hz=fbm(p*2.+vec2(t*.05,0.));
+  for(int i=0;i<6;i++){
+    float fi=float(i);
+    vec2 o=vec2((fi-2.5)*.34,.6);
+    float ang=sin(t*.55+fi*1.7)*.55;
+    vec2 d=p-o;float a=atan(d.x,-d.y)-ang;
+    float beam=exp(-a*a*140.)*smoothstep(1.5,0.,length(d));
+    vec3 bc=hsv(fract(fi*.17+t*.03),.7,1.);
+    col+=bc*beam*(.3+.7*hz)*(.55+.7*k);
+  }
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    vec2 q=rot(t*.4*(i==1?-1.:1.)+fi)*p;
+    float s=.16+fi*.075+.03*k;
+    float d=sdTri(q,s);
+    vec3 c=hsv(.55+fi*.15+t*.02,.8,1.);
+    col+=c*(exp(-abs(d)/.0035)*1.3+exp(-abs(d)/.03)*.25);
+  }
+  vec2 g=p*18.+vec2(0.,-t*1.5);vec2 id=floor(g);vec2 f=fract(g)-.5;
+  float hp=h21(id);
+  float star=smoothstep(.07,0.,length(f-(h22(id)-.5)*.6))*step(.86,hp);
+  col+=star*hsv(hp,.4,1.)*(.5+.5*sin(t*3.+hp*30.));
+  return col;
+}
+vec3 fx(vec2 uv){return mod(uTime,6.)<3.?loopFx(uv):vec3(0.);})IMSH",
+  nullptr };
 struct HostSource { const char* name; const char* const* src; };
 static const HostSource kHostSources[] = {
   { "stage", kHostSrc_stage },
@@ -464,4 +498,5 @@ static const HostSource kHostSources[] = {
   { "reds", kHostSrc_reds },
   { "flash", kHostSrc_flash },
   { "strip", kHostSrc_strip },
+  { "cutblack", kHostSrc_cutblack },
   { nullptr, nullptr } };

@@ -40,4 +40,4 @@ static const ImParamDef kPar_TrWhipZoom_tr_whip[] = {
 static const ImStyleDef kStyles_TrWhipZoom[] = {
   { "Whip Zoom", "A rockets into the screen with radial blur, a twist and colour split, and B whips back out of it. Punchy for drops.", kSrc_TrWhipZoom_tr_whip, kPar_TrWhipZoom_tr_whip, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMT2", "IM Whip Zoom", "IMMINENCE transition: radial zoom whip.", IM_KIND_MIXER, kStyles_TrWhipZoom, 1, 0 };
+static const ImFamilyDef kFamily = { "IMT2", "IM Whip Zoom", "IMMINENCE transition: radial zoom whip.", IM_KIND_MIXER, kStyles_TrWhipZoom, 1, 0, 0 };

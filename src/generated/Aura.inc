@@ -419,4 +419,4 @@ static const ImStyleDef kStyles_Aura[] = {
   { "Ghost Trail", "Coloured ghost silhouettes from the last moments trail behind the performer, so every move leaves a spectral echo.", kSrc_Aura_aura_ghost, kPar_Aura_aura_ghost, 8, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 },
   { "Radiance", "Shafts of light burst outward from behind the performer, a heavenly walk-on glow with a shimmer in the rays.", kSrc_Aura_aura_radiance, kPar_Aura_aura_radiance, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMAU", "IM Aura", "IMMINENCE: energy auras around performers. Works best on a keyed (cut-out) person.", IM_KIND_EFFECT, kStyles_Aura, 9, 0 };
+static const ImFamilyDef kFamily = { "IMAU", "IM Aura", "IMMINENCE: energy auras around performers. Works best on a keyed (cut-out) person.", IM_KIND_EFFECT, kStyles_Aura, 9, 0, 0 };

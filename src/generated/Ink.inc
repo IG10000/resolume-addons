@@ -150,4 +150,4 @@ static const ImStyleDef kStyles_Ink[] = {
   { "Burn", "The clip burns away like paper, with a flame front, charred edge, heat shimmer and embers, then reforms.", kSrc_Ink_ink_burn, kPar_Ink_ink_burn, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Watercolour", "Three pigment drops bloom across the frame with dark rims and paper grain, revealing the clip tinted in their colours. New drops each cycle.", kSrc_Ink_ink_water, kPar_Ink_ink_water, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMIN", "IM Ink", "IMMINENCE: organic reveal masks that open and close on the beat.", IM_KIND_EFFECT, kStyles_Ink, 4, 0 };
+static const ImFamilyDef kFamily = { "IMIN", "IM Ink", "IMMINENCE: organic reveal masks that open and close on the beat.", IM_KIND_EFFECT, kStyles_Ink, 4, 0, 0 };

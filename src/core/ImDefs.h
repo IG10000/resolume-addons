@@ -100,4 +100,5 @@ struct ImFamilyDef
 	const ImStyleDef* styles;
 	int numStyles;
 	unsigned features;// IM_F_*
+	int historyFrames;// frames kept for styles that read old frames (0 = the default 48)
 };

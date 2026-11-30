@@ -37,4 +37,4 @@ static const ImParamDef kPar_TrHaloIris_tr_iris[] = {
 static const ImStyleDef kStyles_TrHaloIris[] = {
   { "Halo Iris", "B opens out of the centre inside an expanding ring of light that wobbles like liquid and bends both pictures at its edge.", kSrc_TrHaloIris_tr_iris, kPar_TrHaloIris_tr_iris, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMT6", "IM Halo Iris", "IMMINENCE transition: expanding ring of light.", IM_KIND_MIXER, kStyles_TrHaloIris, 1, 0 };
+static const ImFamilyDef kFamily = { "IMT6", "IM Halo Iris", "IMMINENCE transition: expanding ring of light.", IM_KIND_MIXER, kStyles_TrHaloIris, 1, 0, 0 };

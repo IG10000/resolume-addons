@@ -53,4 +53,4 @@ static const ImParamDef kPar_TrSliceSlide_tr_slices[] = {
 static const ImStyleDef kStyles_TrSliceSlide[] = {
   { "Slice Slide", "The frame splits into strips that slide away in alternating directions with a staggered, eased motion and motion blur, carrying B in behind them.", kSrc_TrSliceSlide_tr_slices, kPar_TrSliceSlide_tr_slices, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMT3", "IM Slice Slide", "IMMINENCE transition: sliding strips.", IM_KIND_MIXER, kStyles_TrSliceSlide, 1, 0 };
+static const ImFamilyDef kFamily = { "IMT3", "IM Slice Slide", "IMMINENCE transition: sliding strips.", IM_KIND_MIXER, kStyles_TrSliceSlide, 1, 0, 0 };

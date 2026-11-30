@@ -81,4 +81,4 @@ static const ImStyleDef kStyles_Time[] = {
   { "RGB Time Split", "Red, green and blue each lag by a different number of frames, so anything moving tears into colour ghosts. Beats stretch the gap.", kSrc_Time_timesplit, kPar_Time_timesplit, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 },
   { "Time Tiles", "Datamosh-style tiles, each replaying a different moment from the frame buffer, reshuffled on the beat.", kSrc_Time_timetiles, kPar_Time_timetiles, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTI", "IM Time", "IMMINENCE: time effects built on a frame buffer.", IM_KIND_EFFECT, kStyles_Time, 3, 0 };
+static const ImFamilyDef kFamily = { "IMTI", "IM Time", "IMMINENCE: time effects built on a frame buffer.", IM_KIND_EFFECT, kStyles_Time, 3, 0, 0 };

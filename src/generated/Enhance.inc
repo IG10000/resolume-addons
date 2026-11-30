@@ -6268,4 +6268,4 @@ static const ImStyleDef kStyles_Enhance[] = {
   { "HDR Pop", "Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.", kSrc_Enhance_enh_hdr, kPar_Enhance_enh_hdr, 12, 0, kPass_Enhance_enh_hdr, 11, kIn_Enhance_enh_hdr, kInS_Enhance_enh_hdr, 1 },
   { "Noir", "Black and white with a red filter for strong skies and skin, deep contrast and film grain.", kSrc_Enhance_enh_noir, kPar_Enhance_enh_noir, 12, 0, kPass_Enhance_enh_noir, 11, kIn_Enhance_enh_noir, kInS_Enhance_enh_noir, 1 }
 };
-static const ImFamilyDef kFamily = { "IMEH", "IM Enhance", "IMMINENCE: cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.", IM_KIND_EFFECT, kStyles_Enhance, 9, IM_F_LINEAR | IM_F_KEEPALPHA };
+static const ImFamilyDef kFamily = { "IMEH", "IM Enhance", "IMMINENCE: cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.", IM_KIND_EFFECT, kStyles_Enhance, 9, IM_F_LINEAR | IM_F_KEEPALPHA, 0 };

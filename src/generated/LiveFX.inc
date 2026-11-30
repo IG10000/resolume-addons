@@ -112,4 +112,4 @@ static const ImStyleDef kStyles_LiveFX[] = {
   { "Point Cloud", "The live feed rebuilt as a 3D cloud of glowing points, pushed forward by brightness and orbiting slowly like a volumetric capture. Kicks punch the depth.", kSrc_LiveFX_pointcloud, kPar_LiveFX_pointcloud, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Clone Wall", "The live feed repeated in a grid, each tile a few frames behind the last so movement ripples across the wall. Pop colours per tile, and the order can reshuffle on the beat.", kSrc_LiveFX_clonewall, kPar_LiveFX_clonewall, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMLF", "IM Live FX", "IMMINENCE: show-stopping effects for live feeds.", IM_KIND_EFFECT, kStyles_LiveFX, 3, 0 };
+static const ImFamilyDef kFamily = { "IMLF", "IM Live FX", "IMMINENCE: show-stopping effects for live feeds.", IM_KIND_EFFECT, kStyles_LiveFX, 3, 0, 0 };

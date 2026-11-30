@@ -73,11 +73,17 @@ private:
 		std::map< std::string, GLint > locs;
 		GLint Loc( const char* name );
 	};
-	struct PassState
+	// Textures of a pass. Styles share them when their passes are the same (same id, size and format): only one style
+	// renders per frame, so nine Enhance looks need one set of glow textures, not nine.
+	struct SharedTarget
 	{
 		Target t[ 2 ];
 		int cur = 0, prev = 0;
+	};
+	struct PassState
+	{
 		Program prog;
+		SharedTarget* tgt = nullptr;
 	};
 
 	int AddHostParam( HostParam p );
@@ -124,6 +130,11 @@ private:
 	GLuint copyProg = 0, copyLinProg = 0, compProg = 0, clearProg = 0;
 	std::map< int, Program > stylePrograms;
 	std::map< int, std::vector< PassState > > passStates;
+	std::map< std::string, SharedTarget > sharedTargets;
+	std::map< std::string, GLuint > programCache;// fragment source -> program: identical shaders are compiled once
+	GLuint CompileCached( const std::string& fragment, const char* what );
+	int inW = 0, inH = 0;// size of the picture Arena hands in (effects and transitions)
+	size_t MemoryBytes() const;
 	int freshFrames = 0;// frames since this style started, or since Arena paused us: shaders only use pictures newer than this
 	std::chrono::steady_clock::time_point lastProcess;
 	bool processedOnce = false;
@@ -131,7 +142,7 @@ private:
 	int srcW = 0, srcH = 0;
 	Target src, src2, out[ 2 ];
 	GLuint histTex = 0, histFbo = 0;
-	int histW = 0, histH = 0, histHead = 0;
+	int histW = 0, histH = 0, histHead = 0, histLayers = 48;
 	GLenum histFmt = 0;
 	GLuint textTex = 0, glyphTex = 0, dummy2D = 0, dummyArray = 0;
 	int cur = 0, lastStyle = -1, lastW = 0, lastH = 0;
