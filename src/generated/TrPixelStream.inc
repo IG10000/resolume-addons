@@ -44,6 +44,6 @@ static const ImParamDef kPar_TrPixelStream_tr_stream[] = {
   { "Right to left", 5, IM_TOGGLE, 0.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrPixelStream[] = {
-  { "Pixel Stream", "Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.", kSrc_TrPixelStream_tr_stream, kPar_TrPixelStream_tr_stream, 4, IM_SECOND }
+  { "Pixel Stream", "Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.", kSrc_TrPixelStream_tr_stream, kPar_TrPixelStream_tr_stream, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMT5", "IM Pixel Stream", "IMMINENCE transition: pixel-sorted streaks.", IM_KIND_MIXER, kStyles_TrPixelStream, 1, 0 };

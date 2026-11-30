@@ -15,10 +15,12 @@ const char* kQualityLabels[] = { "High", "Medium", "Low" };
 const char* kBackgroundLabels[] = { "See-through", "Black" };
 const char* kLayoutLabels[]     = { "Equal columns", "Arena's output", "From file" };
 const char* kLayoutLabelsMask[] = { "Whole picture", "Arena's output", "From file" };
+const char* kLayoutLabelsMeter[] = { "None", "Arena's output", "From file" };
 const float kQualityScale[]  = { 1.0f, 0.75f, 0.5f };
 const char* kDefaultWord     = "IMMINENCE";
 const int kHistFrames        = 48;
-const int kMaxUnits          = 8;
+const int kMaxUnits          = 16;
+const int kInputUnit         = 8;// first texture unit for pass outputs
 }// namespace
 
 GLint ImPlugin::Program::Loc( const char* name )
@@ -77,7 +79,7 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 		wordParam = AddHostParam( { R_WORD } );
 		fontParam = AddHostParam( { R_FONT } );
 	}
-	if( family.features & ( IM_F_SLICES | IM_F_MASK ) )
+	if( family.features & ( IM_F_SLICES | IM_F_MASK | IM_F_METER ) )
 	{
 		layoutModeParam = AddHostParam( { R_LAYOUT_MODE } );
 		layoutFileParam = AddHostParam( { R_LAYOUT_FILE } );
@@ -101,6 +103,8 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 		beatParam = AddHostParam( { R_BEAT } );
 	if( family.kind == IM_KIND_EFFECT )
 		mixParam = AddHostParam( { R_MIX } );
+	if( family.features & IM_F_KEEPALPHA )
+		glowFillParam = AddHostParam( { R_GLOWFILL } );
 	if( family.kind == IM_KIND_SOURCE )
 		backgroundParam = AddHostParam( { R_BACKGROUND } );
 	qualityParam = AddHostParam( { R_QUALITY } );
@@ -199,8 +203,8 @@ int ImPlugin::AddHostParam( HostParam p )
 		break;
 	case R_LAYOUT_MODE:
 	{
-		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : kLayoutLabelsMask;
-		p.value             = ( family.features & IM_F_SLICES ) ? 1.0f : 0.0f;
+		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : ( family.features & IM_F_METER ) ? kLayoutLabelsMeter : kLayoutLabelsMask;
+		p.value             = ( family.features & ( IM_F_SLICES | IM_F_METER ) ) ? 1.0f : 0.0f;
 		SetOptionParamInfo( i, "Slice layout", 3, p.value );
 		for( int k = 0; k < 3; ++k )
 			SetParamElementInfo( i, (unsigned int)k, labels[ k ], (float)k );
@@ -234,6 +238,11 @@ int ImPlugin::AddHostParam( HostParam p )
 	case R_THICK:
 		SetParamInfo( i, "Thickness", FF_TYPE_STANDARD, 0.5f );
 		p.value = 0.5f;
+		break;
+	case R_GLOWFILL:
+		SetParamInfo( i, "Glow fills transparent areas", FF_TYPE_BOOLEAN, false );
+		SetParamGroup( i, "Output" );
+		p.value = 0.0f;
 		break;
 	}
 	params.push_back( p );
@@ -377,7 +386,11 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		break;
 	}
 	case R_QUALITY:
-		std::snprintf( buf, sizeof( buf ), "%s", kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
+		// also shows the size of the picture Arena hands this plugin (useful to see what a clip effect receives)
+		if( currentViewport.width > 0 )
+			std::snprintf( buf, sizeof( buf ), "%s - %ux%u", kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ], (unsigned)currentViewport.width, (unsigned)currentViewport.height );
+		else
+			std::snprintf( buf, sizeof( buf ), "%s", kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
 		break;
 	case R_BACKGROUND:
 		std::snprintf( buf, sizeof( buf ), "%s", kBackgroundLabels[ std::max( 0, std::min( 1, (int)std::lround( p.value ) ) ) ] );
@@ -388,11 +401,12 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		return (char*)FF_FAIL;
 	case R_LAYOUT_MODE:
 	{
-		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : kLayoutLabelsMask;
+		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : ( family.features & IM_F_METER ) ? kLayoutLabelsMeter : kLayoutLabelsMask;
 		std::snprintf( buf, sizeof( buf ), "%s", labels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
 		break;
 	}
 	case R_SLICE:
+	case R_GLOWFILL:
 		std::snprintf( buf, sizeof( buf ), "%s", p.value > 0.5f ? "On" : "Off" );
 		break;
 	case R_STYLE_PARAM:
@@ -443,8 +457,10 @@ void ImPlugin::ApplyLayoutNames( bool raise )
 		std::string label = "Slice layout";
 		if( !layoutStatus.empty() )
 			label += ": " + layoutStatus;
-		if( label.size() > 60 )
-			label = label.substr( 0, 57 ) + "...";
+		if( !sizeNote.empty() && LayoutActive() )
+			label += " - " + sizeNote;
+		if( label.size() > 110 )
+			label = label.substr( 0, 107 ) + "...";
 		SetParamDisplayName( (unsigned int)layoutModeParam, label, raise );
 	}
 }
@@ -565,7 +581,7 @@ GLuint ImPlugin::Compile( const std::string& fragment, const char* what )
 	return prog;
 }
 
-bool ImPlugin::EnsureTarget( Target& t, int w, int h, GLenum internalFormat, bool mips, GLenum wrap )
+bool ImPlugin::EnsureTarget( Target& t, int w, int h, GLenum internalFormat, bool mips, GLenum wrap, bool nearest )
 {
 	if( t.tex && t.w == w && t.h == h && t.format == internalFormat )
 		return false;
@@ -576,10 +592,10 @@ bool ImPlugin::EnsureTarget( Target& t, int w, int h, GLenum internalFormat, boo
 	t.mips   = mips;
 	glGenTextures( 1, &t.tex );
 	glBindTexture( GL_TEXTURE_2D, t.tex );
-	GLenum type = internalFormat == GL_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE;
+	GLenum type = internalFormat == GL_RGBA16F ? GL_HALF_FLOAT : internalFormat == GL_RGBA32F ? GL_FLOAT : GL_UNSIGNED_BYTE;
 	glTexImage2D( GL_TEXTURE_2D, 0, internalFormat, w, h, 0, GL_RGBA, type, nullptr );
-	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR );
-	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, nearest ? GL_NEAREST : mips ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, nearest ? GL_NEAREST : GL_LINEAR );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap );
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap );
 	if( mips )
@@ -616,16 +632,17 @@ void ImPlugin::Draw( GLuint program )
 	quad.Draw();
 }
 
-void ImPlugin::CopyInput( const FFGLTextureStruct* in, Target& dst )
+void ImPlugin::CopyInput( const FFGLTextureStruct* in, Target& dst, bool linear )
 {
+	GLuint prog = linear && copyLinProg ? copyLinProg : copyProg;
 	glBindFramebuffer( GL_FRAMEBUFFER, dst.fbo );
 	glViewport( 0, 0, dst.w, dst.h );
-	glUseProgram( copyProg );
+	glUseProgram( prog );
 	glActiveTexture( GL_TEXTURE0 );
 	glBindTexture( GL_TEXTURE_2D, in->Handle );
 	FFGLTexCoords m = GetMaxGLTexCoords( *in );
-	glUniform1i( glGetUniformLocation( copyProg, "uIn" ), 0 );
-	glUniform2f( glGetUniformLocation( copyProg, "uMaxUV" ), m.s, m.t );
+	glUniform1i( glGetUniformLocation( prog, "uIn" ), 0 );
+	glUniform2f( glGetUniformLocation( prog, "uMaxUV" ), m.s, m.t );
 	quad.Draw();
 	glBindTexture( GL_TEXTURE_2D, 0 );
 }
@@ -638,13 +655,276 @@ ImPlugin::Program* ImPlugin::StyleProgram( int style )
 	std::string fs;
 	for( const char* const* c = kImPrelude; *c; ++c )
 		fs += *c;
-	for( const char* const* c = family.styles[ style ].source; *c; ++c )
+	const ImStyleDef& sd = family.styles[ style ];
+	for( int k = 0; k < sd.numInputs; ++k )
+		fs += std::string( "uniform sampler2D " ) + sd.inputNames[ k ] + ";\n";
+	for( const char* const* c = sd.source; *c; ++c )
 		fs += *c;
 	fs += kImMain;
 	std::string what = std::string( family.name ) + " / " + family.styles[ style ].label;
 	p.id             = Compile( fs, what.c_str() );
 	p.failed         = p.id == 0;
 	return &p;
+}
+
+void ImPlugin::BindStandardTextures( Program& p, GLuint prevTex )
+{
+	struct Bind
+	{
+		const char* name;
+		GLenum target;
+		GLuint tex;
+	} binds[] = {
+		{ "uSrc", GL_TEXTURE_2D, src.tex },
+		{ "uPrev", GL_TEXTURE_2D, prevTex ? prevTex : dummy2D },
+		{ "uText", GL_TEXTURE_2D, textTex ? textTex : dummy2D },
+		{ "uClip", GL_TEXTURE_2D, dummy2D },
+		{ "uHist", GL_TEXTURE_2D_ARRAY, histTex ? histTex : dummyArray },
+		{ "uGlyph", GL_TEXTURE_2D, glyphTex ? glyphTex : dummy2D },
+		{ "uSrc2", GL_TEXTURE_2D, src2.tex ? src2.tex : dummy2D },
+		{ "uSlices", GL_TEXTURE_2D, sliceTex ? sliceTex : dummy2D },
+	};
+	for( int u = 0; u < (int)( sizeof( binds ) / sizeof( binds[ 0 ] ) ); ++u )
+	{
+		glActiveTexture( GL_TEXTURE0 + u );
+		glBindTexture( binds[ u ].target, binds[ u ].tex );
+		glUniform1i( p.Loc( binds[ u ].name ), u );
+	}
+	glActiveTexture( GL_TEXTURE0 );
+}
+
+std::vector< ImPlugin::PassState >& ImPlugin::StylePasses( int style )
+{
+	auto it = passStates.find( style );
+	if( it != passStates.end() )
+		return it->second;
+	const ImStyleDef& sd = family.styles[ style ];
+	std::vector< PassState >& v = passStates[ style ];
+	v.resize( (size_t)sd.numPasses );
+	for( int i = 0; i < sd.numPasses; ++i )
+	{
+		const ImPassDef& pd = sd.passes[ i ];
+		std::string fs;
+		for( const char* const* c = kImPrelude; *c; ++c )
+			fs += *c;
+		for( int k = 0; k < pd.numInputs; ++k )
+			fs += std::string( "uniform sampler2D " ) + pd.inputNames[ k ] + ";\n";
+		for( const char* const* c = pd.source; *c; ++c )
+			fs += *c;
+		fs += kImPassMain;
+		std::string what  = std::string( family.name ) + " / " + sd.label + " / pass " + pd.id;
+		v[ i ].prog.id     = Compile( fs, what.c_str() );
+		v[ i ].prog.failed = v[ i ].prog.id == 0;
+	}
+	return v;
+}
+
+void ImPlugin::WarmUp( int W, int H )
+{
+	W = std::max( 8, W );
+	H = std::max( 8, H );
+	bool linear = ( family.features & IM_F_LINEAR ) != 0;
+	float q     = Quality();
+	int IW = std::max( 8, (int)std::lround( W * q ) ), IH = std::max( 8, (int)std::lround( H * q ) );
+	int RW = linear ? W : IW, RH = linear ? H : IH;
+	GLint prevFbo = 0;
+	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &prevFbo );
+	EnsureTarget( src, RW, RH, linear ? GL_RGBA16F : GL_RGBA8, true, GL_MIRRORED_REPEAT );
+	EnsureTarget( out[ 0 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
+	srcW = RW;
+	srcH = RH;
+	// the history buffer too, so the first switch to a style with trails does not allocate 48 frames mid-show, and
+	// every style is drawn with the real texture formats it will see
+	for( int s = 0; s < family.numStyles; ++s )
+		if( family.styles[ s ].flags & IM_HISTORY )
+		{
+			PushHistory( linear );
+			break;
+		}
+	for( int s = 0; s < family.numStyles; ++s )
+	{
+		Program* prg = StyleProgram( s );
+		StylePasses( s );
+		if( family.styles[ s ].numPasses > 0 )
+			RunPasses( s, IW, IH );
+		if( prg && prg->id )
+		{
+			glBindFramebuffer( GL_FRAMEBUFFER, out[ 0 ].fbo );
+			glViewport( 0, 0, RW, RH );
+			glUseProgram( prg->id );
+			if( family.styles[ s ].flags & IM_FEEDBACK )
+				EnsureTarget( out[ 1 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
+			BindStandardTextures( *prg, ( family.styles[ s ].flags & IM_FEEDBACK ) ? out[ 1 ].tex : dummy2D );
+			const ImStyleDef& sd = family.styles[ s ];
+			for( int k = 0; k < sd.numInputs; ++k )
+			{
+				glActiveTexture( GL_TEXTURE0 + kInputUnit + k );
+				glBindTexture( GL_TEXTURE_2D, ResolveInput( s, sd.inputSources[ k ] ) );
+				glUniform1i( prg->Loc( sd.inputNames[ k ] ), kInputUnit + k );
+			}
+			glActiveTexture( GL_TEXTURE0 );
+			SetCommonUniforms( *prg, RW, RH );
+			quad.Draw();
+		}
+	}
+	ClearTarget( out[ 0 ] );
+	ClearPasses();
+	freshFrames = 0;
+	RestoreState( (GLuint)prevFbo );
+}
+
+void ImPlugin::ClearPasses()
+{
+	for( auto& kv : passStates )
+		for( PassState& ps : kv.second )
+		{
+			ClearTarget( ps.t[ 0 ] );
+			ClearTarget( ps.t[ 1 ] );
+		}
+}
+
+GLuint ImPlugin::ResolveInput( int style, const char* source )
+{
+	std::string s = source;
+	if( s == "src" )
+		return src.tex;
+	bool prev = s.size() > 5 && s.compare( s.size() - 5, 5, "@prev" ) == 0;
+	if( prev )
+		s = s.substr( 0, s.size() - 5 );
+	const ImStyleDef& sd       = family.styles[ style ];
+	std::vector< PassState >& v = StylePasses( style );
+	for( int i = 0; i < sd.numPasses; ++i )
+		if( s == sd.passes[ i ].id )
+		{
+			PassState& ps = v[ (size_t)i ];
+			GLuint t      = ps.t[ prev ? ps.prev : ps.cur ].tex;
+			return t ? t : dummy2D;
+		}
+	return dummy2D;
+}
+
+// Everything a shader can read that is the same for every pass of a frame.
+void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
+{
+	int style = StyleIndex();
+	float pv[ 16 ] = { 0 };
+	for( const HostParam& hp : params )
+		if( hp.role == R_STYLE_PARAM && hp.style == style && hp.def->slot >= 0 && hp.def->slot < 16 )
+			pv[ hp.def->slot ] = ShaderValue( hp );
+	static const char* slotNames[ 16 ] = { "uP0", "uP1", "uP2", "uP3", "uP4", "uP5", "uP6", "uP7", "uP8", "uP9", "uP10", "uP11", "uP12", "uP13", "uP14", "uP15" };
+	for( int k = 0; k < 16; ++k )
+		glUniform1f( p.Loc( slotNames[ k ] ), pv[ k ] );
+	float tempo = bpm > 1.0f ? bpm : 120.0f;
+	glUniform2f( p.Loc( "uRes" ), (float)rw, (float)rh );
+	glUniform2f( p.Loc( "uSrcRes" ), (float)srcW, (float)srcH );
+	glUniform1f( p.Loc( "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
+	glUniform1f( p.Loc( "uBeats" ), (float)std::fmod( beats, 4096.0 ) );
+	glUniform1f( p.Loc( "uBeat" ), (float)( beats - std::floor( beats ) ) );
+	glUniform1f( p.Loc( "uClipAspect" ), 16.0f / 9.0f );
+	glUniform1f( p.Loc( "uBeatAmt" ), beatParam >= 0 ? params[ beatParam ].value : 1.0f );
+	glUniform1f( p.Loc( "uProgress" ), progressParam >= 0 ? params[ progressParam ].value : 0.0f );
+	glUniform1f( p.Loc( "uHead" ), (float)histHead );
+	glUniform1f( p.Loc( "uFPB" ), fps * 60.0f / tempo );
+	glUniform1f( p.Loc( "uDT" ), std::max( frameDT, 1e-3f ) );
+	glUniform1f( p.Loc( "uFresh" ), (float)freshFrames );
+
+	// slices, colour and thickness
+	bool active = LayoutActive();
+	float refH  = (float)srcH;
+	if( active && layout.H > 0 )
+	{
+		std::vector< float > hs;
+		for( size_t k = 0; k < layout.slices.size() && k < (size_t)imslice::kRows; ++k )
+		{
+			if( sliceParam[ k ] >= 0 && params[ sliceParam[ k ] ].value < 0.5f )
+				continue;
+			const auto& xy = layout.slices[ k ].xy;
+			double lo = 1e30, hi = -1e30;
+			for( size_t j = 1; j < xy.size(); j += 2 )
+			{
+				lo = std::min( lo, xy[ j ] );
+				hi = std::max( hi, xy[ j ] );
+			}
+			hs.push_back( (float)( ( hi - lo ) / layout.H * srcH ) );
+		}
+		if( !hs.empty() )
+		{
+			std::sort( hs.begin(), hs.end() );
+			refH = std::max( 32.0f, hs[ hs.size() / 2 ] );
+		}
+	}
+	glUniform1f( p.Loc( "uRefH" ), refH );
+	glUniform1f( p.Loc( "uLayout" ), active ? 1.0f : 0.0f );
+	glUniform1f( p.Loc( "uSliceN" ), active ? (float)layout.slices.size() : 0.0f );
+	glUniform1f( p.Loc( "uSliceMask" ), active && ( family.features & IM_F_MASK ) ? 1.0f : 0.0f );
+	glUniform1f( p.Loc( "uThickLog" ), thickParam >= 0 ? ( params[ thickParam ].value - 0.5f ) * 3.0f : 0.0f );
+	float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
+	if( colorParam >= 0 )
+	{
+		float h = params[ colorParam ].value, sat = params[ colorParam + 1 ].value, v = params[ colorParam + 2 ].value;
+		for( int c = 0; c < 3; ++c )
+		{
+			float k  = std::fmod( h * 6.0f + ( c == 0 ? 0.0f : c == 1 ? 4.0f : 2.0f ), 6.0f );
+			float hc = std::max( 0.0f, std::min( 1.0f, std::fabs( k - 3.0f ) - 1.0f ) );
+			tint[ c ] = v * ( 1.0f - sat + sat * hc );
+		}
+	}
+	glUniform3f( p.Loc( "uTintInv" ), 1.0f - tint[ 0 ], 1.0f - tint[ 1 ], 1.0f - tint[ 2 ] );
+}
+
+// Runs the style's passes in order. Sizes: 1/n of the working size (Quality) or fixed. Feedback passes keep last frame.
+void ImPlugin::RunPasses( int style, int workW, int workH )
+{
+	const ImStyleDef& sd       = family.styles[ style ];
+	std::vector< PassState >& v = StylePasses( style );
+	for( int i = 0; i < sd.numPasses; ++i )
+	{
+		const ImPassDef& pd = sd.passes[ i ];
+		PassState& ps       = v[ (size_t)i ];
+		int w               = pd.size == IM_PS_DIV ? std::max( 1, ( workW + pd.a - 1 ) / pd.a ) : pd.a;
+		int h               = pd.size == IM_PS_DIV ? std::max( 1, ( workH + pd.a - 1 ) / pd.a ) : pd.b;
+		GLenum fmt          = pd.f32 ? GL_RGBA32F : GL_RGBA16F;
+		bool fresh          = EnsureTarget( ps.t[ 0 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
+		if( pd.feedback )
+			fresh |= EnsureTarget( ps.t[ 1 ], w, h, fmt, pd.mips, GL_CLAMP_TO_EDGE, pd.f32 );
+		if( fresh )
+			ps.cur = 0;
+		ps.prev = ps.cur;
+	}
+	for( int i = 0; i < sd.numPasses; ++i )
+	{
+		const ImPassDef& pd = sd.passes[ i ];
+		PassState& ps       = v[ (size_t)i ];
+		int write           = pd.feedback ? 1 - ps.prev : 0;
+		Target& t           = ps.t[ write ];
+		glBindFramebuffer( GL_FRAMEBUFFER, t.fbo );
+		glViewport( 0, 0, t.w, t.h );
+		if( !ps.prog.id )
+		{
+			glClearColor( 0, 0, 0, 0 );
+			glClear( GL_COLOR_BUFFER_BIT );
+			ps.cur = write;
+			continue;
+		}
+		glUseProgram( ps.prog.id );
+		BindStandardTextures( ps.prog, 0 );
+		for( int k = 0; k < pd.numInputs; ++k )
+		{
+			glActiveTexture( GL_TEXTURE0 + kInputUnit + k );
+			glBindTexture( GL_TEXTURE_2D, ResolveInput( style, pd.inputSources[ k ] ) );
+			glUniform1i( ps.prog.Loc( pd.inputNames[ k ] ), kInputUnit + k );
+		}
+		glActiveTexture( GL_TEXTURE0 );
+		SetCommonUniforms( ps.prog, t.w, t.h );
+		quad.Draw();
+		ps.cur = write;
+		if( pd.mips )
+		{
+			glBindTexture( GL_TEXTURE_2D, t.tex );
+			glGenerateMipmap( GL_TEXTURE_2D );
+			glBindTexture( GL_TEXTURE_2D, 0 );
+		}
+	}
 }
 
 void ImPlugin::UpdateTextTextures( unsigned flags )
@@ -690,17 +970,19 @@ void ImPlugin::UpdateTextTextures( unsigned flags )
 	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
 }
 
-void ImPlugin::PushHistory()
+void ImPlugin::PushHistory( bool linear )
 {
 	int w = std::min( src.w, 768 );
 	int h = std::max( 2, (int)std::lround( (double)w * src.h / std::max( 1, src.w ) ) );
-	if( !histTex || w != histW || h != histH )
+	GLenum hf = linear ? GL_RGBA16F : GL_RGBA8;
+	if( !histTex || w != histW || h != histH || hf != histFmt )
 	{
+		histFmt = hf;
 		if( histTex )
 			glDeleteTextures( 1, &histTex );
 		glGenTextures( 1, &histTex );
 		glBindTexture( GL_TEXTURE_2D_ARRAY, histTex );
-		glTexImage3D( GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, w, h, kHistFrames, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr );
+		glTexImage3D( GL_TEXTURE_2D_ARRAY, 0, hf, w, h, kHistFrames, 0, GL_RGBA, hf == GL_RGBA16F ? GL_HALF_FLOAT : GL_UNSIGNED_BYTE, nullptr );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
 		glTexParameteri( GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
@@ -732,6 +1014,7 @@ void ImPlugin::UpdateClock()
 	double dt = std::chrono::duration< double >( now - lastFrame ).count();
 	lastFrame = now;
 	dt        = std::max( 0.0, std::min( 0.25, dt ) );
+	frameDT   = (float)dt;
 	seconds += dt;
 	if( dt > 1e-4 )
 		fps += ( (float)std::min( 240.0, 1.0 / dt ) - fps ) * 0.05f;
@@ -768,6 +1051,7 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 	if( !quad.Initialise() )
 		return FF_FAIL;
 	copyProg  = Compile( kImCopy, "copy" );
+	copyLinProg = Compile( kImCopyLin, "copy linear" );
 	compProg  = Compile( kImComposite, "composite" );
 	clearProg = Compile( kImClear, "clear" );
 	if( !copyProg || !compProg || !clearProg )
@@ -799,6 +1083,9 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	layoutDirty = true;
+	// Compile every style and pass now, when the plugin loads, and draw each one once into its own targets: drivers
+	// finish preparing a shader on its first real draw, so this is what makes a style switch in the show instant.
+	WarmUp( vp ? (int)vp->width : 0, vp ? (int)vp->height : 0 );
 	return CFFGLPlugin::InitGL( vp );
 }
 
@@ -808,7 +1095,16 @@ FFResult ImPlugin::DeInitGL()
 		if( kv.second.id )
 			glDeleteProgram( kv.second.id );
 	stylePrograms.clear();
-	for( GLuint* p : { &copyProg, &compProg, &clearProg } )
+	for( auto& kv : passStates )
+		for( PassState& ps : kv.second )
+		{
+			if( ps.prog.id )
+				glDeleteProgram( ps.prog.id );
+			FreeTarget( ps.t[ 0 ] );
+			FreeTarget( ps.t[ 1 ] );
+		}
+	passStates.clear();
+	for( GLuint* p : { &copyProg, &copyLinProg, &compProg, &clearProg } )
 		if( *p )
 		{
 			glDeleteProgram( *p );
@@ -868,10 +1164,33 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	float q = Quality();
 	int IW  = std::max( 8, (int)std::lround( W * q ) );
 	int IH  = std::max( 8, (int)std::lround( H * q ) );
+	// Color Engine / Enhance: the input is converted to linear light in a 16-bit texture and the style itself always
+	// runs at full size (sharpness is never lost); Quality only makes their helper passes smaller.
+	bool linear = ( family.features & IM_F_LINEAR ) != 0;
+	int RW      = linear ? W : IW;
+	int RH      = linear ? H : IH;
 
 	int style            = StyleIndex();
 	const ImStyleDef& sd = family.styles[ style ];
 	unsigned flags       = sd.flags;
+
+	// a slice preset made for another canvas is reported in the Slice layout label
+	if( layoutModeParam >= 0 )
+	{
+		std::string note;
+		if( LayoutActive() && layout.W > 0 && layout.H > 0 )
+		{
+			double ar = ( layout.W / layout.H ) / ( (double)W / H );
+			if( std::fabs( ar - 1.0 ) > 0.01 )
+				note = "size mismatch: preset " + std::to_string( (int)layout.W ) + "x" + std::to_string( (int)layout.H ) + ", picture " +
+					   std::to_string( W ) + "x" + std::to_string( H );
+		}
+		if( note != sizeNote )
+		{
+			sizeNote = note;
+			ApplyLayoutNames( true );
+		}
+	}
 
 	GLboolean wasBlend   = glIsEnabled( GL_BLEND );
 	GLboolean wasScissor = glIsEnabled( GL_SCISSOR_TEST );
@@ -880,17 +1199,28 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glDisable( GL_SCISSOR_TEST );
 	glDisable( GL_DEPTH_TEST );
 
-	bool resized = EnsureTarget( src, IW, IH, GL_RGBA8, true, GL_MIRRORED_REPEAT );
+	bool resized = EnsureTarget( src, RW, RH, linear ? GL_RGBA16F : GL_RGBA8, true, GL_MIRRORED_REPEAT );
 	if( family.kind == IM_KIND_MIXER || ( flags & IM_SECOND ) )
-		resized |= EnsureTarget( src2, IW, IH, GL_RGBA8, true, GL_MIRRORED_REPEAT );
-	resized |= EnsureTarget( out[ 0 ], IW, IH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
+		resized |= EnsureTarget( src2, RW, RH, GL_RGBA8, true, GL_MIRRORED_REPEAT );
+	resized |= EnsureTarget( out[ 0 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
 	if( flags & IM_FEEDBACK )
-		resized |= EnsureTarget( out[ 1 ], IW, IH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
-	if( resized || style != lastStyle )
+		resized |= EnsureTarget( out[ 1 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
+	srcW = RW;
+	srcH = RH;
+
+	// Start fresh when the style changes, the size changes, or Arena did not call us for a while (the effect was
+	// bypassed or its clip stopped): no trail, feedback or meter state from before is reused.
+	auto now   = std::chrono::steady_clock::now();
+	bool gap   = processedOnce && std::chrono::duration< double >( now - lastProcess ).count() > 0.25;
+	lastProcess   = now;
+	processedOnce = true;
+	if( resized || style != lastStyle || gap )
 	{
 		ClearTarget( out[ 0 ] );
 		ClearTarget( out[ 1 ] );
-		srcCleared = false;
+		ClearPasses();
+		srcCleared  = false;
+		freshFrames = 0;
 	}
 	lastStyle = style;
 
@@ -902,9 +1232,9 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		srcCleared = true;
 	}
 	else
-		CopyInput( inA, src );
+		CopyInput( inA, src, linear );
 	if( inB )
-		CopyInput( inB, src2 );
+		CopyInput( inB, src2, false );
 	glBindTexture( GL_TEXTURE_2D, src.tex );
 	glGenerateMipmap( GL_TEXTURE_2D );
 	if( inB )
@@ -914,79 +1244,30 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	}
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	if( flags & IM_HISTORY )
-		PushHistory();
+		PushHistory( linear );
 	if( flags & ( IM_TEXT | IM_GLYPH ) )
 		UpdateTextTextures( flags );
 
-	// 2. the style itself
+	// 2. the style's passes, then the style itself
+	if( sd.numPasses > 0 )
+		RunPasses( style, IW, IH );
 	int write    = ( flags & IM_FEEDBACK ) ? cur : 0;
 	int read     = 1 - cur;
 	Program* prg = StyleProgram( style );
 	glBindFramebuffer( GL_FRAMEBUFFER, out[ write ].fbo );
-	glViewport( 0, 0, IW, IH );
+	glViewport( 0, 0, RW, RH );
 	if( prg && prg->id )
 	{
 		glUseProgram( prg->id );
-		struct Bind
+		BindStandardTextures( *prg, ( flags & IM_FEEDBACK ) ? out[ read ].tex : dummy2D );
+		for( int k = 0; k < sd.numInputs; ++k )
 		{
-			const char* name;
-			GLenum target;
-			GLuint tex;
-		} binds[] = {
-			{ "uSrc", GL_TEXTURE_2D, src.tex },
-			{ "uPrev", GL_TEXTURE_2D, ( flags & IM_FEEDBACK ) ? out[ read ].tex : dummy2D },
-			{ "uText", GL_TEXTURE_2D, textTex ? textTex : dummy2D },
-			{ "uClip", GL_TEXTURE_2D, dummy2D },
-			{ "uHist", GL_TEXTURE_2D_ARRAY, histTex ? histTex : dummyArray },
-			{ "uGlyph", GL_TEXTURE_2D, glyphTex ? glyphTex : dummy2D },
-			{ "uSrc2", GL_TEXTURE_2D, src2.tex ? src2.tex : dummy2D },
-			{ "uSlices", GL_TEXTURE_2D, sliceTex ? sliceTex : dummy2D },
-		};
-		for( int u = 0; u < (int)( sizeof( binds ) / sizeof( binds[ 0 ] ) ); ++u )
-		{
-			glActiveTexture( GL_TEXTURE0 + u );
-			glBindTexture( binds[ u ].target, binds[ u ].tex );
-			glUniform1i( prg->Loc( binds[ u ].name ), u );
+			glActiveTexture( GL_TEXTURE0 + kInputUnit + k );
+			glBindTexture( GL_TEXTURE_2D, ResolveInput( style, sd.inputSources[ k ] ) );
+			glUniform1i( prg->Loc( sd.inputNames[ k ] ), kInputUnit + k );
 		}
 		glActiveTexture( GL_TEXTURE0 );
-
-		float pv[ 12 ] = { 0 };
-		for( const HostParam& p : params )
-			if( p.role == R_STYLE_PARAM && p.style == style && p.def->slot >= 0 && p.def->slot < 12 )
-				pv[ p.def->slot ] = ShaderValue( p );
-		static const char* slotNames[ 12 ] = { "uP0", "uP1", "uP2", "uP3", "uP4", "uP5", "uP6", "uP7", "uP8", "uP9", "uP10", "uP11" };
-		for( int k = 0; k < 12; ++k )
-			glUniform1f( prg->Loc( slotNames[ k ] ), pv[ k ] );
-
-		// slices, colour and thickness
-		bool active = LayoutActive();
-		glUniform1f( prg->Loc( "uLayout" ), active ? 1.0f : 0.0f );
-		glUniform1f( prg->Loc( "uSliceN" ), active ? (float)layout.slices.size() : 0.0f );
-		glUniform1f( prg->Loc( "uSliceMask" ), active && ( family.features & IM_F_MASK ) ? 1.0f : 0.0f );
-		glUniform1f( prg->Loc( "uThickLog" ), thickParam >= 0 ? ( params[ thickParam ].value - 0.5f ) * 3.0f : 0.0f );
-		float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
-		if( colorParam >= 0 )
-		{
-			float h = params[ colorParam ].value, sat = params[ colorParam + 1 ].value, v = params[ colorParam + 2 ].value;
-			for( int c = 0; c < 3; ++c )
-			{
-				float k  = std::fmod( h * 6.0f + ( c == 0 ? 0.0f : c == 1 ? 4.0f : 2.0f ), 6.0f );
-				float hc = std::max( 0.0f, std::min( 1.0f, std::fabs( k - 3.0f ) - 1.0f ) );
-				tint[ c ] = v * ( 1.0f - sat + sat * hc );
-			}
-		}
-		glUniform3f( prg->Loc( "uTintInv" ), 1.0f - tint[ 0 ], 1.0f - tint[ 1 ], 1.0f - tint[ 2 ] );
-
-		float tempo = bpm > 1.0f ? bpm : 120.0f;
-		glUniform2f( prg->Loc( "uRes" ), (float)IW, (float)IH );
-		glUniform1f( prg->Loc( "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
-		glUniform1f( prg->Loc( "uBeats" ), (float)std::fmod( beats, 4096.0 ) );
-		glUniform1f( prg->Loc( "uBeat" ), (float)( beats - std::floor( beats ) ) );
-		glUniform1f( prg->Loc( "uClipAspect" ), 16.0f / 9.0f );
-		glUniform1f( prg->Loc( "uBeatAmt" ), beatParam >= 0 ? params[ beatParam ].value : 1.0f );
-		glUniform1f( prg->Loc( "uProgress" ), progressParam >= 0 ? params[ progressParam ].value : 0.0f );
-		glUniform1f( prg->Loc( "uHead" ), (float)histHead );
-		glUniform1f( prg->Loc( "uFPB" ), fps * 60.0f / tempo );
+		SetCommonUniforms( *prg, RW, RH );
 		quad.Draw();
 	}
 	else
@@ -994,13 +1275,15 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		// style failed to compile: pass the input through untouched rather than going black
 		glUseProgram( copyProg );
 		glActiveTexture( GL_TEXTURE0 );
-		glBindTexture( GL_TEXTURE_2D, inB && progressParam >= 0 && params[ progressParam ].value > 0.5f ? src2.tex : src.tex );
+		glBindTexture( GL_TEXTURE_2D, inB && progressParam >= 0 && params[ progressParam ].value > 0.5f ? inB->Handle : inA ? inA->Handle : dummy2D );
 		glUniform1i( glGetUniformLocation( copyProg, "uIn" ), 0 );
-		glUniform2f( glGetUniformLocation( copyProg, "uMaxUV" ), 1.0f, 1.0f );
+		FFGLTexCoords m = inA ? GetMaxGLTexCoords( *inA ) : FFGLTexCoords{ 1.0f, 1.0f };
+		glUniform2f( glGetUniformLocation( copyProg, "uMaxUV" ), m.s, m.t );
 		quad.Draw();
 	}
 	if( flags & IM_FEEDBACK )
 		cur = 1 - cur;
+	++freshFrames;
 
 	// 3. composite into Arena's framebuffer: mix with the original, alpha, watermark
 	glBindFramebuffer( GL_FRAMEBUFFER, pGL->HostFBO );
@@ -1025,6 +1308,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glUniform1f( glGetUniformLocation( compProg, "uProgress" ), progressParam >= 0 ? params[ progressParam ].value : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uLocked" ), locked ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uOpaque" ), backgroundParam >= 0 && params[ backgroundParam ].value > 0.5f ? 1.0f : 0.0f );
+	glUniform1f( glGetUniformLocation( compProg, "uKeepAlpha" ), ( family.features & IM_F_KEEPALPHA ) && !( glowFillParam >= 0 && params[ glowFillParam ].value > 0.5f ) ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
 	glUniform2f( glGetUniformLocation( compProg, "uRes" ), (float)W, (float)H );
 	quad.Draw();

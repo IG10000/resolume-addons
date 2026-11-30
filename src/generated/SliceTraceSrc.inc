@@ -275,11 +275,11 @@ static const ImParamDef kPar_SliceTraceSrc_slice_spill[] = {
   { "Tint (0 = white)", 7, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_SliceTraceSrc[] = {
-  { "Liquid", "Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.", kSrc_SliceTraceSrc_slicetrace, kPar_SliceTraceSrc_slicetrace, 8, 0 },
-  { "Mercury", "Liquid metal running around each slice: rounded silver beads that swell, merge and split, catching a moving highlight.", kSrc_SliceTraceSrc_slice_mercury, kPar_SliceTraceSrc_slice_mercury, 8, 0 },
-  { "Neon Liquid", "The same liquid flow in colour: streams of neon whose hue drifts along the outline, with a white-hot core and soft bloom.", kSrc_SliceTraceSrc_slice_neon, kPar_SliceTraceSrc_slice_neon, 8, 0 },
-  { "Surge", "Calm liquid streaks until the beat hits: then a surge pours from the top of each slice and races down both sides before draining away.", kSrc_SliceTraceSrc_slice_surge, kPar_SliceTraceSrc_slice_surge, 8, 0 },
-  { "Braid", "Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.", kSrc_SliceTraceSrc_slice_braid, kPar_SliceTraceSrc_slice_braid, 8, 0 },
-  { "Spill", "The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.", kSrc_SliceTraceSrc_slice_spill, kPar_SliceTraceSrc_slice_spill, 8, 0 }
+  { "Liquid", "Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.", kSrc_SliceTraceSrc_slicetrace, kPar_SliceTraceSrc_slicetrace, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Mercury", "Liquid metal running around each slice: rounded silver beads that swell, merge and split, catching a moving highlight.", kSrc_SliceTraceSrc_slice_mercury, kPar_SliceTraceSrc_slice_mercury, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Neon Liquid", "The same liquid flow in colour: streams of neon whose hue drifts along the outline, with a white-hot core and soft bloom.", kSrc_SliceTraceSrc_slice_neon, kPar_SliceTraceSrc_slice_neon, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Surge", "Calm liquid streaks until the beat hits: then a surge pours from the top of each slice and races down both sides before draining away.", kSrc_SliceTraceSrc_slice_surge, kPar_SliceTraceSrc_slice_surge, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Braid", "Two liquid streams, one white and one in an accent colour, weave over and under each other as they flow around every slice.", kSrc_SliceTraceSrc_slice_braid, kPar_SliceTraceSrc_slice_braid, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Spill", "The liquid outline spills light into each slice: wherever a streak flows, a soft wash bleeds inward and ripples, then fades as the streak moves on.", kSrc_SliceTraceSrc_slice_spill, kPar_SliceTraceSrc_slice_spill, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMSS", "IM Slice Src", "IMMINENCE source: liquid light outlines for LED slices, on a see-through background.", IM_KIND_SOURCE, kStyles_SliceTraceSrc, 6, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };

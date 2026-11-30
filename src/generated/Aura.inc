@@ -409,14 +409,14 @@ static const ImParamDef kPar_Aura_aura_radiance[] = {
   { "Brightness key", 7, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Aura[] = {
-  { "Edge Flow", "An energy aura streams off the outline of whoever is on camera, rising and swirling like heat, with colour drifting through it. Kicks flare it up.", kSrc_Aura_aura, kPar_Aura_aura, 7, IM_FEEDBACK },
-  { "Flame", "Flames rise off the performer’s outline and cool from white-hot to deep red as they climb. Set Flame hue for blue or green fire.", kSrc_Aura_aura_flame, kPar_Aura_aura_flame, 8, IM_FEEDBACK },
-  { "Aura Photo", "Inspired by aura-camera portraits: soft clouds of colour bloom around the person like a double exposure, with an instant-film finish.", kSrc_Aura_aura_photo, kPar_Aura_aura_photo, 8, 0 },
-  { "Electric", "Crackling plasma arcs branch off the performer, flickering between beats and surging outward on every kick.", kSrc_Aura_aura_electric, kPar_Aura_aura_electric, 8, 0 },
-  { "Embers", "Glowing embers drift up through a soft halo around the performer, twinkling as they rise. Kicks brighten them.", kSrc_Aura_aura_embers, kPar_Aura_aura_embers, 8, 0 },
-  { "Rings", "Outline-shaped rings ripple outward from the performer like sonar, with a bright shock ring on every beat.", kSrc_Aura_aura_rings, kPar_Aura_aura_rings, 8, 0 },
-  { "Neon Stroke", "Stacked neon outlines trace the performer at growing distances, each its own colour, breathing outward on the beat.", kSrc_Aura_aura_neon, kPar_Aura_aura_neon, 8, 0 },
-  { "Ghost Trail", "Coloured ghost silhouettes from the last moments trail behind the performer, so every move leaves a spectral echo.", kSrc_Aura_aura_ghost, kPar_Aura_aura_ghost, 8, IM_HISTORY },
-  { "Radiance", "Shafts of light burst outward from behind the performer, a heavenly walk-on glow with a shimmer in the rays.", kSrc_Aura_aura_radiance, kPar_Aura_aura_radiance, 8, 0 }
+  { "Edge Flow", "An energy aura streams off the outline of whoever is on camera, rising and swirling like heat, with colour drifting through it. Kicks flare it up.", kSrc_Aura_aura, kPar_Aura_aura, 7, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Flame", "Flames rise off the performer’s outline and cool from white-hot to deep red as they climb. Set Flame hue for blue or green fire.", kSrc_Aura_aura_flame, kPar_Aura_aura_flame, 8, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Aura Photo", "Inspired by aura-camera portraits: soft clouds of colour bloom around the person like a double exposure, with an instant-film finish.", kSrc_Aura_aura_photo, kPar_Aura_aura_photo, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Electric", "Crackling plasma arcs branch off the performer, flickering between beats and surging outward on every kick.", kSrc_Aura_aura_electric, kPar_Aura_aura_electric, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Embers", "Glowing embers drift up through a soft halo around the performer, twinkling as they rise. Kicks brighten them.", kSrc_Aura_aura_embers, kPar_Aura_aura_embers, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Rings", "Outline-shaped rings ripple outward from the performer like sonar, with a bright shock ring on every beat.", kSrc_Aura_aura_rings, kPar_Aura_aura_rings, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Neon Stroke", "Stacked neon outlines trace the performer at growing distances, each its own colour, breathing outward on the beat.", kSrc_Aura_aura_neon, kPar_Aura_aura_neon, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Ghost Trail", "Coloured ghost silhouettes from the last moments trail behind the performer, so every move leaves a spectral echo.", kSrc_Aura_aura_ghost, kPar_Aura_aura_ghost, 8, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 },
+  { "Radiance", "Shafts of light burst outward from behind the performer, a heavenly walk-on glow with a shimmer in the rays.", kSrc_Aura_aura_radiance, kPar_Aura_aura_radiance, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMAU", "IM Aura", "IMMINENCE: energy auras around performers. Works best on a keyed (cut-out) person.", IM_KIND_EFFECT, kStyles_Aura, 9, 0 };

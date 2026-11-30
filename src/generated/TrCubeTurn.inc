@@ -51,6 +51,6 @@ static const ImParamDef kPar_TrCubeTurn_tr_cube[] = {
   { "Background", 5, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrCubeTurn[] = {
-  { "Cube Turn", "A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.", kSrc_TrCubeTurn_tr_cube, kPar_TrCubeTurn_tr_cube, 4, IM_SECOND }
+  { "Cube Turn", "A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.", kSrc_TrCubeTurn_tr_cube, kPar_TrCubeTurn_tr_cube, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMT7", "IM Cube Turn", "IMMINENCE transition: 3D cube turn.", IM_KIND_MIXER, kStyles_TrCubeTurn, 1, 0 };

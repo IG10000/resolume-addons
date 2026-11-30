@@ -173,10 +173,10 @@ static const ImParamDef kPar_LiveLooks_thermal[] = {
   { "Sensor noise", 6, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_LiveLooks[] = {
-  { "Cinema", "Turns a live camera into a film: teal-and-orange grade, filmic highlights, red halation glow, grain, gate weave and an optional 2.39 letterbox.", kSrc_LiveLooks_cinema, kPar_LiveLooks_cinema, 8, 0 },
-  { "Dream Bloom", "A beauty glow for live feeds: soft diffusion, prism fringes, four-point star glints on highlights, a pastel grade and drifting light leaks.", kSrc_LiveLooks_dream, kPar_LiveLooks_dream, 7, 0 },
-  { "VHS Camcorder", "The live feed as a 90s camcorder tape: line wobble, a rolling tracking band, chroma bleed, tape noise, dropouts, head-switching at the bottom and a blinking REC dot.", kSrc_LiveLooks_vhs, kPar_LiveLooks_vhs, 7, 0 },
-  { "Pop Duotone", "Screen-print poster look: posterised duotone, halftone dots, bold outlines and off-register ink. The palette can flip every bar.", kSrc_LiveLooks_popduo, kPar_LiveLooks_popduo, 6, 0 },
-  { "Thermal", "Thermal-camera look for live feeds: iron, rainbow or arctic palettes, white-hot or black-hot, a scale bar and crosshair, and a heat pulse on the beat.", kSrc_LiveLooks_thermal, kPar_LiveLooks_thermal, 7, 0 }
+  { "Cinema", "Turns a live camera into a film: teal-and-orange grade, filmic highlights, red halation glow, grain, gate weave and an optional 2.39 letterbox.", kSrc_LiveLooks_cinema, kPar_LiveLooks_cinema, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Dream Bloom", "A beauty glow for live feeds: soft diffusion, prism fringes, four-point star glints on highlights, a pastel grade and drifting light leaks.", kSrc_LiveLooks_dream, kPar_LiveLooks_dream, 7, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "VHS Camcorder", "The live feed as a 90s camcorder tape: line wobble, a rolling tracking band, chroma bleed, tape noise, dropouts, head-switching at the bottom and a blinking REC dot.", kSrc_LiveLooks_vhs, kPar_LiveLooks_vhs, 7, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Pop Duotone", "Screen-print poster look: posterised duotone, halftone dots, bold outlines and off-register ink. The palette can flip every bar.", kSrc_LiveLooks_popduo, kPar_LiveLooks_popduo, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Thermal", "Thermal-camera look for live feeds: iron, rainbow or arctic palettes, white-hot or black-hot, a scale bar and crosshair, and a heat pulse on the beat.", kSrc_LiveLooks_thermal, kPar_LiveLooks_thermal, 7, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMLL", "IM Live Looks", "IMMINENCE: camera looks for live feeds.", IM_KIND_EFFECT, kStyles_LiveLooks, 5, 0 };

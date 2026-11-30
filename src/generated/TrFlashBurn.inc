@@ -34,6 +34,6 @@ static const ImParamDef kPar_TrFlashBurn_tr_flash[] = {
   { "Peak", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrFlashBurn[] = {
-  { "Flash Burn", "A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.", kSrc_TrFlashBurn_tr_flash, kPar_TrFlashBurn_tr_flash, 4, IM_SECOND }
+  { "Flash Burn", "A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.", kSrc_TrFlashBurn_tr_flash, kPar_TrFlashBurn_tr_flash, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMT1", "IM Flash Burn", "IMMINENCE transition: overexposed flash reveal.", IM_KIND_MIXER, kStyles_TrFlashBurn, 1, 0 };

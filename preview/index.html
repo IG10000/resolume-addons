@@ -124,6 +124,16 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
           <input id="clipFile" type="file" accept="video/*,image/*" hidden>
         </div>
         <div class="tgroup">
+          <span class="tlabel">Test clips</span>
+          <div class="seg" id="srcSeg2">
+            <button id="srcHues" data-src="hues" aria-pressed="false" title="Hue wheel, gold gradient, near-black ramp">Hues</button>
+            <button id="srcGold" data-src="gold" aria-pressed="false" title="Gold logo with bevels and glow, fades to black every 12 s">Gold logo</button>
+            <button id="srcReds" data-src="reds" aria-pressed="false" title="Three reds, skin tones, near-black ramp">Reds &amp; skin</button>
+            <button id="srcFlash" data-src="flash" aria-pressed="false" title="Presenter with a white flash every 4 s, hard cut to a concert from 5 to 8 s">Flash &amp; cut</button>
+            <button id="srcStrip" data-src="strip" aria-pressed="false" title="Presenter full-frame, then in a thin strip on black (every 4 s)">Strip</button>
+          </div>
+        </div>
+        <div class="tgroup">
           <label class="tlabel" for="bpm">BPM</label>
           <input id="bpm" type="number" min="40" max="220" step="0.1" value="124">
           <button id="tap">Tap</button>
@@ -202,6 +212,14 @@ uniform float uP8;
 uniform float uP9;
 uniform float uP10;
 uniform float uP11;
+uniform float uP12;
+uniform float uP13;
+uniform float uP14;
+uniform float uP15;
+uniform float uDT;
+uniform float uFresh;
+uniform float uRefH;
+uniform vec2 uSrcRes;
 uniform float uFPB;
 uniform sampler2DArray uHist;
 uniform float uHead;
@@ -210,6 +228,16 @@ uniform sampler2D uSrc2;
 in vec2 vUv;
 out vec4 fragColor;
 float gA=1.;
+// smoothstep that works with the edges in either order. GLSL leaves the built-in undefined when edge0 >= edge1;
+// every IMMINENCE shader uses this one, so a falling edge behaves the same on every graphics card.
+float imSS(float a,float b,float x){float d=b-a;if(d==0.)return step(a,x);float t=clamp((x-a)/d,0.,1.);return t*t*(3.-2.*t);}
+vec2 imSS(vec2 a,vec2 b,vec2 x){return vec2(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y));}
+vec3 imSS(vec3 a,vec3 b,vec3 x){return vec3(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z));}
+vec4 imSS(vec4 a,vec4 b,vec4 x){return vec4(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z),imSS(a.w,b.w,x.w));}
+vec2 imSS(float a,float b,vec2 x){return imSS(vec2(a),vec2(b),x);}
+vec3 imSS(float a,float b,vec3 x){return imSS(vec3(a),vec3(b),x);}
+vec4 imSS(float a,float b,vec4 x){return imSS(vec4(a),vec4(b),x);}
+#define smoothstep imSS
 #define PI 3.14159265359
 #define TAU 6.28318530718
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -229,7 +257,8 @@ vec4 src(vec2 uv){return texture(uSrc,uv);}
 vec3 prevf(vec2 uv){vec2 e=smoothstep(0.,.004,uv)*smoothstep(1.,.996,uv);return texture(uPrev,uv).rgb*e.x*e.y;}
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 #define HN 48.
-vec3 hist(vec2 uv,float age){age=clamp(age,0.,HN-2.);float a0=floor(age);float f=age-a0;
+// only frames recorded since this style started (or since Arena last paused it) are used: never older pictures
+vec3 hist(vec2 uv,float age){age=clamp(age,0.,min(HN-2.,max(uFresh-1.,0.)));float a0=floor(age);float f=age-a0;
   float l0=mod(uHead-a0+HN,HN),l1=mod(uHead-a0-1.+HN,HN);
   return mix(texture(uHist,vec3(uv,l0)).rgb,texture(uHist,vec3(uv,l1)).rgb,f);}
 float perim(vec2 p,vec2 b,float r){
@@ -501,6 +530,73 @@ vec3 fx(vec2 uv){
   return texture(uClip,q+.5).rgb;
 }`
 };
+/* ---------- acceptance test clips (from the code reviews): each one shows one thing to judge ---------- */
+const STAGE_FN = SOURCES.stage.replace('vec3 fx(vec2 uv){', 'vec3 stageFx(vec2 uv){');
+// hue wheel (slowly turning), softer hues, a smooth gold gradient and a near-black ramp: seams and banding show here
+SOURCES.hues = `
+vec3 fx(vec2 uv){
+  float t=uTime;
+  if(uv.y>.62)return hsv(fract(uv.x+t*.02),1.,1.);
+  if(uv.y>.34)return hsv(fract(uv.x+t*.02),.55,.75);
+  if(uv.y>.1){float x=uv.x;vec3 a=vec3(.18,.08,.01),b=vec3(.85,.55,.12),c=vec3(1.,.92,.62);return x<.6?mix(a,b,smoothstep(0.,.6,x)):mix(b,c,(x-.6)/.4);}
+  return vec3(uv.x*.1);
+}`;
+// a slowly moving gold logo with fine bevels, engraved lines and a soft glow; every 12 s it fades to black (2 s),
+// holds black (2 s) and fades back up: the gold must stay smooth, the lettering readable, the wall truly dark
+SOURCES.gold = `
+float gseg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+float logoSD(vec2 p){float ring=abs(length(p)-.3)-.03;vec2 q=vec2(abs(p.x),p.y);float m=min(gseg(q,vec2(.12,-.15),vec2(.12,.14)),gseg(q,vec2(.12,.14),vec2(0.,-.02)))-.032;return min(ring,m);}
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;
+  p-=vec2(sin(t*.3)*.25,sin(t*.23)*.06);p=rot(sin(t*.2)*.15)*p;
+  float d=logoSD(p);vec2 e=vec2(.002,0.);
+  vec2 g=vec2(logoSD(p+e.xy)-logoSD(p-e.xy),logoSD(p+e.yx)-logoSD(p-e.yx))/(2.*e.x);
+  float inside=smoothstep(.002,-.002,d);float bev=clamp(-d/.03,0.,1.);
+  vec3 N=normalize(vec3(-g*(1.-bev)*1.5,1.));vec3 L=normalize(vec3(-.4,.6,.7));
+  float dif=max(dot(N,L),0.);float spe=pow(max(reflect(-L,N).z,0.),40.);
+  vec3 gold=vec3(.83,.6,.22)*(.25+.75*dif)+vec3(1.,.92,.7)*spe*1.2;
+  gold*=.92+.08*sin((p.x+p.y)*400.);
+  vec3 bg=mix(vec3(.02,.015,.03),vec3(.06,.03,.08),uv.y);
+  vec3 col=mix(bg+vec3(1.,.7,.3)*exp(-max(d,0.)/.05)*.35,gold,inside);
+  float c=mod(t,12.);float f=c<6.?1.:c<8.?1.-(c-6.)/2.:c<10.?0.:(c-10.)/2.;
+  return col*f;
+}`;
+// three neighbouring reds (must stay three reds), five skin tones under warm light, and a near-black ramp
+SOURCES.reds = `
+vec3 fx(vec2 uv){
+  if(uv.y>.45){float i=floor(uv.x*3.);vec3 c=i<.5?vec3(.62,.05,.06):i<1.5?vec3(.75,.12,.08):vec3(.55,.03,.12);return c*(.85+.15*uv.y);}
+  if(uv.y>.12){float i=floor(uv.x*5.);vec3 c=i<.5?vec3(.96,.8,.7):i<1.5?vec3(.87,.64,.5):i<2.5?vec3(.7,.47,.33):i<3.5?vec3(.47,.3,.2):vec3(.3,.18,.12);return c*vec3(1.04,1.,.92);}
+  return vec3(uv.x*.08);
+}`;
+// a lit presenter in a studio (face, dark suit, backdrop): mid-tones the exposure meter can work with
+const PRESENTER = `
+vec3 presenter(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  vec3 col=mix(vec3(.30,.34,.40),vec3(.48,.52,.58),uv.y)*(.9+.1*sin(p.x*6.));
+  vec2 q=p-vec2(0.,.12);float head=length(q/vec2(.11,.14))-1.;
+  float body=sdRB(p-vec2(0.,-.32),vec2(.24,.22),.08);
+  col=mix(col,vec3(.08,.09,.12),smoothstep(.004,-.004,body));
+  col=mix(col,vec3(.86,.64,.5)*(.8+.25*(q.y+.1)),smoothstep(.02,-.02,head));
+  return col;
+}`;
+// the presenter with a white flash every 4 s (at 2 s, 6 s ...) and a hard cut to the dark concert scene from 5 s to
+// 8 s: the face must hold its exposure through the flash, and trails must not carry across the cut
+SOURCES.flash = STAGE_FN + PRESENTER + `
+vec3 fx(vec2 uv){
+  float t=uTime;
+  vec3 col=mod(t,8.)<5.?presenter(uv):stageFx(uv);
+  float f=mod(t,4.);
+  return mix(col,vec3(1.),step(2.,f)*step(f,2.12));
+}`;
+// the presenter full-frame, then squeezed into a thin strip on a black canvas (like a mapped LED surface):
+// with Metering on "Ignore black" the face keeps the same exposure
+SOURCES.strip = PRESENTER + `
+vec3 fx(vec2 uv){
+  if(mod(uTime,8.)<4.)return presenter(uv);
+  float w=.22,x0=.5-w*.5;
+  if(uv.x<x0||uv.x>x0+w)return vec3(0.);
+  return presenter(vec2((uv.x-x0)/w,uv.y));
+}`;
 const COPY = `vec3 fx(vec2 uv){return texture(uSrc,uv).rgb;}`;
 const COMPARE = `vec3 fx(vec2 uv){vec3 a=texture(uPrev,uv).rgb;vec3 b=texture(uSrc,uv).rgb;vec3 c=uv.x<uP0?a:b;return mix(c,vec3(1.),smoothstep(1.5/uRes.x,0.,abs(uv.x-uP0))*.9);}`;
 
@@ -703,7 +799,628 @@ float caus(vec2 p,float t){
   c/=5.;c=1.17-pow(c,1.4);return pow(abs(c),8.);
 }
 `;
+
+/* ---------- v2 colour core (Color Engine + Enhance): linear light, multi-pass ----------
+   An effect can declare passes that run before it, every frame, in order:
+     { id, size: ['div', n] (1/n of the working size) | ['fixed', w, h], fmt: 'f16' | 'f32', mips, fb (keeps last frame),
+       inputs: { samplerName: 'src' | '<pass>' | '<pass>@prev' }, glsl: '... vec4 pass(vec2 uv){...}' }
+   and its main shader reads them through effect.inputs. 'linear: true' means uSrc holds linear light (16-bit). */
+const CORE2 = `/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+`;
+const LIB2 = CORE2 + `// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
+`;
+// ---- the meter: what counts (Ignore black / Slices / Whole picture), measured in linear light on a 64 x 64 grid,
+// then smoothed over real time in a tiny state texture: a flash or blackout is held for 0.4 s, a real change settles.
+function METER(mode, speed, hold){
+  const W = CORE2 + '#define METER_MODE (' + mode + ')\n' + `
+float meterW(vec2 uv,float Y){
+  float m=floor(clamp(METER_MODE,0.,1.)*2.99);
+  if(m>1.5)return 1.;
+  if(m>.5&&uLayout>.5)return sliceCover(uv);
+  return smoothstep(.0002,.0015,Y);
+}
+vec2 meterOff(int i){vec2 q=.25/uRes;return vec2(i==0||i==2?-q.x:q.x,i<2?-q.y:q.y);}
+float meterLod(){return max(log2(max(uSrcRes.x,uSrcRes.y)/64.)-1.,0.);}
+`;
+  return [
+    { id:'mA', size:['fixed',64,64], fmt:'f16', mips:true, inputs:{}, glsl: W + `
+vec4 pass(vec2 uv){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec2 p=uv+meterOff(i);vec3 c=textureLod(uSrc,p,meterLod()).rgb;float w=meterW(p,lumL(c));a+=vec4(c*w,w);}return a*.25;}` },
+    { id:'mB', size:['fixed',64,64], fmt:'f16', mips:true, inputs:{}, glsl: W + `
+vec4 pass(vec2 uv){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec2 p=uv+meterOff(i);float Y=lumL(textureLod(uSrc,p,meterLod()).rgb);float w=meterW(p,Y);a+=vec4(log2(max(Y,1e-5))*w,Y*Y*Y*Y*w,0.,0.);}return a*.25;}` },
+    { id:'st', size:['fixed',4,1], fmt:'f32', fb:true, inputs:{ uMA:'mA', uMB:'mB', uSt:'st@prev' }, glsl: CORE2 + '#define SPEED (' + speed + ')\n#define HOLD (' + hold + ')\n' + `
+// texel 0: adapted log2 brightness, hold timer, frames since a hard change, ready
+// texel 1: adapted mean colour (for white balance), valid
+// texel 2: adapted log2 highlight level, -, last raw measurement, ready
+vec4 pass(vec2 uv){
+  int x=int(gl_FragCoord.x);
+  vec4 A=textureLod(uMA,vec2(.5),12.),B=textureLod(uMB,vec2(.5),12.);
+  bool valid=A.w>.02;
+  float meas=valid?B.x/A.w:0.;vec3 rgb=valid?A.rgb/A.w:vec3(0.);float p4=valid?.25*log2(max(B.y/A.w,1e-20)):0.;
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0),s1=texelFetch(uSt,ivec2(1,0),0),s2=texelFetch(uSt,ivec2(2,0),0);
+  bool init=uFresh<1.5||s0.w<.5;
+  float adapt=s0.x,hold=s0.y;vec3 argb=s1.rgb;float ap4=s2.x;
+  float ready=init?0.:1.;
+  if(init){if(valid){adapt=meas;argb=rgb;ap4=p4;hold=0.;ready=1.;}}
+  else if(HOLD<.5&&valid){
+    float diff=meas-adapt;
+    bool big=abs(diff)>1.;
+    hold=big?hold+uDT:0.;
+    float tau=diff>0.?.6:1.4;
+    if(big)tau=hold<.4?1e9:.25;
+    float a=1.-exp(-uDT*mix(.25,4.,clamp(SPEED,0.,1.))/tau);
+    adapt+=diff*a;argb=mix(argb,rgb,a);ap4=mix(ap4,p4,a);
+  }
+  float since=(!init&&valid&&abs(meas-s2.z)>1.5)?0.:s0.z+1.;
+  if(x==0)return vec4(adapt,hold,since,ready);
+  if(x==1)return vec4(argb,valid?1.:s1.w);
+  return vec4(ap4,0.,valid?meas:s2.z,ready);
+}` }
+  ];
+}
+// ---- bloom: Jimenez (Call of Duty: Advanced Warfare, SIGGRAPH 2014): 13-tap downsamples with a Karis average on the
+// first one (no fireflies), then 3x3 tent upsamples. 6 levels, each half the size of the last, so it always covers the
+// same share of the picture whatever the canvas size. Soft-knee threshold. Spread 0..1 = glow size.
+const BLOOM_LIB = CORE2 + `
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+`;
+function BLOOM(threshold, spread){
+  const P = [{ id:'b1', size:['div',2], fmt:'f16', inputs:{}, glsl: BLOOM_LIB + '#define TH (' + threshold + ')\n' + `
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);}` }];
+  for (let k = 2; k <= 6; k++) P.push({ id:'b'+k, size:['div',1<<k], fmt:'f16', inputs:{ uIn:'b'+(k-1) }, glsl: BLOOM_LIB + `
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}` });
+  for (let k = 5; k >= 1; k--) P.push({ id:'u'+k, size:['div',1<<k], fmt:'f16', inputs:{ uLo: k===5?'b6':'u'+(k+1), uHi:'b'+k }, glsl: BLOOM_LIB + '#define SPREAD (' + spread + ')\n' + `
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);}` });
+  return P;
+}
+// ---- HDR base: log2 brightness at 1/8 size, smoothed by a cross-bilateral filter (edges stop the blur, so no halos);
+// the full-size picture is rebuilt from it with a joint bilateral upsample in the main shader.
+function HDRBASE(scale){
+  const BIL = (dir) => CORE2 + '#define DIR ' + dir + '\n#define SCALE (' + scale + ')\n' + `
+vec4 pass(vec2 uv){
+  vec2 ts=vec2(textureSize(uIn,0));
+  float frac=mix(.015,.08,clamp(SCALE,0.,1.))*(uRefH/uSrcRes.y);
+  float stp=max(frac*ts.y/4.,.5);
+  float c=textureLod(uIn,uv,0.).r;float s=0.,ws=0.;
+  for(int i=-4;i<=4;i++){float fi=float(i);float v=textureLod(uIn,uv+DIR*fi*stp/ts,0.).r;float w=exp(-fi*fi/8.)*exp(-(v-c)*(v-c)/1.28);s+=v*w;ws+=w;}
+  return vec4(s/ws,0.,0.,1.);
+}`;
+  return [
+    { id:'hl', size:['div',8], fmt:'f16', inputs:{}, glsl: CORE2 + `
+vec4 pass(vec2 uv){
+  float l=max(log2(uSrcRes.x/uRes.x)-2.,0.);vec2 d=exp2(l)/uSrcRes;float s=0.;
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(-d.x,-d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(d.x,-d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(-d.x,d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(d.x,d.y),l).rgb),1e-5));
+  return vec4(s*.25,0.,0.,1.);
+}` },
+    { id:'hx', size:['div',8], fmt:'f16', inputs:{ uIn:'hl' }, glsl: BIL('vec2(1.,0.)') },
+    { id:'hy', size:['div',8], fmt:'f16', inputs:{ uIn:'hx' }, glsl: BIL('vec2(0.,1.)') }
+  ];
+}
+// ---- motion: luma at 1/4 size -> coarse full search at 1/16 -> fine search at 1/4 seeded by the coarse vectors, their
+// neighbours and last frame's vectors -> confidence-weighted smoothing. A tiny state counts frames since a hard cut.
+function MOTION(range){
+  const BLK = `float cur[9];
+`;
+  return [
+    { id:'ml', size:['div',4], fmt:'f16', mips:true, fb:true, inputs:{}, glsl: CORE2 + `
+vec4 pass(vec2 uv){return vec4(luma(toGam(textureLod(uSrc,uv,max(log2(uSrcRes.x/uRes.x),0.)).rgb)),0.,0.,1.);}` },
+    { id:'mc', size:['div',16], fmt:'f16', inputs:{ uML:'ml', uMP:'ml@prev' }, glsl: CORE2 + '#define RANGE (' + range + ')\n' + `
+vec4 pass(vec2 uv){
+  vec2 d=4./vec2(textureSize(uML,0));
+  float cur[9];
+  for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;cur[k]=textureLod(uML,uv+q,2.).r;}
+  float stp=mix(.5,1.5,clamp(RANGE,0.,1.));
+  float bc=1e9;vec2 bo=vec2(0.);
+  for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){
+    vec2 o=vec2(float(i),float(j))*stp*d;float c=0.;
+    for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;c+=abs(cur[k]-textureLod(uMP,uv+q+o,2.).r);}
+    c+=.003*length(vec2(float(i),float(j)));
+    if(c<bc){bc=c;bo=o;}
+  }
+  return vec4(bo,bc/9.,1.);
+}` },
+    { id:'mf', size:['div',4], fmt:'f16', fb:true, inputs:{ uML:'ml', uMP:'ml@prev', uMC:'mc', uMF:'mf@prev' }, glsl: CORE2 + `
+float costAt(vec2 uv,vec2 o,float cur[9],vec2 d){float c=0.;for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;c+=abs(cur[k]-textureLod(uMP,uv+q+o,0.).r);}return c;}
+vec4 pass(vec2 uv){
+  vec2 d=1./vec2(textureSize(uML,0));
+  float cur[9];float lo=1e9,hi=-1e9;
+  for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;cur[k]=textureLod(uML,uv+q,0.).r;lo=min(lo,cur[k]);hi=max(hi,cur[k]);}
+  vec2 dc=1./vec2(textureSize(uMC,0));
+  vec2 cand[7];
+  cand[0]=vec2(0.);cand[1]=textureLod(uMC,uv,0.).xy;
+  cand[2]=textureLod(uMC,uv+vec2(dc.x,0.),0.).xy;cand[3]=textureLod(uMC,uv-vec2(dc.x,0.),0.).xy;
+  cand[4]=textureLod(uMC,uv+vec2(0.,dc.y),0.).xy;cand[5]=textureLod(uMC,uv-vec2(0.,dc.y),0.).xy;
+  cand[6]=uFresh>1.5?textureLod(uMF,uv,0.).xy:vec2(0.);
+  float bc=1e9;vec2 bo=vec2(0.);
+  for(int i=0;i<7;i++){float c=costAt(uv,cand[i],cur,d)+.0002*length(cand[i]/d);if(c<bc){bc=c;bo=cand[i];}}
+  vec2 b0=bo;
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 o=b0+vec2(float(i),float(j))*d;float c=costAt(uv,o,cur,d)+.0002*length(o/d);if(c<bc){bc=c;bo=o;}}
+  float conf=(1.-smoothstep(.01,.06,bc/9.))*smoothstep(.01,.05,hi-lo);
+  return vec4(bo,bc/9.,conf);
+}` },
+    { id:'ms', size:['div',4], fmt:'f16', inputs:{ uMF:'mf' }, glsl: CORE2 + `
+vec4 pass(vec2 uv){
+  vec2 d=1./vec2(textureSize(uMF,0));vec2 s=vec2(0.);float ws=0.,cs=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 m=textureLod(uMF,uv+vec2(float(i),float(j))*d,0.);float w=m.w+1e-3;s+=m.xy*w;ws+=w;cs+=m.w;}
+  return vec4(s/ws,cs/9.,1.);
+}` },
+    { id:'md', size:['div',16], fmt:'f16', mips:true, inputs:{ uML:'ml', uMP:'ml@prev' }, glsl: CORE2 + `
+vec4 pass(vec2 uv){return vec4(abs(textureLod(uML,uv,2.).r-textureLod(uMP,uv,2.).r),0.,0.,1.);}` },
+    { id:'mst', size:['fixed',1,1], fmt:'f32', fb:true, inputs:{ uMD:'md', uSelf:'mst@prev' }, glsl: CORE2 + `
+vec4 pass(vec2 uv){float diff=textureLod(uMD,vec2(.5),12.).r;float prev=texelFetch(uSelf,ivec2(0),0).x;return vec4((uFresh<1.5||diff>.12)?0.:prev+1.,diff,0.,1.);}` }
+  ];
+}
+
+const ENH2_LIB = LIB2 + `
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
+vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
+vec3 lookGrade(vec3 c){
+  float l=luma(c);
+#if LOOK==1
+  c=mix(c,c*vec3(1.07,.99,.88),smoothstep(.35,1.,l));
+  c=mix(c,c*vec3(.84,1.,1.1)+vec3(0.,.012,.022),smoothstep(.5,0.,l));
+  c=satv(c,.92);
+#elif LOOK==2
+  c=mix(c,c*vec3(.78,1.03,1.16)+vec3(0.,.01,.02),smoothstep(.6,0.,l)*.8);
+  c=mix(c,c*vec3(1.14,1.,.8),smoothstep(.25,.9,l)*.7);
+  c=satv(c,1.12);
+#elif LOOK==3
+  c=pow(max(c,0.),vec3(1.08));
+  c=satv(c,1.32);
+  c*=vec3(1.02,1.,1.04);
+#elif LOOK==4
+  c=max(c-.025,0.)*1.04;
+  c=mix(c,c*vec3(1.12,.82,1.22),smoothstep(.15,.7,l)*.6);
+  c=mix(c,c*vec3(.75,1.05,1.25),smoothstep(.5,0.,l)*.7);
+  c=satv(c,1.28);
+#elif LOOK==5
+  c*=vec3(1.1,1.,.8);
+  c=c*.93+vec3(.05,.035,.015);
+  c=satv(c,1.08);
+#elif LOOK==6
+  c=mix(c,vec3(l),.48);
+  c=mix(c,c*(.6+l*1.1),.5);
+#elif LOOK==7
+  c=satv(c,1.1);
+#elif LOOK==8
+  float bw=dot(c,vec3(.55,.35,.1));
+  c=vec3(bw)*vec3(1.02,1.,.97);
+#endif
+  return c;
+}
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
+vec3 enhance(vec2 uv){
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
+  float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
+}
+vec3 fx(vec2 uv){return enhance(uv);}
+`;
 const EFFECTS = [
+/* ---------- IM Color Engine v2 ---------- */
+{ id:'eng-auto', name:'Engine · Auto Master', cat:'Engine', isNew:true, linear:true,
+  desc:'Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.',
+  params:[['Auto exposure',.6],['Auto white balance',.5],['Adaptive contrast',.55],['Detail',.5],['Colour boost',.45],['Highlight protection',.6],['Shadow detail',.35],['Glow',.15],['Debanding',.5],['Metering',.17],['Adaptation speed',.5],['Hold Auto',0],['Preserve black',1]],
+  passes: [...METER('uP9','uP10','uP11'), ...BLOOM('.35','.65')],
+  inputs: { uSt:'st', uBloom:'u1' },
+  glsl: LIB2 + `
+vec3 fx(vec2 uv){
+  vec3 l0=lin(uv);
+  float dt=uP3;
+  vec3 e=detailEnc(uv,0.,dt*.8,dt*.6,dt*.25,.9,.7,dt*.6);
+  e=debandEnc(uv,e,uP8);
+  vec3 c=toLin(e);
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0),s1=texelFetch(uSt,ivec2(1,0),0),s2=texelFetch(uSt,ivec2(2,0),0);
+  float has=step(.5,s0.w);
+  float mean=exp2(s0.x),p4=exp2(s2.x);
+  // exposure: bring the metered mid-tone to 18% grey, but never lift so far that the brightest parts blow out
+  float expo=clamp(.18/max(mean,1e-4),.4,3.5);
+  expo=min(expo,max(1.,1.15/max(p4,1e-4)));
+  expo=mix(1.,expo,uP0*has);
+  c*=expo;
+  // white balance (grey world), only when the metered picture is roughly neutral: a red concert wash is left alone
+  vec3 avg=s1.rgb;float aY=max(lumL(avg),1e-4);
+  float castAmt=(maxc(avg)-minc(avg))/max(maxc(avg),1e-4);
+  float neutral=1.-smoothstep(.12,.45,castAmt);
+  vec3 gains=clamp(vec3(aY)/max(avg,vec3(1e-4)),.7,1.45);
+  c*=mix(vec3(1.),gains,uP1*neutral*has);
+  // adaptive contrast around the picture's own mid-tone, stronger where the picture is flat
+  float lc=length(linL(uv,lodR(2.))-linL(uv,lodR(6.)));
+  float need=1.-smoothstep(.02,.25,lc);
+  float pv=toGam(vec3(has>.5?clamp(mean*expo,.02,.3):.18)).x;
+  vec3 g=toGam(c);g=pv+(g-pv)*(1.+uP2*.6*need+uP2*.15);c=toLin(g);
+  float Y=lumL(c);
+  c+=uP6*.25*(1.-smoothstep(0.,.25,Y))*(c+.01);
+  c=chromaBoost(c,1.+uP4*1.2,1.);
+  c=keepBlack(c,l0,uP12);
+  c+=texture(uBloom,uv).rgb*uP7*1.5;
+  return finish(c,uP5,l0,uP12,uP8);
+}`},
+{ id:'eng-detail', name:'Engine · Ultra Detail', cat:'Engine', isNew:true, linear:true,
+  desc:'For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens adaptively and limits every overshoot once at the end, so edges get crisp without halos or crawling noise in dark areas. Always runs at full resolution.',
+  params:[['Anti-alias edges',.6],['Fine detail',.55],['Medium detail',.45],['Large detail',.3],['Halo control',.75],['Noise guard',.6],['Sharpen',.5],['Debanding',.5],['Preserve black',1]],
+  glsl: LIB2 + `
+vec3 fx(vec2 uv){
+  vec3 l0=lin(uv);
+  vec3 e=detailEnc(uv,uP0,uP1,uP2,uP3,uP4,uP5,uP6);
+  e=debandEnc(uv,e,uP7);
+  return finish(keepBlack(toLin(e),l0,uP8),0.,l0,uP8,uP7);
+}`},
+{ id:'eng-chroma', name:'Engine · Chroma Max', cat:'Engine', isNew:true, linear:true,
+  desc:'Perceptual colour in OKLab: hues are drawn smoothly toward their purest version (no seams in gradients), colours are boosted right up to what the screen can show and eased in once at the very end, so neighbouring colours stay distinct. Skin is protected.',
+  params:[['Colour boost',.55],['Hue purify',.35],['Colour contrast',.4],['Skin protection',.7],['Gamut safety',1],['Brightness',.5],['Shadow tint hue',.55],['Highlight tint hue',.1],['Split-tone amount',.2],['Preserve black',1]],
+  glsl: LIB2 + `
+// hues of the six screen primaries and secondaries in OKLab (R, Y, G, C, B, M), in order around the circle
+const float H0=.5102275,H1=1.9158346,H2=2.4870129,H3=3.3993597,H4=4.6085772,H5=5.7310228;
+// smooth pull toward the nearest anchors: zero at each anchor and exactly at the midpoint between two, strongest in
+// between, never folds hues over each other (k <= 1). A gradient stays a gradient.
+float purifyHue(float h,float k){
+  h=mod(h,TAU);float a,b;
+  if(h<H0){a=H5-TAU;b=H0;}else if(h<H1){a=H0;b=H1;}else if(h<H2){a=H1;b=H2;}
+  else if(h<H3){a=H2;b=H3;}else if(h<H4){a=H3;b=H4;}else if(h<H5){a=H4;b=H5;}else{a=H5;b=H0+TAU;}
+  float t=(h-a)/(b-a);t-=k*sin(TAU*t)/TAU;return a+t*(b-a);
+}
+vec3 fx(vec2 uv){
+  vec3 l0=lin(uv);vec3 lab=lin2ok(l0);float C=length(lab.yz);float h=atan(lab.z,lab.y);
+  float skin=(1.-smoothstep(0.,.45,abs(atan(sin(h-.9),cos(h-.9)))))*smoothstep(.02,.06,C)*uP3;
+  h=purifyHue(h,clamp(uP1,0.,1.)*(1.-skin));
+  float Cl=length(lin2ok(linL(uv,lodR(5.))).yz);
+  float L=lab.x*mix(.8,1.2,uP5);
+  float Cw=max(C*(1.+uP0*1.6*(1.-skin*.7))+(C-Cl)*uP2*1.5,0.);
+  // the split-tone tint is added to the wanted colour BEFORE the one gamut step
+  vec2 ab=Cw*vec2(cos(h),sin(h));
+  float tA=uP6*TAU,tB=uP7*TAU;
+  ab+=vec2(cos(tA),sin(tA))*.04*uP8*(1.-smoothstep(.1,.55,L))+vec2(cos(tB),sin(tB))*.04*uP8*smoothstep(.45,.9,L);
+  float C2=length(ab);vec2 d=C2>1e-6?ab/C2:vec2(1.,0.);
+  float Cs=okMaxC(clamp(L,0.,1.),d.x,d.y)*.99;
+  float Cf=C2;
+  if(C2>C){float room=max(Cs,C)-C;Cf=room<1e-5?C:C+room*easeRoom((C2-C)/room);}
+  Cf=mix(C2,Cf,uP4);
+  vec3 c=ok2lin(vec3(L,Cf*d));
+  return finish(keepBlack(c,l0,uP9),0.,l0,uP9,0.);
+}`},
+{ id:'eng-hdr', name:'Engine · HDR Fusion', cat:'Engine', isNew:true, linear:true,
+  desc:'Local tone mapping: an edge-preserving (bilateral) base separates large-scale light from fine detail, the light range is squeezed toward the metered mid-tone, and the detail goes back stronger. Shadows and highlights both come alive, with no halos at hard edges.',
+  params:[['Compression',.55],['Detail',.55],['Shadow lift',.45],['Highlight recovery',.55],['Local scale',.5],['Colour boost',.35],['Contrast',.5],['Metering',.17],['Adaptation speed',.5],['Hold Auto',0],['Preserve black',1]],
+  passes: [...METER('uP7','uP8','uP9'), ...HDRBASE('uP4')],
+  inputs: { uSt:'st', uHB:'hy' },
+  glsl: LIB2 + `
+// joint bilateral upsample: the 4 nearest low-res base values, weighted by distance AND by how close their
+// brightness is to this pixel's, so the base follows edges at full resolution
+float baseAt(vec2 uv,float lY){
+  vec2 ts=vec2(textureSize(uHB,0));vec2 f=uv*ts-.5;vec2 i0=floor(f);vec2 fr=f-i0;float s=0.,ws=0.;
+  for(int j=0;j<2;j++)for(int i=0;i<2;i++){
+    ivec2 q=ivec2(clamp(i0+vec2(float(i),float(j)),vec2(0.),ts-1.));
+    float b=texelFetch(uHB,q,0).r;
+    float wb=(i==0?1.-fr.x:fr.x)*(j==0?1.-fr.y:fr.y);
+    float w=wb*exp(-(lY-b)*(lY-b)/.72)+1e-4*wb;
+    s+=b*w;ws+=w;
+  }
+  return s/max(ws,1e-6);
+}
+vec3 fx(vec2 uv){
+  vec3 l0=lin(uv);float Y=max(lumL(l0),1e-5);float lY=log2(Y);
+  float base=baseAt(uv,lY);
+  float det=clamp(lY-base,-2.5,2.5);
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0);
+  float mean=s0.w>.5?s0.x:log2(.18);
+  // the anchor the light range is squeezed toward: near 18% grey in a dark show, near the picture's own mid-tone in
+  // a bright one, so shadows come up and the subject (a face, a logo) keeps its brightness
+  float pivot=clamp(mix(mean,log2(.18),.7),log2(.06),log2(.3));
+  float nb=pivot+(base-pivot)*mix(1.,.3,uP0);
+  nb+=.45*uP2*max(0.,(pivot-2.)-base)-.45*uP3*max(0.,base-(pivot+1.5));
+  nb=pivot+(nb-pivot)*mix(.8,1.3,uP6);
+  float oY=exp2(nb+det*mix(1.,2.4,uP1));
+  vec3 c=l0*clamp(oY/Y,0.,16.);
+  c=chromaBoost(c,1.+uP5,1.);
+  return finish(keepBlack(c,l0,uP10),.7,l0,uP10,0.);
+}`},
+{ id:'eng-motion', name:'Engine · Motion Boost', cat:'Engine', isNew:true, linear:true, hist:true,
+  desc:'Finds what moves with a two-level motion search at low resolution (fast and stable), then exaggerates it: streaks along the motion, glowing trails behind fast elements, while still parts get crisper. Behaves the same at 30 or 60 frames per second, and resets its trails on a hard cut.',
+  params:[['Sensitivity',.55],['Streak length',.55],['Streak glow',.45],['Trail',.4],['Still sharpen',.5],['Search range',.5]],
+  passes: MOTION('uP5'),
+  inputs: { uMS:'ms', uMst:'mst' },
+  glsl: LIB2 + `
+vec3 fx(vec2 uv){
+  vec3 c=lin(uv);
+  vec3 m=texture(uMS,uv).xyz;
+  float dt=clamp(uDT,1./240.,.1);
+  vec2 ref=m.xy*(1./60.)/dt;
+  float sp=length(ref*vec2(uRes.x/uRes.y,1.));
+  float moving=smoothstep(mix(.006,.0008,uP0),mix(.03,.006,uP0),sp)*m.z;
+  vec3 acc=vec3(0.);float ws=0.;
+  for(int k=0;k<10;k++){float t=float(k)/9.;float w=1.-t*.7;acc+=textureLod(uSrc,uv+ref*t*mix(1.,8.,uP1),0.).rgb*w;ws+=w;}
+  vec3 streak=acc/ws;
+  vec3 col=mix(c,streak,moving);
+  col+=max(streak-.17,0.)*moving*uP2*2.;
+  float fresh=min(uFresh,texelFetch(uMst,ivec2(0),0).x+1.);
+  vec3 tr=vec3(0.);
+  for(int k=1;k<=4;k++){float fk=float(k);if(fk*3.<fresh)tr=max(tr,hist(uv+ref*fk*.5,fk*3.)*(1.-fk*.2));}
+  col=max(col,tr*uP3*moving*1.2);
+  vec3 sh=toLin(detailEnc(uv,0.,0.,0.,0.,.8,0.,uP4));
+  col=mix(col,sh,1.-moving);
+  return finish(col,0.,c,0.,0.);
+}`},
+{ id:'eng-neon', name:'Engine · Neon Amplify', cat:'Engine', isNew:true, linear:true,
+  desc:'For motion graphics and LED content: finds what glows, saturates it and wraps it in a six-level light bloom (no blocky edges, no flicker) with a chromatic fringe, while blacks get deeper.',
+  params:[['Glow',.55],['Glow size',.5],['Threshold',.45],['Chromatic halo',.4],['Black crush',.35],['Colour boost',.45]],
+  passes: BLOOM('pow(mix(.15,.8,uP2),2.)', 'mix(.45,.95,uP1)'),
+  inputs: { uBloom:'u1' },
+  glsl: LIB2 + `
+vec3 fx(vec2 uv){
+  vec3 c=lin(uv);float Y=lumL(c);
+  c*=mix(1.,smoothstep(0.,.12,Y),uP4);
+  c=chromaBoost(c,1.+uP5*1.3,1.);
+  vec3 g=texture(uBloom,uv).rgb;
+  float o=.006*uP3;
+  vec3 halo=vec3(texture(uBloom,uv+vec2(o,0.)).r,g.g,texture(uBloom,uv-vec2(o,0.)).b);
+  c+=chromaBoost(mix(g,halo,min(uP3*1.5,1.)),1.4,1.)*uP0*3.*(1.+kick()*.35);
+  return finish(c,.75,c,0.,0.);
+}`},
+{ id:'enh-clean', name:'Enhance · Pro Clean', cat:'Enhance', isNew:true, linear:true,
+  desc:'Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.',
+  params:[['Exposure',0.5],['Contrast',0.53],['Clarity',0.45],['Sharpness',0.55],['Vibrance',0.11],['Warmth',0.5],['Tint',0.5],['Highlight rolloff',0.55],['Shadow lift',0],['Glow',0.12],['Grain',0.05],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 0\n#define LOOK_EV 1.28\n'+ENH2_LIB},
+{ id:'enh-2383', name:'Enhance · Cinema Print', cat:'Enhance', isNew:true, linear:true,
+  desc:'The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.',
+  params:[['Exposure',0.5],['Contrast',0.62],['Clarity',0.35],['Sharpness',0.45],['Vibrance',0.16],['Warmth',0.55],['Tint',0.5],['Highlight rolloff',1],['Shadow lift',0.07],['Glow',0.25],['Grain',0.25],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 1\n#define LOOK_EV 1.60\n'+ENH2_LIB},
+{ id:'enh-teal', name:'Enhance · Teal & Orange', cat:'Enhance', isNew:true, linear:true,
+  desc:'The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.',
+  params:[['Exposure',0.5],['Contrast',0.57],['Clarity',0.45],['Sharpness',0.5],['Vibrance',0.4],['Warmth',0.5],['Tint',0.5],['Highlight rolloff',0.7],['Shadow lift',0.04],['Glow',0.15],['Grain',0.12],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 2\n#define LOOK_EV 1.28\n'+ENH2_LIB},
+{ id:'enh-concert', name:'Enhance · Concert Vivid', cat:'Enhance', isNew:true, linear:true,
+  desc:'For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.',
+  params:[['Exposure',0.5],['Contrast',0.56],['Clarity',0.55],['Sharpness',0.6],['Vibrance',0.23],['Warmth',0.5],['Tint',0.5],['Highlight rolloff',0.5],['Shadow lift',0],['Glow',0.45],['Grain',0.03],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 3\n#define LOOK_EV 1.12\n'+ENH2_LIB},
+{ id:'enh-neon', name:'Enhance · Neon Night', cat:'Enhance', isNew:true, linear:true,
+  desc:'Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.',
+  params:[['Exposure',0.5],['Contrast',0.62],['Clarity',0.5],['Sharpness',0.5],['Vibrance',0.02],['Warmth',0.45],['Tint',0.6],['Highlight rolloff',0.6],['Shadow lift',0],['Glow',0.5],['Grain',0.12],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 4\n#define LOOK_EV 1.04\n'+ENH2_LIB},
+{ id:'enh-golden', name:'Enhance · Golden Hour', cat:'Enhance', isNew:true, linear:true,
+  desc:'Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.',
+  params:[['Exposure',0.5],['Contrast',0.5],['Clarity',0.3],['Sharpness',0.4],['Vibrance',0.18],['Warmth',0.62],['Tint',0.48],['Highlight rolloff',0.99],['Shadow lift',0.52],['Glow',0.35],['Grain',0.1],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 5\n#define LOOK_EV 1.40\n'+ENH2_LIB},
+{ id:'enh-bleach', name:'Enhance · Bleach Bypass', cat:'Enhance', isNew:true, linear:true,
+  desc:'Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.',
+  params:[['Exposure',0.5],['Contrast',0.56],['Clarity',0.65],['Sharpness',0.6],['Vibrance',0.1],['Warmth',0.47],['Tint',0.5],['Highlight rolloff',1],['Shadow lift',0.1],['Glow',0.1],['Grain',0.3],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 6\n#define LOOK_EV 0.96\n'+ENH2_LIB},
+{ id:'enh-hdr', name:'Enhance · HDR Pop', cat:'Enhance', isNew:true, linear:true,
+  desc:'Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.',
+  params:[['Exposure',0.5],['Contrast',0.52],['Clarity',0.8],['Sharpness',0.65],['Vibrance',0.47],['Warmth',0.5],['Tint',0.5],['Highlight rolloff',1],['Shadow lift',0.25],['Glow',0.1],['Grain',0.03],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 7\n#define LOOK_EV 1.28\n'+ENH2_LIB},
+{ id:'enh-noir', name:'Enhance · Noir', cat:'Enhance', isNew:true, linear:true,
+  desc:'Black and white with a red filter for strong skies and skin, deep contrast and film grain.',
+  params:[['Exposure',0.5],['Contrast',0.6],['Clarity',0.55],['Sharpness',0.55],['Vibrance',0],['Warmth',0.5],['Tint',0.5],['Highlight rolloff',1],['Shadow lift',0.06],['Glow',0.15],['Grain',0.35],['Preserve black',1]],
+  passes: BLOOM('.26','.7'), inputs: { uBloom:'u1' },
+  glsl:'#define LOOK 8\n#define LOOK_EV 1.28\n'+ENH2_LIB},
 { id:'chrome', name:'Chrome Ribbon', cat:'Borders',
   desc:'A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.',
   params:[['Width',.55],['Flow',.35],['Iridescence',.4],['Beat ripple',.6],['Inner shadow',.6],['Detail',.4],['Roundness',.2]],
@@ -2406,39 +3123,39 @@ vec3 fx(vec2 uv){
   return col+vec3(1.)*exp(-abs(pr-.5)*20.)*uP5*.4;
 }`}
 ,
-{ id:'enh-clean', name:'Enhance · Pro Clean', cat:'Enhance', isNew:false,
+{ id:'v1-enh-clean', name:'Enhance · Pro Clean (v1.0.6)', cat:'Before', isNew:false,
   desc:'Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.',
   params:[['Exposure',.5],['Contrast',.55],['Clarity',.45],['Sharpness',.55],['Vibrance',.35],['Warmth',.5],['Tint',.5],['Highlight rolloff',.55],['Shadow lift',.2],['Glow',.12],['Grain',.05]],
   glsl:'#define LOOK 0\n'+ENH_LIB},
-{ id:'enh-2383', name:'Enhance · Cinema Print', cat:'Enhance', isNew:false,
+{ id:'v1-enh-2383', name:'Enhance · Cinema Print (v1.0.6)', cat:'Before', isNew:false,
   desc:'The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.',
   params:[['Exposure',.5],['Contrast',.62],['Clarity',.35],['Sharpness',.45],['Vibrance',.2],['Warmth',.55],['Tint',.5],['Highlight rolloff',.85],['Shadow lift',.15],['Glow',.25],['Grain',.25]],
   glsl:'#define LOOK 1\n'+ENH_LIB},
-{ id:'enh-teal', name:'Enhance · Teal & Orange', cat:'Enhance', isNew:false,
+{ id:'v1-enh-teal', name:'Enhance · Teal & Orange (v1.0.6)', cat:'Before', isNew:false,
   desc:'The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.',
   params:[['Exposure',.5],['Contrast',.65],['Clarity',.45],['Sharpness',.5],['Vibrance',.4],['Warmth',.5],['Tint',.5],['Highlight rolloff',.7],['Shadow lift',.12],['Glow',.15],['Grain',.12]],
   glsl:'#define LOOK 2\n'+ENH_LIB},
-{ id:'enh-concert', name:'Enhance · Concert Vivid', cat:'Enhance', isNew:false,
+{ id:'v1-enh-concert', name:'Enhance · Concert Vivid (v1.0.6)', cat:'Before', isNew:false,
   desc:'For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.',
   params:[['Exposure',.52],['Contrast',.7],['Clarity',.55],['Sharpness',.6],['Vibrance',.55],['Warmth',.5],['Tint',.5],['Highlight rolloff',.5],['Shadow lift',.05],['Glow',.45],['Grain',.03]],
   glsl:'#define LOOK 3\n'+ENH_LIB},
-{ id:'enh-neon', name:'Enhance · Neon Night', cat:'Enhance', isNew:false,
+{ id:'v1-enh-neon', name:'Enhance · Neon Night (v1.0.6)', cat:'Before', isNew:false,
   desc:'Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.',
   params:[['Exposure',.5],['Contrast',.68],['Clarity',.5],['Sharpness',.5],['Vibrance',.5],['Warmth',.45],['Tint',.6],['Highlight rolloff',.6],['Shadow lift',.05],['Glow',.5],['Grain',.12]],
   glsl:'#define LOOK 4\n'+ENH_LIB},
-{ id:'enh-golden', name:'Enhance · Golden Hour', cat:'Enhance', isNew:false,
+{ id:'v1-enh-golden', name:'Enhance · Golden Hour (v1.0.6)', cat:'Before', isNew:false,
   desc:'Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.',
   params:[['Exposure',.53],['Contrast',.5],['Clarity',.3],['Sharpness',.4],['Vibrance',.3],['Warmth',.62],['Tint',.48],['Highlight rolloff',.75],['Shadow lift',.3],['Glow',.35],['Grain',.1]],
   glsl:'#define LOOK 5\n'+ENH_LIB},
-{ id:'enh-bleach', name:'Enhance · Bleach Bypass', cat:'Enhance', isNew:false,
+{ id:'v1-enh-bleach', name:'Enhance · Bleach Bypass (v1.0.6)', cat:'Before', isNew:false,
   desc:'Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.',
   params:[['Exposure',.5],['Contrast',.72],['Clarity',.65],['Sharpness',.6],['Vibrance',.1],['Warmth',.47],['Tint',.5],['Highlight rolloff',.6],['Shadow lift',.08],['Glow',.1],['Grain',.3]],
   glsl:'#define LOOK 6\n'+ENH_LIB},
-{ id:'enh-hdr', name:'Enhance · HDR Pop', cat:'Enhance', isNew:false,
+{ id:'v1-enh-hdr', name:'Enhance · HDR Pop (v1.0.6)', cat:'Before', isNew:false,
   desc:'Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.',
   params:[['Exposure',.5],['Contrast',.52],['Clarity',.8],['Sharpness',.65],['Vibrance',.55],['Warmth',.5],['Tint',.5],['Highlight rolloff',.8],['Shadow lift',.45],['Glow',.1],['Grain',.03]],
   glsl:'#define LOOK 7\n'+ENH_LIB},
-{ id:'enh-noir', name:'Enhance · Noir', cat:'Enhance', isNew:false,
+{ id:'v1-enh-noir', name:'Enhance · Noir (v1.0.6)', cat:'Before', isNew:false,
   desc:'Black and white with a red filter for strong skies and skin, deep contrast and film grain.',
   params:[['Exposure',.5],['Contrast',.68],['Clarity',.55],['Sharpness',.55],['Vibrance',0],['Warmth',.5],['Tint',.5],['Highlight rolloff',.7],['Shadow lift',.1],['Glow',.15],['Grain',.35]],
   glsl:'#define LOOK 8\n'+ENH_LIB},
@@ -2491,7 +3208,7 @@ vec3 fx(vec2 uv){
   return col/10.;
 }`}
 ,
-{ id:'eng-auto', name:'Engine · Auto Master', cat:'Engine', isNew:true,
+{ id:'v1-eng-auto', name:'Engine · Auto Master (v1.0.6)', cat:'Before', isNew:true,
   desc:'Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.',
   params:[['Auto exposure',.6],['Auto white balance',.5],['Adaptive contrast',.55],['Detail',.5],['Colour boost',.45],['Highlight protection',.6],['Shadow detail',.35],['Glow',.15],['Debanding',.5]],
   glsl: ENGINE_LIB + `
@@ -2521,7 +3238,7 @@ vec3 fx(vec2 uv){
   lin+=max(b-.35,0.)*uP7*1.5;
   return toGam(lin);
 }`},
-{ id:'eng-detail', name:'Engine · Ultra Detail', cat:'Engine', isNew:true,
+{ id:'v1-eng-detail', name:'Engine · Ultra Detail (v1.0.6)', cat:'Before', isNew:true,
   desc:'For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.',
   params:[['Anti-alias edges',.6],['Fine detail',.55],['Medium detail',.45],['Large detail',.3],['Halo control',.75],['Noise guard',.6],['Sharpen',.5],['Debanding',.5]],
   glsl: ENGINE_LIB + `
@@ -2533,7 +3250,7 @@ vec3 fx(vec2 uv){
   c=adaptiveSharpen(c,N,S,E,W,mn,mx,uP6);
   return deband(uv,c,uP7);
 }`},
-{ id:'eng-chroma', name:'Engine · Chroma Max', cat:'Engine', isNew:true,
+{ id:'v1-eng-chroma', name:'Engine · Chroma Max (v1.0.6)', cat:'Before', isNew:true,
   desc:'Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.',
   params:[['Colour boost',.55],['Hue purify',.35],['Colour contrast',.4],['Skin protection',.7],['Gamut safety',1],['Brightness',.5],['Shadow tint hue',.55],['Highlight tint hue',.1],['Split-tone amount',.2]],
   glsl: ENGINE_LIB + `
@@ -2561,7 +3278,7 @@ vec3 fx(vec2 uv){
   o.yz+=vec2(cos(tA),sin(tA))*.04*uP8*smoothstep(.55,.1,L)+vec2(cos(tB),sin(tB))*.04*uP8*smoothstep(.45,.9,L);
   return toGam(max(ok2lin(o),0.));
 }`},
-{ id:'eng-hdr', name:'Engine · HDR Fusion', cat:'Engine', isNew:true,
+{ id:'v1-eng-hdr', name:'Engine · HDR Fusion (v1.0.6)', cat:'Before', isNew:true,
   desc:'Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.',
   params:[['Compression',.55],['Detail',.55],['Shadow lift',.45],['Highlight recovery',.55],['Local scale',.5],['Colour boost',.35],['Contrast',.5]],
   glsl: ENGINE_LIB + `
@@ -2584,7 +3301,7 @@ vec3 fx(vec2 uv){
   g=.5+(g-.5)*mix(.8,1.4,uP6);
   return g;
 }`},
-{ id:'eng-motion', name:'Engine · Motion Boost', cat:'Engine', isNew:true, hist:true,
+{ id:'v1-eng-motion', name:'Engine · Motion Boost (v1.0.6)', cat:'Before', isNew:true, hist:true,
   desc:'Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.',
   params:[['Sensitivity',.55],['Streak length',.55],['Streak glow',.45],['Trail',.4],['Still sharpen',.5],['Search range',.5]],
   glsl: ENGINE_LIB + `
@@ -2618,7 +3335,7 @@ vec3 fx(vec2 uv){
   col=mix(col,adaptiveSharpen(c,N,S,E,W,mn,mx,uP4),(1.-moving));
   return col;
 }`},
-{ id:'eng-neon', name:'Engine · Neon Amplify', cat:'Engine', isNew:true,
+{ id:'v1-eng-neon', name:'Engine · Neon Amplify (v1.0.6)', cat:'Before', isNew:true,
   desc:'For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.',
   params:[['Glow',.55],['Glow size',.5],['Threshold',.45],['Chromatic halo',.4],['Black crush',.35],['Colour boost',.45]],
   glsl: ENGINE_LIB + `
@@ -2642,7 +3359,7 @@ vec3 fx(vec2 uv){
   return toGam(filmic(lin*1.05));
 }`}
 ];
-const CAT_ORDER=['Engine','Enhance','Pinnacle','Aura','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
+const CAT_ORDER=['Engine','Enhance','Before','Pinnacle','Aura','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
 EFFECTS.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));
 
 /* ---------- GL setup ---------- */
@@ -2666,20 +3383,20 @@ function sh(type, srcText){
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
   return s;
 }
-const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask'];
+const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes'];
 const cache = new Map();
-function program(key, body){
+function program(key, body, main){
   if (cache.has(key)) return cache.get(key);
   let prog = null;
   try {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, PRELUDE + body + MAIN));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, PRELUDE + body + (main || MAIN)));
     gl.bindAttribLocation(p, 0, 'aPos');
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const loc = {}; UNIFORMS.forEach(u => loc[u] = gl.getUniformLocation(p, u));
-    prog = { p, loc };
+    prog = { p, loc, dyn:{} };
   } catch (e) { showErr('Shader "' + key + '" failed to compile:\n' + e.message); }
   cache.set(key, prog);
   return prog;
@@ -2709,20 +3426,22 @@ let W = 0, H = 0;
 
 const HN = 48; let histTex = null, histW = 0, histH = 0, head = 0;
 const histFbo = gl.createFramebuffer();
-function allocHist(w, h){
+let histFloat = false;
+function allocHist(w, h, flt){
   if (histTex) gl.deleteTexture(histTex);
+  histFloat = !!flt;
   histW = Math.min(w, 768); histH = Math.max(2, Math.round(histW * h / w));
   histTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, histTex);
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, histW, histH, HN);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, histFloat ? gl.RGBA16F : gl.RGBA8, histW, histH, HN);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   head = 0;
 }
-function pushHist(){
+function pushHist(fromFbo){
   head = (head + 1) % HN;
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, srcFbo);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fromFbo || srcFbo);
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, histFbo);
   gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, histTex, 0, head);
   gl.blitFramebuffer(0, 0, W, H, 0, 0, histW, histH, gl.COLOR_BUFFER_BIT, gl.LINEAR);
@@ -2730,7 +3449,7 @@ function pushHist(){
 }
 function allocTargets(w, h){
   W = w; H = h;
-  allocHist(w, h);
+  allocHist(w, h, histFloat);
   alloc(srcTex, w, h, false);
   alloc(srcTex2, w, h, false);
   if (srcFbo2) gl.deleteFramebuffer(srcFbo2);
@@ -2743,6 +3462,63 @@ function allocTargets(w, h){
 }
 function clearFeedback(){
   outFbo.forEach(f => { if (!f) return; gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); });
+  passTargets.forEach(t => t.fbo.forEach(f => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }));
+  state.fresh = 0;
+}
+/* ---------- passes (Color Engine / Enhance v2): the same rules the plugins follow (src/core/ImPlugin.cpp) ---------- */
+const passTargets = new Map();
+const PASS_MAIN = `
+void main(){fragColor=pass(vUv);}
+`;
+const LINEARIZE = `vec4 pass(vec2 uv){vec4 c=texture(uSrc,uv);c.rgb=max(c.rgb,0.);c.rgb=mix(c.rgb/12.92,pow((c.rgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),c.rgb));return c;}`;
+const linTex = tex({ mip:true, wrap:gl.MIRRORED_REPEAT }); let linFbo = null, linW = 0, linH = 0;
+function samplerDecls(inputs){ return Object.keys(inputs || {}).map(n => 'uniform sampler2D ' + n + ';\n').join(''); }
+function passDims(p){ if (p.size[0] === 'div') return [Math.max(1, Math.ceil(W / p.size[1])), Math.max(1, Math.ceil(H / p.size[1]))]; return [p.size[1], p.size[2]]; }
+function passTarget(key, p){
+  const [w, h] = passDims(p);
+  let t = passTargets.get(key);
+  if (t && t.w === w && t.h === h) return t;
+  if (t) { t.tex.forEach(x => gl.deleteTexture(x)); t.fbo.forEach(f => gl.deleteFramebuffer(f)); }
+  t = { w, h, tex:[], fbo:[], cur:0, prev:0, mips:!!p.mips };
+  for (let i = 0; i < (p.fb ? 2 : 1); i++) {
+    const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
+    const f32 = p.fmt === 'f32';
+    gl.texImage2D(gl.TEXTURE_2D, 0, f32 ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, f32 ? gl.FLOAT : gl.HALF_FLOAT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f32 ? gl.NEAREST : (p.mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f32 ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (p.mips) gl.generateMipmap(gl.TEXTURE_2D);
+    t.tex.push(x); t.fbo.push(fbo(x));
+    gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  passTargets.set(key, t);
+  return t;
+}
+function resolveInput(e, srcT, source){
+  if (source === 'src') return srcT;
+  const prev = source.endsWith('@prev');
+  const t = passTargets.get(e.id + ':' + (prev ? source.slice(0, -5) : source));
+  return prev ? t.tex[t.prev] : t.tex[t.cur];
+}
+function runPasses(e, srcT, params){
+  if (!e.passes) return;
+  e.passes.forEach(p => { const t = passTarget(e.id + ':' + p.id, p); t.prev = t.cur; });
+  e.passes.forEach(p => {
+    const t = passTargets.get(e.id + ':' + p.id);
+    const write = p.fb ? 1 - t.prev : 0;
+    const prog = program('pass:' + e.id + ':' + p.id, samplerDecls(p.inputs) + p.glsl, PASS_MAIN);
+    const inputs = Object.entries(p.inputs || {}).map(([n, s]) => [n, resolveInput(e, srcT, s)]);
+    draw(prog, t.fbo[write], srcT, null, params, { w:t.w, h:t.h, inputs });
+    t.cur = write;
+    if (p.mips) { gl.bindTexture(gl.TEXTURE_2D, t.tex[write]); gl.generateMipmap(gl.TEXTURE_2D); }
+  });
+}
+function refHeight(){
+  if (!slice.layout || !slice.layout.slices.length) return H;
+  const hs = slice.layout.slices.map((sl, i) => slice.on[i] ? sl.pts.reduce((a, p) => [Math.min(a[0], p[1]), Math.max(a[1], p[1])], [1e9, -1e9]) : null)
+    .filter(Boolean).map(r => (r[1] - r[0]) / slice.layout.H * H).sort((a, b) => a - b);
+  return hs.length ? Math.max(32, hs[Math.floor(hs.length / 2)]) : H;
 }
 
 /* text texture */
@@ -2903,7 +3679,7 @@ function updateSliceTex(){
 /* ---------- state ---------- */
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = {
-  fx: 0, src: 'stage', bpm: 124, origin: 0, clock: 0, paused: reduceMotion, bypass: false, reel: false, reelStart: 0,
+  fx: 0, src: 'stage', bpm: 124, origin: 0, clock: 0, paused: reduceMotion, bypass: false, reel: false, reelStart: 0, fresh: 0,
   params: Object.fromEntries(EFFECTS.map(e => [e.id, e.params.map(p => p[1])]))
 };
 const beatsNow = () => (state.clock - state.origin) * state.bpm / 60;
@@ -2949,13 +3725,15 @@ function select(i){
   $('osdName').textContent = e.name; $('osdCat').textContent = e.cat;
   renderSliders(); clearFeedback();
   state.reelStart = Math.floor(beatsNow());
+  state.fresh = 0;
 }
 function setSource(s){
   if (s === 'clip' && !clip) { $('clipFile').click(); return; }
   state.src = s;
-  ['loop','type','stage','testcard','clip'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
+  ['loop','type','stage','testcard','clip','hues','gold','reds','flash','strip'].forEach(k => $('src' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === s ? 'true' : 'false'));
   clearFeedback();
 }
+$('srcSeg2').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setSource(b.dataset.src); });
 $('srcSeg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.src === 'clip' && clip && state.src === 'clip') { $('clipFile').click(); return; } setSource(b.dataset.src); });
 $('clipFile').addEventListener('change', ev => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
@@ -3043,10 +3821,13 @@ gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
 gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-function draw(prog, target, srcT, prevT, params){
+function dynLoc(prog, n){ if (!(n in prog.dyn)) prog.dyn[n] = gl.getUniformLocation(prog.p, n); return prog.dyn[n]; }
+function draw(prog, target, srcT, prevT, params, opt){
   if (!prog) return false;
+  opt = opt || {};
+  const RW = opt.w || W, RH = opt.h || H;
   gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-  gl.viewport(0, 0, W, H);
+  gl.viewport(0, 0, RW, RH);
   gl.useProgram(prog.p);
   const L = prog.loc, b = beatsNow();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcT); gl.uniform1i(L.uSrc, 0);
@@ -3057,12 +3838,16 @@ function draw(prog, target, srcT, prevT, params){
   gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, glyphTex); gl.uniform1i(L.uGlyph, 5);
   gl.uniform1f(L.uHead, head);
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, srcTex2); gl.uniform1i(L.uSrc2, 6);
-  gl.uniform2f(L.uRes, W, H);
+  gl.uniform2f(L.uRes, RW, RH);
+  gl.uniform2f(L.uSrcRes, W, H);
+  gl.uniform1f(L.uDT, Math.max(frameDT, 1e-3));
+  gl.uniform1f(L.uFresh, state.fresh);
+  gl.uniform1f(L.uRefH, refHeight());
   gl.uniform1f(L.uTime, state.clock);
   gl.uniform1f(L.uBeat, ((b % 1) + 1) % 1);
   gl.uniform1f(L.uBeats, b);
   gl.uniform1f(L.uClipAspect, clipAspect);
-  for (let i = 0; i < 12; i++) gl.uniform1f(L['uP' + i], params ? (params[i] ?? 0) : 0);
+  for (let i = 0; i < 16; i++) gl.uniform1f(L['uP' + i], params ? (params[i] ?? 0) : 0);
   gl.uniform1f(L.uFPB, fpsS * 60 / state.bpm);
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, slTex); gl.uniform1i(L.uSlices, 7);
   gl.uniform1f(L.uLayout, slice.layout ? 1 : 0);
@@ -3071,12 +3856,13 @@ function draw(prog, target, srcT, prevT, params){
   const fxDraw = !!(params && params.length > 1);
   gl.uniform3f(L.uTintInv, fxDraw ? 1 - slice.tint[0] : 0, fxDraw ? 1 - slice.tint[1] : 0, fxDraw ? 1 - slice.tint[2] : 0);
   gl.uniform1f(L.uSliceMask, fxDraw && slice.mask ? 1 : 0);
+  (opt.inputs || []).forEach(([name, t], k) => { gl.activeTexture(gl.TEXTURE8 + k); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(dynLoc(prog, name), 8 + k); });
   gl.activeTexture(gl.TEXTURE0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   return true;
 }
 
-let cur = 0, last = performance.now(), fpsS = 60;
+let cur = 0, last = performance.now(), fpsS = 60, frameDT = 1 / 60;
 function resize(){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
@@ -3085,7 +3871,7 @@ function resize(){
 }
 
 function frame(now){
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; frameDT = state.paused ? 0 : dt;
   if (!state.paused) state.clock += dt;
   if (dt > 0.001) fpsS += (Math.min(240, 1 / dt) - fpsS) * 0.05;
   resize();
@@ -3098,7 +3884,15 @@ function frame(now){
   if (state.src === 'clip' && clip && clip.video && clip.el.readyState >= 2) uploadClip(clip.el);
   draw(program('src:' + state.src, SOURCES[state.src]), srcFbo, null, null, null);
   gl.bindTexture(gl.TEXTURE_2D, srcTex); gl.generateMipmap(gl.TEXTURE_2D);
-  pushHist();
+  const eL = EFFECTS[state.fx];
+  if (eL.linear) {
+    // Color Engine / Enhance: the input in real light, 16-bit, full mip chain (as the plugins do)
+    if (!linFbo || linW !== W || linH !== H) { alloc(linTex, W, H, true); if (linFbo) gl.deleteFramebuffer(linFbo); linFbo = fbo(linTex); linW = W; linH = H; }
+    draw(program('linearize', LINEARIZE, PASS_MAIN), linFbo, srcTex, null, null);
+    gl.bindTexture(gl.TEXTURE_2D, linTex); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  if (!!eL.linear !== histFloat) allocHist(W, H, !!eL.linear);
+  pushHist(eL.linear ? linFbo : srcFbo);
 
   // 2. effect (reads previous output for feedback)
   const e = EFFECTS[state.fx];
@@ -3109,14 +3903,20 @@ function frame(now){
     gl.bindTexture(gl.TEXTURE_2D, srcTex2); gl.generateMipmap(gl.TEXTURE_2D);
   }
   updateSliceTex();
-  const prog = state.bypass ? program('copy', COPY) : program('fx:' + e.id, e.glsl);
-  draw(prog, outFbo[cur], srcTex, outTex[1 - cur], state.params[e.id]);
+  const prog = state.bypass ? program('copy', COPY) : program('fx:' + e.id, samplerDecls(e.inputs) + e.glsl);
+  if (state.bypass || !e.linear) draw(prog, outFbo[cur], srcTex, outTex[1 - cur], state.params[e.id]);
+  else {
+    runPasses(e, linTex, state.params[e.id]);
+    draw(prog, outFbo[cur], linTex, outTex[1 - cur], state.params[e.id], { inputs: Object.entries(e.inputs || {}).map(([n, s]) => [n, resolveInput(e, linTex, s)]) });
+  }
+  state.fresh++;
 
   // 3. present
   $('splitLab').hidden = !(splitOn && !e.trans);
   if (splitOn && !e.trans) draw(program('compare', COMPARE), null, outTex[cur], srcTex, [splitX]);
   else draw(program('copy', COPY), null, outTex[cur], null, null);
   cur = 1 - cur;
+  if (state.onFrame) { const f = state.onFrame; state.onFrame = null; f(); }
   requestAnimationFrame(frame);
 }
 
@@ -3132,11 +3932,11 @@ if (document.fonts && document.fonts.load) {
 // warm up the rest of the shaders in idle time so switching is instant
 let warm = 0;
 function warmup(){
-  if (warm < EFFECTS.length) { program('fx:' + EFFECTS[warm].id, EFFECTS[warm].glsl); warm++; setTimeout(warmup, 60); }
+  if (warm < EFFECTS.length) { const w = EFFECTS[warm]; program('fx:' + w.id, samplerDecls(w.inputs) + w.glsl); (w.passes || []).forEach(p => program('pass:' + w.id + ':' + p.id, samplerDecls(p.inputs) + p.glsl, PASS_MAIN)); warm++; setTimeout(warmup, 60); }
   else { program('src:type', SOURCES.type); }
 }
 setTimeout(warmup, 400);
-window.__lab = { setLayoutXml: (t, n) => setLayout(parseLayoutXml(t), n || 'layout'), slice,  pack: r => Array.from(packLayout(slice.layout, slice.on, r)), select, setSource, effects: EFFECTS.map(e => e.id), errors, state, setClock: t => { state.clock = t; } };
+window.__lab = { grab: () => new Promise(res => { state.onFrame = () => { const px = new Uint8Array(canvas.width * canvas.height * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px); res({ w:canvas.width, h:canvas.height, px:Array.from(px) }); }; }), setParams: (id, v) => { state.params[id] = v.slice(); }, setPaused, setLayoutXml: (t, n) => setLayout(parseLayoutXml(t), n || 'layout'), slice,  pack: r => Array.from(packLayout(slice.layout, slice.on, r)), select, setSource, effects: EFFECTS.map(e => e.id), errors, state, setClock: t => { state.clock = t; } };
 requestAnimationFrame(frame);
 })();
 </script>

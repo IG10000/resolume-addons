@@ -13,6 +13,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <set>
+#include <thread>
+#include <chrono>
+#include <map>
 #include <string>
 #include <vector>
 #include <ffgl/FFGL.h>
@@ -154,6 +157,10 @@ int main( int argc, char** argv )
 	std::vector< std::pair< int, float > > sets;
 	std::vector< std::pair< int, std::string > > texts;
 	std::set< int > shots;
+	struct At { int frame, index; float value; };
+	std::vector< At > ats;                    // --at F:I=V   set control I to V at frame F
+	std::map< int, int > pauses;              // --pause F:MS wait MS before frame F (like Arena bypassing the effect)
+	bool srcAlpha = false, realtime = false;  // --srcalpha: source alpha = a left-to-right ramp; --realtime: 30 fps wall clock
 	for( int i = 2; i < argc; ++i )
 	{
 		std::string a = argv[ i ];
@@ -172,6 +179,10 @@ int main( int argc, char** argv )
 		else if( a == "--alpha" ) keepAlpha = true;
 		else if( a == "--out" ) out = next();
 		else if( a == "--bpm" ) bpm = (float)atof( next().c_str() );
+		else if( a == "--at" ) { std::string v = next(); At x; if( sscanf( v.c_str(), "%d:%d=%f", &x.frame, &x.index, &x.value ) == 3 ) ats.push_back( x ); }
+		else if( a == "--pause" ) { std::string v = next(); int fr = 0, ms = 0; if( sscanf( v.c_str(), "%d:%d", &fr, &ms ) == 2 ) pauses[ fr ] = ms; }
+		else if( a == "--srcalpha" ) srcAlpha = true;
+		else if( a == "--realtime" ) realtime = true;
 	}
 	if( shots.empty() )
 		shots.insert( frames - 1 );
@@ -241,14 +252,23 @@ int main( int argc, char** argv )
 	// sources
 	std::string pre;
 	for( const char* const* c = kHostPrelude; *c; ++c ) pre += *c;
-	GLuint progStage = 0, progLoop = 0;
+	GLuint progStage = 0, progLoop = 0, progChosen = 0;
 	{
 		std::string a = pre, b = pre;
 		for( const char* const* c = kHostSrc_stage; *c; ++c ) a += *c;
 		for( const char* const* c = kHostSrc_loop; *c; ++c ) b += *c;
 		progStage = CompileProgram( a + kHostMain );
 		progLoop  = CompileProgram( b + kHostMain );
+		for( const HostSource* hs = kHostSources; hs->name; ++hs )
+			if( source == hs->name )
+			{
+				std::string c = pre;
+				for( const char* const* k = hs->src; *k; ++k ) c += *k;
+				progChosen = CompileProgram( c + kHostMain );
+			}
+		if( !progChosen ) { fprintf( stderr, "unknown source %s\n", source.c_str() ); return 1; }
 	}
+	GLuint progAlpha = CompileProgram( std::string( "#version 410 core\nin vec2 vUv;out vec4 fragColor;void main(){fragColor=vec4(0.,0.,0.,vUv.x);}\n" ) );
 	GLuint vao, vbo;
 	float tri[] = { -1, -1, 3, -1, -1, 3 };
 	glGenVertexArrays( 1, &vao );
@@ -266,14 +286,26 @@ int main( int argc, char** argv )
 	srcB.Make( W, H );
 	host.Make( W, H );
 	bool mixer = info->PluginType == FF_MIXER;
-	GLuint progA = source == "loop" ? progLoop : progStage;
+	GLuint progA = progChosen;
 	GLuint progB = source == "loop" ? progStage : progLoop;
 	int opacityIdx = ParamIndex( inst, n, "Opacity" );
 
 	bool stateOk = true;
 	std::vector< unsigned char > px( (size_t)W * H * 4 ), row( (size_t)W * 4 );
+	auto frameStart = std::chrono::steady_clock::now();
 	for( int f = 0; f < frames; ++f )
 	{
+		if( realtime )
+		{
+			std::this_thread::sleep_until( frameStart + std::chrono::milliseconds( 33 * f ) );
+		}
+		if( pauses.count( f ) )
+		{
+			std::this_thread::sleep_for( std::chrono::milliseconds( pauses[ f ] ) );
+			frameStart += std::chrono::milliseconds( pauses[ f ] );
+		}
+		for( const At& x : ats )
+			if( x.frame == f ) SetFloat( inst, x.index, x.value );
 		float t     = f / 30.0f;
 		float beats = t * bpm / 60.0f;
 		auto renderSrc = [ & ]( GLuint prog, Fbo& dst ) {
@@ -291,6 +323,18 @@ int main( int argc, char** argv )
 			glUseProgram( 0 );
 		};
 		renderSrc( progA, srcA );
+		if( srcAlpha )
+		{
+			glBindFramebuffer( GL_FRAMEBUFFER, srcA.fbo );
+			glViewport( 0, 0, W, H );
+			glColorMask( GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE );
+			glUseProgram( progAlpha );
+			glBindVertexArray( vao );
+			glDrawArrays( GL_TRIANGLES, 0, 3 );
+			glBindVertexArray( 0 );
+			glUseProgram( 0 );
+			glColorMask( GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE );
+		}
 		if( mixer ) renderSrc( progB, srcB );
 
 		SetBeatinfoStruct bi;
@@ -311,7 +355,12 @@ int main( int argc, char** argv )
 		glViewport( 0, 0, W, H );
 		glClearColor( 0, 0, 0, 0 );
 		glClear( GL_COLOR_BUFFER_BIT );
+		glFinish();
+		auto tp0     = std::chrono::steady_clock::now();
 		FFUInt32 r = Call( FF_PROCESS_OPENGL, P( &pgl ), inst ).UIntValue;
+		glFinish();
+		if( getenv( "IMHOST_TIMES" ) )
+			printf( "frame %d: %.1f ms\n", f, std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - tp0 ).count() );
 		if( r != FF_SUCCESS ) { fprintf( stderr, "process failed at frame %d\n", f ); return 3; }
 		if( f == 0 || f == frames - 1 )
 			stateOk &= CheckState( host.fbo, f == 0 ? "first frame" : "last frame" );

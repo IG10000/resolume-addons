@@ -15,7 +15,9 @@ problems = []
 for so in plugins:
     path = os.path.join(build, so)
     name = so[len('IMMINENCE_'):-3]
-    lst = subprocess.run([host, path, '--list', '--frames', '1', '--out', os.path.join(out, '_tmp')], capture_output=True, text=True)
+    for attempt in range(3):
+        lst = subprocess.run([host, path, '--list', '--frames', '1', '--out', os.path.join(out, '_tmp')], capture_output=True, text=True)
+        if 'glfw init failed' not in lst.stderr: break
     m = re.search(r'^\s*\d+ Style .*\((\d+) choices\)', lst.stdout, re.M)
     nstyles = int(m.group(1)) if m else 1
     styles = re.findall(r'value=(.*?) \(\d+ choices\)', lst.stdout.splitlines()[1]) if m else []
@@ -29,7 +31,9 @@ for so in plugins:
             args += ['--style', str(s)]
         if prog is not None:
             args += ['--progress', str(prog)]
-        r = subprocess.run(args, capture_output=True, text=True)
+        for attempt in range(3):   # the virtual display occasionally refuses a connection: try again
+            r = subprocess.run(args, capture_output=True, text=True)
+            if 'glfw init failed' not in r.stderr: break
         ok = r.returncode == 0 and 'GL state OK' in r.stdout
         if not ok or 'IMMINENCE: ' in r.stderr:
             problems.append((tag, r.returncode, (r.stderr + r.stdout)[-600:]))

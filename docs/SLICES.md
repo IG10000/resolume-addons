@@ -72,6 +72,14 @@ The type or the water light is then only drawn inside those slices. **Whole pict
 
 ---
 
+## IM Color Engine: measure only your slices
+
+Auto Master and HDR Fusion decide the exposure by measuring the picture. On a mapped canvas, set their **Metering**
+control to **Slices**: they then measure only inside the slices switched on in their **Slices** group, and ignore
+everything else on the canvas. (The normal setting, **Ignore black**, already ignores the black space between surfaces.)
+
+---
+
 ## Good to know
 
 - **Composition size:** the plugin reads it from the preset (for example 3840 × 1080), so the shapes land exactly on
@@ -88,4 +96,5 @@ The type or the water light is then only drawn inside those slices. **Whole pict
 | *Slice layout: no saved layout found* | Save your Advanced Output as a preset (step 1 above), or use **From file**. |
 | The borders are on an old layout | Save the preset again, or pick the right file with **From file**. |
 | The borders are shifted | The plugin isn't seeing the whole composition. Use the source version, or put the effect on the composition. |
+| *size mismatch: preset … , picture …* in the Slice layout label | The preset was made for a different canvas than the one this plugin receives. Pick the right preset (**From file**), or save the current Advanced Output again. |
 | A slice has no border | Check its switch under **Slices** is On. |

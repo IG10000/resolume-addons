@@ -99,9 +99,9 @@ static const ImParamDef kPar_Melt_melt_inferno[] = {
   { "Clip mix", 5, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Melt[] = {
-  { "Paint", "Feedback pushed through a curl-noise flow field, so the clip smears and swirls like wet paint. Beats stir it harder.", kSrc_Melt_melt, kPar_Melt_melt, 6, IM_FEEDBACK },
-  { "Drip", "Wet paint running down a wall: trails slide downward at uneven speeds with a sideways wobble.", kSrc_Melt_melt_drip, kPar_Melt_melt_drip, 6, IM_FEEDBACK },
-  { "Marble", "Orbiting vortices swirl the trails into marbled paper patterns, with the clip combed in as stripes.", kSrc_Melt_melt_marble, kPar_Melt_melt_marble, 6, IM_FEEDBACK },
-  { "Inferno", "The clip feeds a fire: heat rises through curling turbulence and cools from white to yellow to red to black.", kSrc_Melt_melt_inferno, kPar_Melt_melt_inferno, 6, IM_FEEDBACK }
+  { "Paint", "Feedback pushed through a curl-noise flow field, so the clip smears and swirls like wet paint. Beats stir it harder.", kSrc_Melt_melt, kPar_Melt_melt, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Drip", "Wet paint running down a wall: trails slide downward at uneven speeds with a sideways wobble.", kSrc_Melt_melt_drip, kPar_Melt_melt_drip, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Marble", "Orbiting vortices swirl the trails into marbled paper patterns, with the clip combed in as stripes.", kSrc_Melt_melt_marble, kPar_Melt_melt_marble, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Inferno", "The clip feeds a fire: heat rises through curling turbulence and cools from white to yellow to red to black.", kSrc_Melt_melt_inferno, kPar_Melt_melt_inferno, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMME", "IM Melt", "IMMINENCE: liquid feedback that smears, drips, marbles and burns.", IM_KIND_EFFECT, kStyles_Melt, 4, 0 };

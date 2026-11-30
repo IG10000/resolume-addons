@@ -23,8 +23,16 @@ uniform float uP8;
 uniform float uP9;
 uniform float uP10;
 uniform float uP11;
+uniform float uP12;
+uniform float uP13;
+uniform float uP14;
+uniform float uP15;
 uniform float uBeatAmt;
 uniform float uProgress;
+uniform float uDT;
+uniform float uFresh;
+uniform float uRefH;
+uniform vec2 uSrcRes;
 uniform float uFPB;
 uniform sampler2DArray uHist;
 uniform float uHead;
@@ -33,6 +41,16 @@ uniform sampler2D uSrc2;
 in vec2 vUv;
 out vec4 fragColor;
 float gA=1.;
+// smoothstep that works with the edges in either order. GLSL leaves the built-in undefined when edge0 >= edge1;
+// every IMMINENCE shader uses this one, so a falling edge behaves the same on every graphics card.
+float imSS(float a,float b,float x){float d=b-a;if(d==0.)return step(a,x);float t=clamp((x-a)/d,0.,1.);return t*t*(3.-2.*t);}
+vec2 imSS(vec2 a,vec2 b,vec2 x){return vec2(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y));}
+vec3 imSS(vec3 a,vec3 b,vec3 x){return vec3(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z));}
+vec4 imSS(vec4 a,vec4 b,vec4 x){return vec4(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z),imSS(a.w,b.w,x.w));}
+vec2 imSS(float a,float b,vec2 x){return imSS(vec2(a),vec2(b),x);}
+vec3 imSS(float a,float b,vec3 x){return imSS(vec3(a),vec3(b),x);}
+vec4 imSS(float a,float b,vec4 x){return imSS(vec4(a),vec4(b),x);}
+#define smoothstep imSS
 #define PI 3.14159265359
 #define TAU 6.28318530718
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -52,7 +70,8 @@ vec4 src(vec2 uv){return texture(uSrc,uv);}
 vec3 prevf(vec2 uv){vec2 e=smoothstep(0.,.004,uv)*smoothstep(1.,.996,uv);return texture(uPrev,uv).rgb*e.x*e.y;}
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 #define HN 48.
-vec3 hist(vec2 uv,float age){age=clamp(age,0.,HN-2.);float a0=floor(age);float f=age-a0;
+// only frames recorded since this style started (or since Arena last paused it) are used: never older pictures
+vec3 hist(vec2 uv,float age){age=clamp(age,0.,min(HN-2.,max(uFresh-1.,0.)));float a0=floor(age);float f=age-a0;
   float l0=mod(uHead-a0+HN,HN),l1=mod(uHead-a0-1.+HN,HN);
   return mix(texture(uHist,vec3(uv,l0)).rgb,texture(uHist,vec3(uv,l1)).rgb,f);}
 float perim(vec2 p,vec2 b,float r){
@@ -102,7 +121,8 @@ bool slOn(int i){vec4 h=slT(0,i);return h.w>.5&&h.x>2.5;}
 bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
 // signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
 float slDist(int i,vec2 p,out float s,out float L){
-  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
+)IMSH",
+  R"IMSH(  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
   vec4 a=slT(2,i);vec2 pa=(a.xy-.5)*A;
   float best=1e9,sb=0.;bool inside=false;
   for(int j=0;j<64;j++){
@@ -129,8 +149,7 @@ void colSlice(float fi,float n,float wc,float inset,float rad,vec2 A,out vec2 c,
   bool odd=mod(n,2.)>.5;float tot=n+(odd?wc-1.:0.);float mid=(n-1.)*.5;
   float w=(odd&&abs(fi-mid)<.1)?wc:1.;
   float before=fi+((odd&&fi>mid+.1)?wc-1.:0.);
-)IMSH",
-  R"IMSH(  float sw=A.x*w/tot;float x0=-A.x*.5+A.x*before/tot;
+  float sw=A.x*w/tot;float x0=-A.x*.5+A.x*before/tot;
   c=vec2(x0+sw*.5,0.);b=vec2(sw*.5-inset,.5-inset);r=max(min(rad,min(b.x,b.y)-.001),.0005);
 }
 int slCount(float n){return uLayout>.5?int(uSliceN+.5):int(n+.5);}
@@ -280,3 +299,169 @@ vec3 fx(vec2 uv){
   return col;
 })IMSH",
   nullptr };
+static const char* const kHostSrc_testcard[] = {
+  R"IMSH(
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;
+  vec3 col;
+  if(uv.y>.36){
+    float i=floor(uv.x*7.);
+    col=i<.5?vec3(.75):i<1.5?vec3(.75,.75,0.):i<2.5?vec3(0.,.75,.75):i<3.5?vec3(0.,.75,0.):i<4.5?vec3(.75,0.,.75):i<5.5?vec3(.75,0.,0.):vec3(0.,0.,.75);
+  }else if(uv.y>.26){
+    float i=floor(uv.x*7.);
+    col=i<.5?vec3(0.,0.,.75):i<1.5?vec3(.07):i<2.5?vec3(.75,0.,.75):i<3.5?vec3(.07):i<4.5?vec3(0.,.75,.75):i<5.5?vec3(.07):vec3(.75);
+  }else if(uv.y>.14){
+    col=uv.x<.5?vec3(floor(uv.x*2.*11.)/10.):vec3(uv.x*2.-1.);
+    vec2 sk=vec2(fract(uv.x*8.),uv.y);
+    if(uv.x>.78){col=uv.x<.85?vec3(.93,.72,.6):uv.x<.92?vec3(.78,.53,.4):vec3(.45,.3,.22);}
+  }else{
+    float f=mix(40.,uRes.x*.5,floor(uv.x*6.)/5.);
+    col=vec3(.5+.5*sign(sin(uv.x*f)));
+    col=mix(col,vec3(.5),step(.07,uv.y)*0.);
+  }
+  float r=length(p);
+  col=mix(col,vec3(1.),smoothstep(2./uRes.y,0.,abs(r-.42))*.9);
+  col=mix(col,vec3(1.),smoothstep(1.5/uRes.y,0.,abs(p.x))*step(r,.42)*.7+smoothstep(1.5/uRes.y,0.,abs(p.y))*step(r,.42)*.7);
+  vec2 dp=vec2(cos(t),sin(t))*.3;
+  col=mix(col,vec3(1.,.2,.2),smoothstep(.03,.025,length(p-dp)));
+  return col;
+})IMSH",
+  nullptr };
+static const char* const kHostSrc_hues[] = {
+  R"IMSH(
+vec3 fx(vec2 uv){
+  float t=uTime;
+  if(uv.y>.62)return hsv(fract(uv.x+t*.02),1.,1.);
+  if(uv.y>.34)return hsv(fract(uv.x+t*.02),.55,.75);
+  if(uv.y>.1){float x=uv.x;vec3 a=vec3(.18,.08,.01),b=vec3(.85,.55,.12),c=vec3(1.,.92,.62);return x<.6?mix(a,b,smoothstep(0.,.6,x)):mix(b,c,(x-.6)/.4);}
+  return vec3(uv.x*.1);
+})IMSH",
+  nullptr };
+static const char* const kHostSrc_gold[] = {
+  R"IMSH(
+float gseg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
+float logoSD(vec2 p){float ring=abs(length(p)-.3)-.03;vec2 q=vec2(abs(p.x),p.y);float m=min(gseg(q,vec2(.12,-.15),vec2(.12,.14)),gseg(q,vec2(.12,.14),vec2(0.,-.02)))-.032;return min(ring,m);}
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;
+  p-=vec2(sin(t*.3)*.25,sin(t*.23)*.06);p=rot(sin(t*.2)*.15)*p;
+  float d=logoSD(p);vec2 e=vec2(.002,0.);
+  vec2 g=vec2(logoSD(p+e.xy)-logoSD(p-e.xy),logoSD(p+e.yx)-logoSD(p-e.yx))/(2.*e.x);
+  float inside=smoothstep(.002,-.002,d);float bev=clamp(-d/.03,0.,1.);
+  vec3 N=normalize(vec3(-g*(1.-bev)*1.5,1.));vec3 L=normalize(vec3(-.4,.6,.7));
+  float dif=max(dot(N,L),0.);float spe=pow(max(reflect(-L,N).z,0.),40.);
+  vec3 gold=vec3(.83,.6,.22)*(.25+.75*dif)+vec3(1.,.92,.7)*spe*1.2;
+  gold*=.92+.08*sin((p.x+p.y)*400.);
+  vec3 bg=mix(vec3(.02,.015,.03),vec3(.06,.03,.08),uv.y);
+  vec3 col=mix(bg+vec3(1.,.7,.3)*exp(-max(d,0.)/.05)*.35,gold,inside);
+  float c=mod(t,12.);float f=c<6.?1.:c<8.?1.-(c-6.)/2.:c<10.?0.:(c-10.)/2.;
+  return col*f;
+})IMSH",
+  nullptr };
+static const char* const kHostSrc_reds[] = {
+  R"IMSH(
+vec3 fx(vec2 uv){
+  if(uv.y>.45){float i=floor(uv.x*3.);vec3 c=i<.5?vec3(.62,.05,.06):i<1.5?vec3(.75,.12,.08):vec3(.55,.03,.12);return c*(.85+.15*uv.y);}
+  if(uv.y>.12){float i=floor(uv.x*5.);vec3 c=i<.5?vec3(.96,.8,.7):i<1.5?vec3(.87,.64,.5):i<2.5?vec3(.7,.47,.33):i<3.5?vec3(.47,.3,.2):vec3(.3,.18,.12);return c*vec3(1.04,1.,.92);}
+  return vec3(uv.x*.08);
+})IMSH",
+  nullptr };
+static const char* const kHostSrc_flash[] = {
+  R"IMSH(
+float sdCap(vec2 p,vec2 a,vec2 b,float r){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-r;}
+float smin2(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float figure(vec2 q,float raise,out float skin){
+  float head=(length((q-vec2(0.,.17))/vec2(.068,.088))-1.)*.068;
+  float neck=sdCap(q,vec2(0.,.06),vec2(0.,.12),.03);
+  vec2 tq=q-vec2(0.,-.27);tq.x/=1.+clamp(-tq.y,0.,.3)*.25;
+  float torso=sdRB(tq,vec2(.15,.26),.07);
+  vec2 shL=vec2(-.13,0.),shR=vec2(.13,0.);
+  vec2 elL=vec2(-.19,-.17),hdL=vec2(-.16,-.33);
+  vec2 elR=mix(vec2(.19,-.17),vec2(.17,-.08),raise),hdR=mix(vec2(.16,-.33),vec2(.05,.07),raise);
+  float armL=min(sdCap(q,shL,elL,.042),sdCap(q,elL,hdL,.036));
+  float armR=min(sdCap(q,shR,elR,.042),sdCap(q,elR,hdR,.036));
+  float hands=min(length(q-hdL)-.035,length(q-hdR)-.035);
+  float d=smin2(smin2(torso,neck,.03),min(armL,armR),.02);
+  d=min(d,head);
+  skin=min(min(head,neck),hands);
+  return min(d,hands);
+}
+vec3 stageFx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;float t=uTime;float k=kick();
+  vec3 col=mix(vec3(.015,.012,.03),vec3(.05,.03,.09),uv.y);
+  vec2 g=p*7.+vec2(t*.15,0.);vec2 id=floor(g);vec2 f=fract(g)-.5;float h=h21(id);
+  col+=hsv(.55+h*.35+t*.02,.6,1.)*smoothstep(.42,.2,length(f))*.1*(.5+.5*sin(t*1.5+h*20.))*(.7+.6*k);
+  for(int i=0;i<4;i++){float fi=float(i);vec2 o=vec2((fi-1.5)*.45,.62);vec2 d=p-o;float a=atan(d.x,-d.y)-sin(t*.5+fi*1.9)*.4;
+    col+=hsv(fi*.21+.6,.7,1.)*exp(-a*a*90.)*smoothstep(1.4,0.,length(d))*.35*(.6+.6*k);}
+  float raise=smoothstep(.2,.8,.5+.5*sin(uBeats*PI/8.));
+  vec2 q=p-vec2(sin(t*.7)*.025,-.04-.006*k);
+  q=rot(sin(t*.5)*.03)*q;
+  float skin;float d=figure(q,raise,skin);
+  float e=1.5/uRes.y;float s1,s2;
+  vec2 gr=vec2(figure(q+vec2(e,0.),raise,s1)-d,figure(q+vec2(0.,e),raise,s2)-d)/e;
+  float depth=clamp(-d/.05,0.,1.);
+  vec3 n=normalize(vec3(gr*(1.-depth),sqrt(depth)+.15));
+  float key=max(dot(n,normalize(vec3(-.5,.4,.8))),0.);
+  vec3 base=skin<.002?vec3(.78,.52,.42):vec3(.07,.07,.09);
+  if(skin<.002&&q.y>.2-(q.x*q.x)*4.&&length((q-vec2(0.,.17))/vec2(.068,.088))<1.05)base=vec3(.05,.035,.03);
+  vec3 fig=base*(.12+key*1.1);
+  float rim=exp(d/.012)*step(d,0.);
+  fig+=mix(hsv(.85,.7,1.),hsv(.55,.7,1.),step(0.,q.x))*rim*(.8+.6*k);
+  vec2 hdR=mix(vec2(.16,-.33),vec2(.05,.07),raise);
+  float mic=sdCap(q,hdR,hdR+vec2(-.02,.07)*raise+vec2(0.,.05)*(1.-raise),.012);
+  col=mix(col,fig,smoothstep(e,-e,d));
+  col=mix(col,vec3(.03)+vec3(.3)*exp(-abs(mic)/.004),smoothstep(e,-e,mic));
+  float cx=p.x*9.;float ci=floor(cx);float cf=fract(cx)-.5;
+  float hh=-.43+.04*h11(ci)+.012*sin(t*3.+ci)*(.5+k);
+  float crowd=max(step(p.y,hh),smoothstep(.046,.04,length(vec2(cf/9.,p.y-hh))));
+  col=mix(col,vec3(.006,.005,.01),crowd);
+  gA=clamp(max(smoothstep(e,-e,d),smoothstep(e,-e,mic)),0.,1.)*(1.-crowd);
+  vec2 ph=p-vec2((ci+.5)/9.+.025,hh+.075);
+  col+=vec3(.9,.95,1.)*(smoothstep(.008,.004,length(ph))+exp(-length(ph)/.02)*.3)*step(.7,h11(ci*3.1))*step(-.5,p.y);
+  return col;
+}
+
+vec3 presenter(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  vec3 col=mix(vec3(.30,.34,.40),vec3(.48,.52,.58),uv.y)*(.9+.1*sin(p.x*6.));
+  vec2 q=p-vec2(0.,.12);float head=length(q/vec2(.11,.14))-1.;
+  float body=sdRB(p-vec2(0.,-.32),vec2(.24,.22),.08);
+  col=mix(col,vec3(.08,.09,.12),smoothstep(.004,-.004,body));
+  col=mix(col,vec3(.86,.64,.5)*(.8+.25*(q.y+.1)),smoothstep(.02,-.02,head));
+  return col;
+}
+vec3 fx(vec2 uv){
+  float t=uTime;
+  vec3 col=mod(t,8.)<5.?presenter(uv):stageFx(uv);
+  float f=mod(t,4.);
+  return mix(col,vec3(1.),step(2.,f)*step(f,2.12));
+})IMSH",
+  nullptr };
+static const char* const kHostSrc_strip[] = {
+  R"IMSH(
+vec3 presenter(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  vec3 col=mix(vec3(.30,.34,.40),vec3(.48,.52,.58),uv.y)*(.9+.1*sin(p.x*6.));
+  vec2 q=p-vec2(0.,.12);float head=length(q/vec2(.11,.14))-1.;
+  float body=sdRB(p-vec2(0.,-.32),vec2(.24,.22),.08);
+  col=mix(col,vec3(.08,.09,.12),smoothstep(.004,-.004,body));
+  col=mix(col,vec3(.86,.64,.5)*(.8+.25*(q.y+.1)),smoothstep(.02,-.02,head));
+  return col;
+}
+vec3 fx(vec2 uv){
+  if(mod(uTime,8.)<4.)return presenter(uv);
+  float w=.22,x0=.5-w*.5;
+  if(uv.x<x0||uv.x>x0+w)return vec3(0.);
+  return presenter(vec2((uv.x-x0)/w,uv.y));
+})IMSH",
+  nullptr };
+struct HostSource { const char* name; const char* const* src; };
+static const HostSource kHostSources[] = {
+  { "stage", kHostSrc_stage },
+  { "loop", kHostSrc_loop },
+  { "testcard", kHostSrc_testcard },
+  { "hues", kHostSrc_hues },
+  { "gold", kHostSrc_gold },
+  { "reds", kHostSrc_reds },
+  { "flash", kHostSrc_flash },
+  { "strip", kHostSrc_strip },
+  { nullptr, nullptr } };

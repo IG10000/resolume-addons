@@ -1259,7 +1259,7 @@
  {
   "plugin": "IM Color Engine",
   "style": "Auto Master",
-  "desc": "Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.",
+  "desc": "Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.",
   "controls": [
    "Auto exposure",
    "Auto white balance",
@@ -1269,13 +1269,17 @@
    "Highlight protection",
    "Shadow detail",
    "Glow",
-   "Debanding"
+   "Debanding",
+   "Metering",
+   "Adaptation speed",
+   "Hold Auto",
+   "Preserve black"
   ]
  },
  {
   "plugin": "IM Color Engine",
   "style": "Ultra Detail",
-  "desc": "For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.",
+  "desc": "For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens adaptively and limits every overshoot once at the end, so edges get crisp without halos or crawling noise in dark areas. Always runs at full resolution.",
   "controls": [
    "Anti-alias edges",
    "Fine detail",
@@ -1284,13 +1288,14 @@
    "Halo control",
    "Noise guard",
    "Sharpen",
-   "Debanding"
+   "Debanding",
+   "Preserve black"
   ]
  },
  {
   "plugin": "IM Color Engine",
   "style": "Chroma Max",
-  "desc": "Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.",
+  "desc": "Perceptual colour in OKLab: hues are drawn smoothly toward their purest version (no seams in gradients), colours are boosted right up to what the screen can show and eased in once at the very end, so neighbouring colours stay distinct. Skin is protected.",
   "controls": [
    "Colour boost",
    "Hue purify",
@@ -1300,13 +1305,14 @@
    "Brightness",
    "Shadow tint hue",
    "Highlight tint hue",
-   "Split-tone amount"
+   "Split-tone amount",
+   "Preserve black"
   ]
  },
  {
   "plugin": "IM Color Engine",
   "style": "HDR Fusion",
-  "desc": "Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.",
+  "desc": "Local tone mapping: an edge-preserving (bilateral) base separates large-scale light from fine detail, the light range is squeezed toward the metered mid-tone, and the detail goes back stronger. Shadows and highlights both come alive, with no halos at hard edges.",
   "controls": [
    "Compression",
    "Detail",
@@ -1314,13 +1320,17 @@
    "Highlight recovery",
    "Local scale",
    "Colour boost",
-   "Contrast"
+   "Contrast",
+   "Metering",
+   "Adaptation speed",
+   "Hold Auto",
+   "Preserve black"
   ]
  },
  {
   "plugin": "IM Color Engine",
   "style": "Motion Boost",
-  "desc": "Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.",
+  "desc": "Finds what moves with a two-level motion search at low resolution (fast and stable), then exaggerates it: streaks along the motion, glowing trails behind fast elements, while still parts get crisper. Behaves the same at 30 or 60 frames per second, and resets its trails on a hard cut.",
   "controls": [
    "Sensitivity",
    "Streak length",
@@ -1333,7 +1343,7 @@
  {
   "plugin": "IM Color Engine",
   "style": "Neon Amplify",
-  "desc": "For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.",
+  "desc": "For motion graphics and LED content: finds what glows, saturates it and wraps it in a six-level light bloom (no blocky edges, no flicker) with a chromatic fringe, while blacks get deeper.",
   "controls": [
    "Glow",
    "Glow size",
@@ -1358,7 +1368,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1376,7 +1387,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1394,7 +1406,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1412,7 +1425,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1430,7 +1444,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1448,7 +1463,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1466,7 +1482,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1484,7 +1501,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  },
  {
@@ -1502,7 +1520,8 @@
    "Highlight rolloff",
    "Shadow lift",
    "Glow",
-   "Grain"
+   "Grain",
+   "Preserve black"
   ]
  }
 ]

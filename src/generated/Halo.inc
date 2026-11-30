@@ -112,8 +112,8 @@ static const ImParamDef kPar_Halo_halo_corners[] = {
   { "Roundness", 7, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_ROUND }
 };
 static const ImStyleDef kStyles_Halo[] = {
-  { "Glass Frame", "A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.", kSrc_Halo_halo, kPar_Halo_halo, 8, 0 },
-  { "Aurora", "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.", kSrc_Halo_halo_aurora, kPar_Halo_halo_aurora, 6, 0 },
-  { "Corners", "Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.", kSrc_Halo_halo_corners, kPar_Halo_halo_corners, 8, 0 }
+  { "Glass Frame", "A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.", kSrc_Halo_halo, kPar_Halo_halo, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Aurora", "A fine line of light around the frame with aurora colours flowing along it and soft curtains drifting inward.", kSrc_Halo_halo_aurora, kPar_Halo_halo_aurora, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Corners", "Minimal broadcast framing: corner brackets that redraw every 4 bars, a hairline frame, ruler ticks, centre marks and a light that travels the edge.", kSrc_Halo_halo_corners, kPar_Halo_halo_corners, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMHA", "IM Halo", "IMMINENCE: premium frames for keynotes, award shows and concerts.", IM_KIND_EFFECT, kStyles_Halo, 3, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };

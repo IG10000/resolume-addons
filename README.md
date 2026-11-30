@@ -8,8 +8,9 @@ Arena's BPM.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
 - **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
-- **The Colour & Detail Engine (how it works):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md); for programmers, every
-  formula of IM Color Engine and IM Enhance: [docs/ENGINE-TECHNICAL.md](docs/ENGINE-TECHNICAL.md)
+- **The Colour & Detail Engine (how it works, and the live-show controls):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md);
+  for programmers, every formula, pass and test of IM Color Engine and IM Enhance:
+  [docs/ENGINE-TECHNICAL.md](docs/ENGINE-TECHNICAL.md)
 - **Try the looks in a browser first:** open [`preview/index.html`](preview/index.html) (download it and double-click).
 
 ---
@@ -198,6 +199,13 @@ cmake --build build --config Release
 ```
 cmake -S . -B build/linux -DIM_BUILD_TEST_HOST=ON && cmake --build build/linux -j
 DISPLAY=:99 python3 tools/host/run_all.py build/linux build/linux/shots
+```
+
+**Acceptance tests for IM Color Engine and IM Enhance** (blackout, flash hold, strip metering, three reds, hue seams,
+alpha, history reset, overshoot, still picture, style switch), on the real plugins; needs an unlocked key file:
+
+```
+IMMINENCE_KEY_FILE=<key file> DISPLAY=:99 python3 tools/host/acceptance.py build/linux build/linux/accept
 ```
 
 **Changing an effect:** edit it in `preview/index.html`, then run

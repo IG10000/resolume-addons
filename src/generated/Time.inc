@@ -77,8 +77,8 @@ static const ImParamDef kPar_Time_timetiles[] = {
   { "Shuffle", 5, IM_OPTION, 0.0f, 3, kOpt_Time_timetiles_5_l, kOpt_Time_timetiles_5_v, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Time[] = {
-  { "Slit Scan", "Each slice of the frame shows a different moment in the last second, so motion stretches and bends through time.", kSrc_Time_slitscan, kPar_Time_slitscan, 5, IM_HISTORY },
-  { "RGB Time Split", "Red, green and blue each lag by a different number of frames, so anything moving tears into colour ghosts. Beats stretch the gap.", kSrc_Time_timesplit, kPar_Time_timesplit, 6, IM_HISTORY },
-  { "Time Tiles", "Datamosh-style tiles, each replaying a different moment from the frame buffer, reshuffled on the beat.", kSrc_Time_timetiles, kPar_Time_timetiles, 6, IM_HISTORY }
+  { "Slit Scan", "Each slice of the frame shows a different moment in the last second, so motion stretches and bends through time.", kSrc_Time_slitscan, kPar_Time_slitscan, 5, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 },
+  { "RGB Time Split", "Red, green and blue each lag by a different number of frames, so anything moving tears into colour ghosts. Beats stretch the gap.", kSrc_Time_timesplit, kPar_Time_timesplit, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 },
+  { "Time Tiles", "Datamosh-style tiles, each replaying a different moment from the frame buffer, reshuffled on the beat.", kSrc_Time_timetiles, kPar_Time_timetiles, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMTI", "IM Time", "IMMINENCE: time effects built on a frame buffer.", IM_KIND_EFFECT, kStyles_Time, 3, 0 };

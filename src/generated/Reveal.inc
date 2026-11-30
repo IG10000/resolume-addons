@@ -131,8 +131,8 @@ static const ImParamDef kPar_Reveal_disintegrate[] = {
   { "Ember hue", 5, IM_SLIDER, 0.0600f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Reveal[] = {
-  { "Type Cutout", "The clip shows only through a giant word that punches on the beat. Raise Rows to tile it into scrolling lines.", kSrc_Reveal_typemask, kPar_Reveal_typemask, 6, IM_TEXT },
-  { "Flip Grid", "The frame splits into tiles that flip over in a 3D wave every bar, revealing a hue-shifted back side. The wave origin alternates.", kSrc_Reveal_flipgrid, kPar_Reveal_flipgrid, 6, 0 },
-  { "Disintegrate", "The clip crumbles into glowing particles that blow away on the wind, then reassembles, over 2 to 16 beats.", kSrc_Reveal_disintegrate, kPar_Reveal_disintegrate, 6, 0 }
+  { "Type Cutout", "The clip shows only through a giant word that punches on the beat. Raise Rows to tile it into scrolling lines.", kSrc_Reveal_typemask, kPar_Reveal_typemask, 6, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
+  { "Flip Grid", "The frame splits into tiles that flip over in a 3D wave every bar, revealing a hue-shifted back side. The wave origin alternates.", kSrc_Reveal_flipgrid, kPar_Reveal_flipgrid, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Disintegrate", "The clip crumbles into glowing particles that blow away on the wind, then reassembles, over 2 to 16 beats.", kSrc_Reveal_disintegrate, kPar_Reveal_disintegrate, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMRV", "IM Reveal", "IMMINENCE: type cut-outs, flipping tiles and particle dissolves.", IM_KIND_EFFECT, kStyles_Reveal, 3, 0 };

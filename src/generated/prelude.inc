@@ -22,8 +22,16 @@ uniform float uP8;
 uniform float uP9;
 uniform float uP10;
 uniform float uP11;
+uniform float uP12;
+uniform float uP13;
+uniform float uP14;
+uniform float uP15;
 uniform float uBeatAmt;
 uniform float uProgress;
+uniform float uDT;
+uniform float uFresh;
+uniform float uRefH;
+uniform vec2 uSrcRes;
 uniform float uFPB;
 uniform sampler2DArray uHist;
 uniform float uHead;
@@ -32,6 +40,16 @@ uniform sampler2D uSrc2;
 in vec2 vUv;
 out vec4 fragColor;
 float gA=1.;
+// smoothstep that works with the edges in either order. GLSL leaves the built-in undefined when edge0 >= edge1;
+// every IMMINENCE shader uses this one, so a falling edge behaves the same on every graphics card.
+float imSS(float a,float b,float x){float d=b-a;if(d==0.)return step(a,x);float t=clamp((x-a)/d,0.,1.);return t*t*(3.-2.*t);}
+vec2 imSS(vec2 a,vec2 b,vec2 x){return vec2(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y));}
+vec3 imSS(vec3 a,vec3 b,vec3 x){return vec3(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z));}
+vec4 imSS(vec4 a,vec4 b,vec4 x){return vec4(imSS(a.x,b.x,x.x),imSS(a.y,b.y,x.y),imSS(a.z,b.z,x.z),imSS(a.w,b.w,x.w));}
+vec2 imSS(float a,float b,vec2 x){return imSS(vec2(a),vec2(b),x);}
+vec3 imSS(float a,float b,vec3 x){return imSS(vec3(a),vec3(b),x);}
+vec4 imSS(float a,float b,vec4 x){return imSS(vec4(a),vec4(b),x);}
+#define smoothstep imSS
 #define PI 3.14159265359
 #define TAU 6.28318530718
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
@@ -51,7 +69,8 @@ vec4 src(vec2 uv){return texture(uSrc,uv);}
 vec3 prevf(vec2 uv){vec2 e=smoothstep(0.,.004,uv)*smoothstep(1.,.996,uv);return texture(uPrev,uv).rgb*e.x*e.y;}
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 #define HN 48.
-vec3 hist(vec2 uv,float age){age=clamp(age,0.,HN-2.);float a0=floor(age);float f=age-a0;
+// only frames recorded since this style started (or since Arena last paused it) are used: never older pictures
+vec3 hist(vec2 uv,float age){age=clamp(age,0.,min(HN-2.,max(uFresh-1.,0.)));float a0=floor(age);float f=age-a0;
   float l0=mod(uHead-a0+HN,HN),l1=mod(uHead-a0-1.+HN,HN);
   return mix(texture(uHist,vec3(uv,l0)).rgb,texture(uHist,vec3(uv,l1)).rgb,f);}
 float perim(vec2 p,vec2 b,float r){
@@ -101,7 +120,8 @@ bool slOn(int i){vec4 h=slT(0,i);return h.w>.5&&h.x>2.5;}
 bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
 // signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
 float slDist(int i,vec2 p,out float s,out float L){
-  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
+)IMSH",
+  R"IMSH(  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
   vec4 a=slT(2,i);vec2 pa=(a.xy-.5)*A;
   float best=1e9,sb=0.;bool inside=false;
   for(int j=0;j<64;j++){
@@ -128,8 +148,7 @@ void colSlice(float fi,float n,float wc,float inset,float rad,vec2 A,out vec2 c,
   bool odd=mod(n,2.)>.5;float tot=n+(odd?wc-1.:0.);float mid=(n-1.)*.5;
   float w=(odd&&abs(fi-mid)<.1)?wc:1.;
   float before=fi+((odd&&fi>mid+.1)?wc-1.:0.);
-)IMSH",
-  R"IMSH(  float sw=A.x*w/tot;float x0=-A.x*.5+A.x*before/tot;
+  float sw=A.x*w/tot;float x0=-A.x*.5+A.x*before/tot;
   c=vec2(x0+sw*.5,0.);b=vec2(sw*.5-inset,.5-inset);r=max(min(rad,min(b.x,b.y)-.001),.0005);
 }
 int slCount(float n){return uLayout>.5?int(uSliceN+.5):int(n+.5);}

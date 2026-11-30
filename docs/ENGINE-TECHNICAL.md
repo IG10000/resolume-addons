@@ -1,26 +1,27 @@
-# IM Color Engine and IM Enhance: technical reference for review
+# IM Color Engine and IM Enhance: technical reference (v2)
 
 This document is for a programmer reviewing the two colour plugins of the IMMINENCE pack. It describes **exactly
-what the code does today**, in order, with every formula, every control and every constant. Section 8 is our own list
-of weak spots and candidate improvements, so a reviewer can agree, disagree or add to it.
+what the code does**, in order, with every formula and constant. Section 9 maps every point from the two code reviews
+(24 items) to what was done. Section 10 lists what is still open. Section 11 is the full shader source.
 
-The plain-language overview for users is [COLOUR-ENGINE.md](COLOUR-ENGINE.md). Where the two differ, this document is
-the accurate one.
+v2 replaces the v1.0.6 design that the reviews looked at. The v1.0.6 versions stay in the browser preview, under the
+category **Before**, for side-by-side comparison.
 
 ---
 
 ## Contents
 
 1. [Where the code lives](#1-where-the-code-lives)
-2. [The frame pipeline in Arena (rasterization, textures, precision)](#2-the-frame-pipeline-in-arena)
+2. [The frame in Arena: passes, textures, precision](#2-the-frame-in-arena)
 3. [Shader conventions](#3-shader-conventions)
-4. [Shared building blocks (ENGINE_LIB)](#4-shared-building-blocks-engine_lib)
-5. [IM Color Engine: the six modes, step by step](#5-im-color-engine-the-six-modes)
-6. [IM Enhance: the pipeline and the nine looks](#6-im-enhance)
-7. [Cost, memory and precision](#7-cost-memory-and-precision)
-8. [Known limitations and candidate improvements](#8-known-limitations-and-candidate-improvements)
-9. [How to change and test something](#9-how-to-change-and-test-something)
-10. [Appendix: full shader source](#10-appendix-full-shader-source)
+4. [The colour core (shared by every mode and look)](#4-the-colour-core)
+5. [Shared passes: meter, bloom, HDR base, motion](#5-shared-passes)
+6. [IM Color Engine: the six modes](#6-im-color-engine-the-six-modes)
+7. [IM Enhance](#7-im-enhance)
+8. [How it is tested](#8-how-it-is-tested)
+9. [The review items, one by one](#9-the-review-items-one-by-one)
+10. [Still open](#10-still-open)
+11. [Appendix: full shader source](#11-appendix-full-shader-source)
 
 ---
 
@@ -28,79 +29,54 @@ the accurate one.
 
 | What | File |
 |---|---|
-| **Source of truth for every shader** (WebGL2 / GLSL ES 3.00) | [`preview/index.html`](../preview/index.html): `ENH_LIB` (line ~543), `ENGINE_LIB` (line ~616), the effect entries `enh-*` (~2409) and `eng-*` (~2494) |
-| Export of the shaders to JSON | [`tools/gen/export.js`](../tools/gen/export.js) → [`tools/gen/effects.json`](../tools/gen/effects.json) |
-| Conversion to GLSL 4.10 and the plugin tables | [`tools/gen/generate.py`](../tools/gen/generate.py) |
-| Generated plugin tables + shaders | [`src/generated/ColorEngine.inc`](../src/generated/ColorEngine.inc), [`src/generated/Enhance.inc`](../src/generated/Enhance.inc), [`src/generated/prelude.inc`](../src/generated/prelude.inc) |
-| The runtime that every plugin shares (render passes, textures, parameters) | [`src/core/ImPlugin.cpp`](../src/core/ImPlugin.cpp), `ProcessOpenGL` (line ~838) |
-| Fixed shaders (vertex, copy, composite + watermark) | [`src/core/ImShaders.h`](../src/core/ImShaders.h) |
+| **Source of truth for every shader** (WebGL2 / GLSL ES 3.00) | [`preview/index.html`](../preview/index.html): `CORE2`, `LIB2`, `METER`, `BLOOM`, `HDRBASE`, `MOTION`, `ENH2_LIB`, the `eng-*` and `enh-*` effects |
+| Export → JSON → plugin tables | [`tools/gen/export.js`](../tools/gen/export.js), [`tools/gen/generate.py`](../tools/gen/generate.py) |
+| Generated tables (shaders, passes, controls) | [`src/generated/ColorEngine.inc`](../src/generated/ColorEngine.inc), [`src/generated/Enhance.inc`](../src/generated/Enhance.inc), [`src/generated/prelude.inc`](../src/generated/prelude.inc) |
+| Runtime (passes, linear input, alpha, warm-up, fresh frames) | [`src/core/ImPlugin.cpp`](../src/core/ImPlugin.cpp): `ProcessOpenGL`, `RunPasses`, `WarmUp`, `SetCommonUniforms` |
+| Fixed shaders (copy, linear copy, composite) | [`src/core/ImShaders.h`](../src/core/ImShaders.h) |
+| Acceptance tests on the real plugins | [`tools/host/acceptance.py`](../tools/host/acceptance.py) |
 
-The generator only rewrites the header (`#version 300 es` → `#version 410 core`), adds two uniforms (`uBeatAmt`,
-`uProgress`) and scales `kick()` by the Beat punch control. **The shader maths is byte-for-byte the same in the browser
-preview and in Arena.** So any change is made in `preview/index.html`, checked in the browser, then exported.
-
-Each plugin is one FFGL 2.1 **effect** (`FF_EFFECT`, one input), built as a 64-bit Windows DLL, OpenGL 4.1 core.
-The **Style** dropdown picks which fragment program runs. Each style is its own compiled program:
-`IM Color Engine` has 6, `IM Enhance` has 9.
+The generator only swaps the GLSL header and adds two uniforms. **The maths is the same text in the browser preview
+and in Arena.** Both also run the passes with the same rules (`runPasses` in the preview, `RunPasses` in C++).
 
 ---
 
-## 2. The frame pipeline in Arena
-
-There is no geometry. Each pass rasterizes **one full-screen quad** (two triangles from `ffglex::FFGLScreenQuad`), so the
-rasterizer produces exactly one fragment per pixel of the render target, at the pixel centre. All the work is in the
-fragment shaders. The only anti-aliasing is in the shaders themselves (the FXAA-style edge pass in Ultra Detail).
+## 2. The frame in Arena
 
 ```mermaid
 flowchart LR
-  A["Arena input texture<br/>(layer / clip / composition)"] -->|"pass 1: copy<br/>bilinear, scaled by Quality"| S["src: RGBA8 + full mip chain<br/>MIRRORED_REPEAT, trilinear"]
-  S -->|"glGenerateMipmap"| S
-  S -->|"blit (Motion Boost only)"| H["history: 48 x RGBA8 layers<br/>max 768 px wide"]
-  S --> F["pass 2: style program<br/>(one Engine mode / one Enhance look)"]
-  H --> F
-  F --> O["out: RGBA16F<br/>CLAMP_TO_EDGE, bilinear"]
-  O -->|"pass 3: composite<br/>Mix, alpha, watermark"| R["Arena's framebuffer<br/>(full resolution)"]
-  A -->|"original, for Mix"| R
+  A["Arena input<br/>(display-encoded)"] -->|"copy + exact sRGB decode<br/>full size"| S["src: RGBA16F, linear light<br/>full mip chain"]
+  S --> P1["meter: 64x64 x2 + 4x1 state<br/>(Auto Master, HDR)"]
+  S --> P2["bloom: 6 down + 5 up<br/>(Auto Master, Neon, Enhance)"]
+  S --> P3["HDR base: 1/8 size, bilateral"]
+  S --> P4["motion: 1/4 and 1/16 size"]
+  P1 & P2 & P3 & P4 --> M["style pass at FULL size<br/>out: RGBA16F (display-encoded)"]
+  S --> M
+  M -->|"composite: Mix, keep alpha, watermark"| R["Arena framebuffer"]
 ```
 
-### Pass 1: copy (`ImPlugin::CopyInput`, `kImCopy`)
+1. **Copy (`kImCopyLin`).** The input is sampled once and decoded with the **exact piecewise sRGB curve** into
+   **RGBA16F** (`IM_F_LINEAR` families only). `glGenerateMipmap` then builds the chain, so every mip is an average of
+   real light.
+2. **Passes.** Declared per style (section 5) and run in order. Sizes are `1/n` of the *working* size (the Quality
+   setting) or fixed. Formats are RGBA16F (filtered) or RGBA32F (state, read with `texelFetch`). Optional mips.
+   Optional feedback: a second target, so a pass or the style can read `<pass>@prev`, last frame's result. Pass outputs
+   are bound to texture units 8 and up.
+3. **Style pass.** Always at **full size**, whatever the Quality (sharpness is never lost). It reads the passes through
+   its declared inputs, writes display-encoded values to RGBA16F, and `MAIN` clamps to [0, 1].
+4. **Composite.** Effects: `rgb = mix(original, fx, Mix)`. **Alpha = the input's own alpha** (`IM_F_KEEPALPHA`), unless
+   **Glow fills transparent areas** is on (then the old rule `max(a, maxrgb × Mix)`).
 
-- Render size: `IW = round(W × q)`, `IH = round(H × q)`, where W × H is Arena's viewport and q is the **Quality**
-  control (High 1.0, Medium 0.75, Low 0.5).
-- The input texture is sampled with `texture(uIn, vUv * uMaxUV)` (bilinear; `uMaxUV` handles hosts that pad textures).
-  At q = 0.5 a bilinear tap at the midpoint of 2 × 2 texels is an exact box filter. At q = 0.75 it is plain bilinear
-  resampling, with some aliasing.
-- Target `src`: **GL_RGBA8**, min filter `LINEAR_MIPMAP_LINEAR`, mag `LINEAR`, wrap `MIRRORED_REPEAT`.
-- Then `glGenerateMipmap` builds the full chain every frame. The filter is driver-defined: in practice a 2 × 2 box per
-  level. Non-power-of-two sizes are floored per level. **The mips average display-encoded (gamma) values**, not linear
-  light (see 8.2).
+**Fresh frames.** `freshFrames` counts frames since the style started. It resets to 0 when the style changes, the size
+changes, or Arena has not called the plugin for more than 0.25 s (bypassed effect, stopped clip). On reset, every
+feedback target is cleared. Shaders get it as `uFresh`. `hist()` never reads frames older than `uFresh − 1`, and the
+meter re-initialises from the current frame.
 
-### Pass 1b: history (Motion Boost only, `ImPlugin::PushHistory`)
+**Warm-up.** At `InitGL` every style program and pass program is compiled, and each style is **drawn once** into its
+own targets. Drivers finish preparing a shader on its first real draw, so this removes the stall on the first switch
+(measured: 372 ms → normal frame time).
 
-- A `GL_TEXTURE_2D_ARRAY` of 48 RGBA8 layers, width `min(src.w, 768)`, height keeping the aspect ratio.
-- Every frame, the ring head advances and `src` level 0 is blitted into that layer (`glBlitFramebuffer`, LINEAR).
-- `hist(uv, age)` reads layer `head − age`, linearly interpolating between two layers for fractional ages.
-  Age 0 = this frame, age 1 = the previous frame.
-
-### Pass 2: the style program
-
-- Fragment shader = `prelude` + style body + `MAIN`. Target `out`: **GL_RGBA16F** at IW × IH, viewport IW × IH.
-- `MAIN` calls `fx(vUv)` and writes `vec4(clamp(c, 0, 1), 1)`. **The style output is clamped to [0, 1]**, but it is
-  stored as half float, so there is no 8-bit quantisation at this step.
-- Uniforms set every frame: `uP0..uP11` (the controls), `uRes = (IW, IH)`, `uTime` (seconds, wrapped at 3600),
-  `uBeats` and `uBeat` (from Arena's BPM / bar phase), `uBeatAmt` (Beat punch), `uHead`, `uFPB`.
-  Texture units: 0 `uSrc`, 1 `uPrev` (dummy here), 4 `uHist`, the others dummies.
-- **Programs are compiled lazily** the first time a style is drawn (`ImPlugin::StyleProgram`), which can cause a one-time
-  stall when a style is first selected live (see 8.14).
-
-### Pass 3: composite (`kImComposite`, `ImShaders.h`)
-
-- Draws into Arena's FBO at Arena's own viewport (full resolution).
-- `fx = texture(uFx, vUv)`: a **bilinear upscale** when Quality < High.
-- Effect rule: `rgb = mix(original, fx, Mix)`. The original is sampled at full resolution, so at Mix 0 the output is
-  bit-exact. Alpha: `max(original.a, max(fx.r, fx.g, fx.b) × Mix)`.
-- If the pack is locked, the IMMINENCE watermark is blended in (24% ink).
-- Final `clamp(…, 0, 1)`, then written to Arena's framebuffer, whatever its format.
+**History** (Motion Boost, IM Time …): 48 layers, at most 768 px wide, RGBA16F for linear families.
 
 ---
 
@@ -108,139 +84,157 @@ flowchart LR
 
 | Item | Convention |
 |---|---|
-| `uv` | 0..1, origin bottom-left (GL), pixel centres at `(i + 0.5) / IW` |
-| `px` | `1 / uRes`, one texel of the render target |
-| Encoding of `src` | **display-encoded** (whatever Arena sends; assumed sRGB-like) |
-| `toLin(c)` / `toGam(c)` | `pow(max(c,0), 2.2)` / `pow(max(c,0), 1/2.2)`. A pure 2.2 power, not the piecewise sRGB curve |
-| `luma(c)` | `dot(c, (0.2126, 0.7152, 0.0722))` (Rec.709 weights). **Used on both gamma and linear values** depending on the place |
-| Controls | Every control is a 0..1 float in `uP0..uP11`, in the order listed per mode below. Defaults are shown |
-| `kick()` | `exp(−5 × beatPhase) × BeatPunch`: 1 on the beat, decaying |
-| Hash noise | `h21`: the "hash without sine" (Dave Hoskins), `fract` based |
-| Mip reads | `textureLod(uSrc, uv, L)` with fractional L = trilinear blend of two levels. Level L is roughly a box average over 2^L × 2^L texels |
+| `uSrc` | **Linear light** in Color Engine and Enhance (16-bit) |
+| `toLin` / `toGam` | Exact sRGB EOTF / OETF (piecewise, 0.04045 / 0.0031308) |
+| `lumL(c)` | Rec.709 luminance **of linear values** |
+| `luma(c)` | Rec.709 weights on display-encoded values (only used in the grading space and detail stages) |
+| Controls | `uP0..uP15`, 0..1. Dropdowns and switches send fixed values (see each table) |
+| `uRes` / `uSrcRes` | Size of the target being drawn / size of `src` |
+| `uRefH` | Reference height: the picture height, or the **median height of the selected slices** when a slice layout is loaded |
+| `lodR(l)` | `l + log2(uRefH / 1080)`: blur sizes are the same share of the picture on any canvas |
+| `uDT` | Seconds since the last frame |
+| `smoothstep` | Replaced in every shader by `imSS`, defined for edges in either order (GLSL leaves the built-in undefined when edge0 ≥ edge1) |
 
 ---
 
-## 4. Shared building blocks (ENGINE_LIB)
+## 4. The colour core
 
-All six Engine modes include this library. Formulas are exactly as in the code.
+### 4.1 OKLab and the screen's limit
 
-### 4.1 OKLab conversions: `lin2ok`, `ok2lin`
+- `lin2ok` / `ok2lin`: Björn Ottosson's OKLab (2020).
+- `okMaxC(L, a, b)`: the largest chroma the screen can show at lightness L and hue direction (a, b). It uses Ottosson's
+  analytic method from "sRGB gamut clipping" (MIT): `okMaxSat` (a polynomial plus one Halley step) gives the cusp. Below
+  the cusp, the boundary is the straight line from black. Above it, a triangle guess plus one Halley step on the three
+  channel constraints.
+- **Accuracy**, measured against a 40-step bisection on 25 lightness × 72 hue values: max absolute error 0.00027, mean
+  0.00001. v1's 8-step bisection had a resolution of 0.0014, and this is also much cheaper.
 
-Björn Ottosson's OKLab (2020), with the published matrices. Input is linear sRGB primaries. The cube root uses
-`pow(x, 1/3)` on non-negative values (inputs are clamped at 0 first).
-
-### 4.2 Gamut test and maximum chroma: `inGamut`, `maxChroma`
-
-```
-inGamut(lab):  rgb = ok2lin(lab);  true if  min(rgb) >= -1e-4  and  max(rgb) <= 1.0001
-
-maxChroma(L, h):              // largest chroma at this lightness and hue that stays displayable
-  lo = 0, hi = 0.37, d = (cos h, sin h)
-  repeat 8:  m = (lo+hi)/2;  if inGamut(L, m·d) lo = m  else hi = m
-  return lo                   // resolution 0.37 / 256 ≈ 0.0014
-```
-
-The cost is 8 OKLab→linear conversions per call (3 cubes and a 3 × 3 matrix each).
-
-### 4.3 Gamut-safe chroma boost: `chromaSafe(lin, k, safety)`
+### 4.2 Chroma boost (`boostC`, `chromaBoost`)
 
 ```
-lab = lin2ok(lin);  C = |lab.ab|;  if C < 1e-5 return lin
-h  = atan(b, a)
-Cn = C · k                                  // wanted chroma
-Cs = max(maxChroma(L, h) · 0.97, 1e-4)      // 3% margin under the boundary
-Cf = mix(Cn,  Cs · tanh(min(Cn / Cs, 8)),  safety)
-return max(ok2lin(L, Cf·cos h, Cf·sin h), 0)
+boostC(C, k, Cs):                      // C = input chroma, k = boost, Cs = screen limit (x 0.99)
+  if k <= 1: return C*k                // exact; k = 1 is a perfect pass-through
+  room = max(Cs, C) - C
+  return C + room * x/(1+x),   x = (C*k - C) / room
 ```
 
-The `tanh` gives a soft knee: below the boundary chroma rises almost linearly, and it approaches `Cs` asymptotically
-without hard clipping. The `min(…, 8)` avoids a NaN from `tanh` overflow on some drivers (seen in testing). Note:
-`Cs·tanh(C/Cs) < C` for every C > 0, so **even k = 1 slightly compresses already-saturated colours** (see 8.6).
+- At k = 1 the output is exact.
+- The output is never below the input.
+- It is strictly increasing in C, so neighbouring colours never merge (acceptance test: three reds keep 100% of their
+  separation).
+- It approaches the limit slowly. An earlier v2 draft used `tanh` there: it piled colours up against the limit, and
+  the limit's structure showed as lines on faces. `x/(1+x)` fixed that.
 
-### 4.4 Frame statistics: `frameMean()`
-
-```
-frameMean() = toLin( textureLod(uSrc, (0.5, 0.5), 14) )
-```
-
-Level 14 is clamped by GL to the top (1 × 1) level, so this is the **average of the gamma-encoded frame**, then
-linearised. One texture read. No temporal smoothing (see 8.1 and 8.2).
-
-### 4.5 Neighbourhood: `neigh(uv, px, …)`
-
-Reads the centre and its 4 direct neighbours (N, S, E, W) and returns them plus the per-channel min and max of those
-5 values. These are gamma-encoded values.
-
-### 4.6 Edge anti-aliasing: `edgeAA(uv, px, c)` (FXAA 3.11 "console" style)
+### 4.3 Final steps (`finish`)
 
 ```
-lNW, lNE, lSW, lSE = luma of the 4 diagonal neighbours;  lM = luma(c)
-lMin, lMax over these 5
-if lMax − lMin < max(0.03, 0.1·lMax): return c          // not an edge
-dir   = ( −((lNW+lNE) − (lSW+lSE)),  (lNW+lSW) − (lNE+lSE) )
-red   = max((lNW+lNE+lSW+lSE) · 0.03125, 1/128)
-dir   = clamp(dir / (min(|dir.x|, |dir.y|) + red), −8, 8) · px
-A     = ½ ( src(uv + dir·(1/3 − ½)) + src(uv + dir·(2/3 − ½)) )
-B     = ½ A + ¼ ( src(uv − ½dir) + src(uv + ½dir) )
-return luma(B) outside [lMin, lMax] ? A : B
+shoulder(c, amt):  identity below k = mix(1, 0.6, amt); above it the brightest channel eases into 1 with tanh and all
+                   three channels are scaled together, so a bright gold stays gold (hue kept). amt 0 = only a
+                   hue-preserving limit at 1.
+gamutMap(c):       if any channel is outside [0, 1]: keep OKLab lightness and hue, lower only chroma to okMaxC.
+encode:            toGam (exact sRGB)
+dither:            interleaved gradient noise (Jimenez 2014), +-0.5/255, STILL (it does not change between frames),
+                   scaled by blackW
 ```
 
-That is 4 + 4 extra texture reads. It runs on gamma luma.
+### 4.4 Preserve black
 
-### 4.7 Multi-scale detail reconstruction: `detailRecon(uv, c, mn, mx, fine, med, large, halo, guard)`
+`blackW(l0) = smoothstep(0, 0.0035, maxc(l0))` on the **linear input** (0 at true black, 1 from about 3/255 up).
+`keepBlack(c, l0, on) = mix(l0, c, blackW)`. Every mode applies it **after** its lifts, tints and colour work and
+**before** the glow. In a blackout there is no light in the picture, so there is no glow either. Grain and dither are
+scaled by `blackW` too. Result: **0/255 in a blackout in every mode and look** (acceptance test 1).
 
-```
-b1 = mip(1),  b2 = mip(2.5),  b3 = mip(4.5)             // gamma values
-flatness = 1 − smoothstep(0.008, 0.06, |b1 − b2|)        // 1 = flat area (probably noise)
-d = (c − b1)·fine·1.8·(1 − flatness·guard)               // fine band, suppressed in flat areas
-  + (b1 − b2)·med·1.4                                    // medium band
-  + (b2 − b3)·large·1.1                                  // large band
-r = c + d
-marg = (mx − mn)·mix(0.5, 0.03, halo) + 0.003
-return clamp(r,  max(mn − 0.35·marg,  0.88·mn),  mx + marg)
-```
-
-This is a 3-band Laplacian-style boost built from the mip pyramid, followed by a **halo limiter**: the result may not
-leave the local 3 × 3 cross range by more than a margin. The lower bound has an extra floor at 88% of the local
-minimum, so dark outlines (undershoot) can't form. That was a real artefact we fixed during testing.
-
-### 4.8 Contrast-adaptive sharpening: `adaptiveSharpen(c, N, S, E, W, mn, mx, amt)`
+### 4.5 Detail (`detailEnc`, display-encoded)
 
 ```
-amp = sqrt( clamp( min(mn, 1 − mx) / max(mx, 1e-4), 0, 1 ) )     // per channel
-w   = −amp · mix(0, 0.24, amt)
-return max( (c + (N+S+E+W)·w) / (1 + 4w), 0 )
+c, N, S, E, W = display-encoded centre and cross neighbours;   mn, mx = their min and max
+c = mix(c, edgeAA(c), aa)                                   // FXAA 3.11 console style
+b1 = enc(mip 1), b2 = enc(mip lodR(2.5)), b3 = enc(mip lodR(4.5))
+flatness = 1 - smoothstep(.008, .06, |b1 - b2|)
+dark     = mix(.35, 1, smoothstep(.03, .2, luma(c)))        // less fine gain in dark, noisy areas
+shift = (b1-b2)*med*1.4 + (b2-b3)*large*1.1                 // smooth bands
+hi    = (c-b1)*fine*1.8*(1 - flatness*guard)*dark            // fine band
+      + CAS(c, N,S,E,W, amount = sharp*dark, weight cap -0.2)
+r     = c + shift + hi
+free  = shift * (1 - smoothstep(.04, .2, max(mx - mn)))       // window may move with the smooth bands, not at hard edges
+marg  = (mx - mn) * mix(.3, .02, halo) + .002
+r     = clamp(r, max(mn - .35*marg, .88*mn) + free, mx + marg + free)    // ONE limiter, after everything (per channel)
+r    += clamp(luma(r), same window on the neighbours' brightness) - luma(r)  // and on brightness: between neighbours of
+                                                                          // different colours the per-channel window is
+                                                                          // too wide (found by the acceptance test)
+return clamp(r, 0, 1)   // detail stops at white and black, so the final hue-preserving limit never darkens a pixel
 ```
 
-This is the AMD FidelityFX CAS idea, simplified to the 4-neighbour cross (CAS uses a 3 × 3 window). The weight is
-largest where local contrast is low and shrinks near strong edges. With `amt = 1`, `w` reaches −0.24 and the
-denominator 0.04: **stronger than CAS's maximum** (about −0.2, denominator 0.2). See 8.10.
-
-Note: N, S, E, W are the original neighbours, while `c` may already be reconstructed (Auto Master, Ultra Detail).
-
-### 4.9 Debanding: `deband(uv, c, amt)`
-
-```
-b1 = mip(1.5),  b2 = mip(3)
-smooth = 1 − smoothstep(0.004, 0.03, |c − b1| + 0.5·|b1 − b2|)     // 1 = soft gradient
-n = h21(…) + h21(…) − 1                                            // triangular noise in [−1, 1], changes every frame
-return mix(c, b1, smooth·amt·0.7) + n · amt · 1.5/255
-```
-
-The blur toward `b1` is limited to gradients. **The dither is added everywhere**, at ±1.5/255 (gamma domain).
-
-### 4.10 Filmic curve: `filmic(x)`
-
-Krzysztof Narkowicz's ACES fit: `clamp( x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14), 0, 1 )`, applied per channel to
-linear values.
+`debandEnc` blends toward mip 1.5 only in soft gradients. The dither is added at the very end (4.3), not here.
 
 ---
 
-## 5. IM Color Engine: the six modes
+## 5. Shared passes
 
-Every mode is one `fx(uv)` in one pass. "Gamma" means display-encoded values, "linear" means after `toLin`.
+### 5.1 Meter (`METER(mode, speed, hold)`, Auto Master and HDR Fusion)
 
-### 5.1 Auto Master (`eng-auto`)
+| Pass | Size | Content |
+|---|---|---|
+| `mA` | 64 × 64, mips | per cell, 4 sub-samples: `(rgb·w, w)` |
+| `mB` | 64 × 64, mips | `(log2(Y)·w, Y⁴·w)` |
+| `st` | 4 × 1, RGBA32F, feedback | adapted state (below) |
+
+**Weights.** **Ignore black**: `w = smoothstep(0.0002, 0.0015, Y)`, so the black between LED surfaces does not count.
+**Slices**: `w = sliceCover(uv)`, inside the slices switched on in the Slices group (falls back to Ignore black with no
+layout). **Whole picture**: `w = 1`.
+
+**Statistics** come from the 1 × 1 top mips (exact averages, 64 is a power of two):
+- log-average luminance `B.x / A.w`
+- mean colour `A.rgb / A.w`
+- highlight level `(B.y / A.w)^(1/4)`
+
+**State update** (per frame, `uDT` seconds):
+
+```
+init (first frames after a reset): adapt = measurement
+Hold Auto on, or nothing valid metered (blackout with Ignore black): keep the state
+diff = meas - adapt (stops)
+if |diff| > 1 stop: hold += dt; while hold < 0.4 s nothing moves (a flash or a blackout); after that tau = 0.25 s
+else:               hold = 0; tau = 0.6 s brighter / 1.4 s darker (like the eye: Unreal's Speed Up / Speed Down idea)
+a = 1 - exp(-dt * mix(0.25, 4, Adaptation speed) / tau);   adapt += diff*a;  colour and highlight follow with a
+frames-since-cut = 0 when the raw measurement jumps > 1.5 stops frame to frame
+```
+
+### 5.2 Bloom (`BLOOM(threshold, spread)`)
+
+Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014):
+- `b1` (½ size): 13-tap downsample with a **Karis average**, which weights the 5 groups by 1/(1+luminance) so single
+  bright pixels don't flicker. Then a **soft-knee threshold**.
+- `b2…b6`: 13-tap downsamples, each half the size of the last.
+- `u5…u1`: 3 × 3 tent upsample of the coarser level × spread, plus this level, ÷ (1 + spread).
+
+The chain is relative to the picture, so the glow covers the same share of a 1080 or a 6420-wide canvas.
+
+### 5.3 HDR base (`HDRBASE(scale)`)
+
+- `hl` (⅛ size): log2 luminance averaged from 4 taps.
+- `hx`, `hy`: separable cross-bilateral filter, 9 taps. The spatial step is set so the radius is
+  `mix(1.5%, 8%, Local scale)` of the reference height. Range σ = 0.8 stops.
+- The style then rebuilds the base at full size with a **joint bilateral upsample**: the 4 nearest low-res values,
+  weighted by bilinear distance × `exp(−(log Y − base)² / 0.72)`.
+
+### 5.4 Motion (`MOTION(range)`)
+
+| Pass | Size | Content |
+|---|---|---|
+| `ml` | ¼, mips, feedback | display-encoded luma (so `ml@prev` is last frame) |
+| `mc` | 1/16 | full search, 9 × 9 candidates, 3 × 3 block SAD at mip 2 of `ml`, small-vector prior |
+| `mf` | ¼, feedback | 7 predictors (zero, coarse at centre + 4 neighbours, last frame's vector), then ±2 texel refine; confidence from SAD and block contrast |
+| `ms` | ¼ | 3 × 3 confidence-weighted smoothing |
+| `md` / `mst` | 1/16 + 1 × 1 | mean frame difference → frames since a hard cut |
+
+---
+
+## 6. IM Color Engine: the six modes
+
+Every mode starts from `l0 = lin(uv)` (linear input) and ends with `finish`.
+
+### 6.1 Auto Master
 
 | Slot | Control | Default |
 |---|---|---|
@@ -253,94 +247,47 @@ Every mode is one `fx(uv)` in one pass. "Gamma" means display-encoded values, "l
 | uP6 | Shadow detail | 0.35 |
 | uP7 | Glow | 0.15 |
 | uP8 | Debanding | 0.50 |
+| uP9 | Metering: Ignore black / Slices / Whole picture | Ignore black |
+| uP10 | Adaptation speed | 0.50 |
+| uP11 | Hold Auto | off |
+| uP12 | Preserve black | on |
 
-Order of operations:
-
-1. **Neighbourhood** (gamma): `neigh` → c, N, S, E, W, mn, mx.
-2. **Detail** (gamma): `detailRecon(fine = 0.8·uP3, med = 0.6·uP3, large = 0.25·uP3, halo = 0.9, guard = 0.7)`.
-3. **Sharpen** (gamma): `adaptiveSharpen(amt = 0.6·uP3)` (w ≥ −0.144).
-4. **Deband** (gamma): `deband(amt = uP8)`. Note: this is *before* the tone and colour steps (see 8.4).
-5. `lin = toLin(c)`.
-6. **Measure**: `avg = frameMean()`, `avgY = max(luma(avg), 1e-3)`.
-7. **Auto exposure**: `expo = clamp(0.2 / avgY, 0.4, 3.5)`; `lin *= mix(1, expo, uP0)`.
-   The target is a mean linear luminance of 0.2 (≈ 0.48 encoded). The gain range is −1.3 to +1.8 stops.
-8. **Auto white balance (grey world, guarded)**:
-   `cast = (max(avg) − min(avg)) / max(avg)`; `neutral = 1 − smoothstep(0.12, 0.45, cast)`;
-   `gains = clamp(avgY / avg, 0.7, 1.45)` (per channel); `lin *= mix(1, gains, uP1·neutral)`.
-   A strongly coloured frame (a red concert wash) has a big `cast`, so `neutral` → 0 and it is left alone.
-9. **Adaptive contrast** (gamma, pivoted at the frame's own mean):
-   `lc = |lin(mip 2) − lin(mip 6)|`; `need = 1 − smoothstep(0.02, 0.25, lc)` (1 = flat-looking area);
-   `pivot = clamp(luma(toGam(avg · mix(1, expo, uP0))), 0.15, 0.55)` (note: exposure applied, white balance not);
-   `g = pivot + (g − pivot)·(1 + 0.6·uP2·need + 0.15·uP2)`.
-10. **Shadow detail** (linear): `Y = luma(lin)`; `lin += 0.25·uP6·(1 − smoothstep(0, 0.25, Y))·(lin + 0.01)`.
-11. **Colour**: `lin = chromaSafe(lin, 1 + 1.2·uP4, 1)`.
-12. **Highlights**: `lin = mix(min(lin, 1), filmic(1.1·lin), uP5)`.
-13. **Glow** (linear): `b = ½ lin(mip 4) + ½ lin(mip 6)`; `lin += max(b − 0.35, 0)·1.5·uP7`.
-14. `return toGam(lin)` → MAIN clamps to [0, 1].
-
-About 15 texture reads, plus about 10 OKLab conversions (1 forward, 8 in the gamut search, 1 back).
-
-### 5.2 Ultra Detail (`eng-detail`)
-
-| Slot | Control | Default |
-|---|---|---|
-| uP0 | Anti-alias edges | 0.60 |
-| uP1 | Fine detail | 0.55 |
-| uP2 | Medium detail | 0.45 |
-| uP3 | Large detail | 0.30 |
-| uP4 | Halo control | 0.75 |
-| uP5 | Noise guard | 0.60 |
-| uP6 | Sharpen | 0.50 |
-| uP7 | Debanding | 0.50 |
-
-All in the gamma domain:
+Passes: meter + bloom (threshold 0.35, spread 0.65).
 
 ```
-neigh → c, N, S, E, W, mn, mx
-c = mix(c, edgeAA(uv, px, c), uP0)
-c = detailRecon(uv, c, mn, mx, uP1, uP2, uP3, uP4, uP5)
-c = adaptiveSharpen(c, N, S, E, W, mn, mx, uP6)
-return deband(uv, c, uP7)
+e = detailEnc(fine .8d, med .6d, large .25d, halo .9, guard .7, sharp .6d)   (d = Detail);  e = debandEnc(e, Debanding)
+c = toLin(e)
+expo = clamp(.18 / adaptedMean, .4, 3.5);  expo = min(expo, max(1, 1.15 / highlight));  c *= mix(1, expo, AutoExposure)
+white balance: grey-world gains from the adapted mean colour, clamp .7–1.45, only when the metered frame is neutral
+contrast: display-encoded, pivot = the adapted mid-tone after exposure, slope 1 + .6·AC·need + .15·AC
+shadow detail lift, chromaBoost(1 + 1.2·ColourBoost), keepBlack
+c += bloom * Glow * 1.5                       // glow before the highlight shoulder
+finish(rolloff = Highlight protection, dither = Debanding)
 ```
 
-About 18 texture reads. **It doesn't increase resolution.** It restores apparent sharpness that a soft or upscaled
-picture has lost (see 8.15).
+### 6.2 Ultra Detail
 
-### 5.3 Chroma Max (`eng-chroma`)
+`detailEnc(all eight controls) → debandEnc → keepBlack → finish(dither = Debanding)`.
 
-| Slot | Control | Default |
-|---|---|---|
-| uP0 | Colour boost | 0.55 |
-| uP1 | Hue purify | 0.35 |
-| uP2 | Colour contrast | 0.40 |
-| uP3 | Skin protection | 0.70 |
-| uP4 | Gamut safety | 1.00 |
-| uP5 | Brightness | 0.50 |
-| uP6 | Shadow tint hue | 0.55 |
-| uP7 | Highlight tint hue | 0.10 |
-| uP8 | Split-tone amount | 0.20 |
+### 6.3 Chroma Max
 
 ```
-lin = toLin(src);  lab = lin2ok(lin);  C = |lab.ab|;  h = atan(b, a)
-// hue purify: the nearest of the 6 screen primaries/secondaries, by shortest signed angle
-for pc in (R, Y, G, C, B, M):  ph = hue(lin2ok(pc));  dd = wrap(ph − h);  keep the smallest |dd| as best
-skin = smoothstep(0.45, 0, |wrap(h − 0.9)|) · smoothstep(0.02, 0.06, C) · uP3   // 0.9 rad ≈ 52° = skin hue in OKLab
-h  += best · 0.6·uP1 · (1 − skin)
-// chroma: global boost plus local colour contrast against a blurred neighbourhood
-Cl  = |lin2ok(lin(mip 5)).ab|
-Cn  = max( C·(1 + 1.6·uP0·(1 − 0.7·skin)) + (C − Cl)·1.5·uP2,  0 )
-L   = lab.L · mix(0.8, 1.2, uP5)
-Cs  = max(maxChroma(L, h)·0.97, 1e-4)
-Cf  = mix(Cn, Cs·tanh(min(Cn/Cs, 8)), uP4)
-o   = (L, Cf·cos h, Cf·sin h)
-// split toning, added after the gamut limit
-o.ab += 0.04·uP8 · ( dir(uP6·2π)·smoothstep(0.55, 0.1, L) + dir(uP7·2π)·smoothstep(0.45, 0.9, L) )
-return toGam(max(ok2lin(o), 0))
+lab = lin2ok(l0);  C, h
+skin = (1 - smoothstep(0, .45, |h - 0.9 rad|)) * smoothstep(.02, .06, C) * SkinProtection
+h = purifyHue(h, HuePurify * (1 - skin))       // see below
+Cw = C·(1 + 1.6·Boost·(1 - .7·skin)) + (C - C_local)·1.5·ColourContrast      (C_local from mip lodR(5))
+L  = lab.L * mix(.8, 1.2, Brightness)
+ab = Cw·dir(h) + split-tone tints (shadows / highlights)     // tint BEFORE the one gamut step
+C2 = |ab|;  Cf = C2 <= C ? C2 : C + room·x/(1+x)  (room to okMaxC·.99)
+Cf = mix(C2, Cf, GamutSafety);   keepBlack;   finish
 ```
 
-2 texture reads. OKLab work per pixel: 2 forward conversions, 6 more for the primary hues (recomputed every pixel, see 8.9), 8 in the gamut search and 1 back.
+**`purifyHue`.** The hues of the 6 screen primaries and secondaries in OKLab (R 0.510, Y 1.916, G 2.487, C 3.399,
+B 4.609, M 5.731 rad) cut the circle into 6 intervals. Inside one, `t ∈ [0, 1]` and
+`t' = t − k·sin(2πt)/(2π)`. The shift is zero at both anchors **and at the midpoint**, largest at the quarter points,
+and monotonic for k ≤ 1. A gradient stays a gradient (v1 jumped by up to ±24° at the midpoint).
 
-### 5.4 HDR Fusion (`eng-hdr`)
+### 6.4 HDR Fusion
 
 | Slot | Control | Default |
 |---|---|---|
@@ -351,284 +298,160 @@ return toGam(max(ok2lin(o), 0))
 | uP4 | Local scale | 0.50 |
 | uP5 | Colour boost | 0.35 |
 | uP6 | Contrast | 0.50 |
-
-Local tone mapping in log2 luminance (base / detail decomposition):
-
-```
-lin = toLin(src);  Y = max(luma(lin), 1e-4);  lY = log2(Y)
-l1 = mix(3, 5, uP4);  l2 = l1 + 2                       // pyramid levels for the "base" (large-scale light)
-b1 = log2(luma(toLin(mip(l1))));  b2 = log2(luma(toLin(mip(l2))))
-base = ½(b1 + b2)
-base = mix(base, lY, smoothstep(0.8, 2.5, |lY − b1|))   // edge-aware: across a big step the base follows the pixel (no halos)
-det  = clamp(lY − base, −2, 2)                          // detail in stops
-mean = log2(luma(frameMean()))
-nb   = mean + (base − mean)·mix(1, 0.3, uP0)            // compress the base toward the frame mean
-nb  += 0.45·uP2·max(0, −2 − base)  −  0.45·uP3·max(0, base + 0.6)   // lift deep shadows, pull bright areas
-oY   = exp2(nb + det·mix(1, 2.4, uP1))                  // put detail back, amplified
-o    = lin · clamp(oY / Y, 0, 8)                        // scale RGB together: hue and chroma ratios kept
-o    = chromaSafe(o, 1 + uP5, 1)
-g    = toGam(filmic(1.2·o))
-return 0.5 + (g − 0.5)·mix(0.8, 1.4, uP6)
-```
-
-4 texture reads. The "base" is the log of a box-averaged (gamma) mip, not a true log-average or a bilateral filter
-(see 8.2 and 8.12).
-
-### 5.5 Motion Boost (`eng-motion`)
-
-| Slot | Control | Default |
-|---|---|---|
-| uP0 | Sensitivity | 0.55 |
-| uP1 | Streak length | 0.55 |
-| uP2 | Streak glow | 0.45 |
-| uP3 | Trail | 0.40 |
-| uP4 | Still sharpen | 0.50 |
-| uP5 | Search range | 0.50 |
-
-**1. Motion estimation (per pixel, full search):**
+| uP7 | Metering | Ignore black |
+| uP8 | Adaptation speed | 0.50 |
+| uP9 | Hold Auto | off |
+| uP10 | Preserve black | on |
 
 ```
-stp = mix(1.5, 6, uP5) px                 // candidate spacing: search window ±3·stp = ±4.5 … ±18 px
-probes: q0..q3 = luma(mip 1) at uv, uv + 3px·x, uv + 3px·y, uv − 3px·(x + y)     // 4-sample "block"
-for j, i in −3..3 (49 candidates):
-   o = (i, j)·stp
-   cost = Σ_k |q_k − luma(hist(probe_k + o, age 1))|  +  0.004·|(i, j)|          // SAD + small-vector prior
-   keep the lowest cost → mv
+base = joint-bilateral(hy, log2 Y);   det = clamp(log2 Y - base, -2.5, 2.5)
+pivot = clamp(mix(adaptedMean, log2 .18, .7), log2 .06, log2 .3)
+nb = pivot + (base - pivot)·mix(1, .3, Compression)
+nb += .45·ShadowLift·max(0, pivot-2 - base) - .45·HighlightRecovery·max(0, base - (pivot+1.5))
+nb = pivot + (nb - pivot)·mix(.8, 1.3, Contrast)
+c = l0 · clamp(2^(nb + det·mix(1, 2.4, Detail)) / Y, 0, 16)      // RGB scaled together: hue kept
+chromaBoost(1 + ColourBoost), keepBlack, finish(rolloff .7)
 ```
 
-`hist(…, 1)` is the previous frame, from the 768-px-wide history. The probes come from `src` mip 1 (half the render
-size), so the two sides are at slightly different scales (see 8.8). `mv` points to where the content was in the
-previous frame.
-
-**2. Is this pixel moving?**
-`diff = |luma(c) − luma(hist(uv, 1))|`;
-`moving = smoothstep(mix(0.12, 0.01, uP0), mix(0.3, 0.06, uP0), diff) · smoothstep(0.2, 1.5, |mv/px| / stp)`.
-
-**3. Exaggerate:**
+### 6.5 Motion Boost
 
 ```
-streak = weighted average of 10 src samples along  uv + mv·t·mix(1, 8, uP1),  t = 0…1,  weight 1 − 0.7t
-col  = mix(c, streak, moving)
-col += max(streak − 0.45, 0) · 2·uP2 · moving                        // streak glow
-tr   = max over k = 1..4 of  hist(uv + 0.5k·mv, age 3k) · (1 − 0.2k)  // frames 3, 6, 9, 12 ago
-col  = max(col, tr · 1.2·uP3 · moving)                               // light trails
-col  = mix(col, adaptiveSharpen(c, …, uP4), 1 − moving)              // still areas: sharpened instead
+mv = ms.xy (uv per frame), conf = ms.z
+ref = mv · (1/60) / dt                       // the same look at 30 or 60 fps
+moving = smoothstep(lo, hi, |ref| in picture heights) · conf
+streak: 10 samples along ref·mix(1, 8, StreakLength); glow from the streak above .17 linear
+trails: hist(age 3, 6, 9, 12) only if the age is newer than min(uFresh, frames since cut)
+still areas: detailEnc sharpen;   finish
 ```
 
-About 220 texture reads per pixel (196 of them in the search). This is the expensive mode.
+### 6.6 Neon Amplify
 
-### 5.6 Neon Amplify (`eng-neon`)
-
-| Slot | Control | Default |
-|---|---|---|
-| uP0 | Glow | 0.55 |
-| uP1 | Glow size | 0.50 |
-| uP2 | Threshold | 0.45 |
-| uP3 | Chromatic halo | 0.40 |
-| uP4 | Black crush | 0.35 |
-| uP5 | Colour boost | 0.45 |
-
-```
-lin = toLin(src);  th = mix(0.15, 0.8, uP2)                      // compared against th² in linear
-glow: for i = 0..4:  lod = 1.5 + i·mix(0.6, 1.25, uP1)  (1.5 … up to 6.5)
-      g += max(toLin(mip(lod)) − th², 0) · 1/(1 + 0.6i);   g /= Σ weights
-halo = ( R of lin(mip 5) at uv + o,  G at uv,  B at uv − o ),  o = 0.006·uP3 (uv units, horizontal only)
-Y = luma(lin);  lin *= mix(1, smoothstep(0, 0.12, Y), uP4)       // black crush
-lin  = chromaSafe(lin, 1 + 1.3·uP5, 1)
-lin += chromaSafe(g, 1.4, 1) · 3·uP0 · (1 + 0.35·kick())  +  max(halo − th², 0) · 0.8·uP3
-return toGam(filmic(1.05·lin))
-```
-
-9 texture reads, 2 gamut searches. The glow pulses slightly on the beat (Beat punch).
+Black crush, `chromaBoost(1 + 1.3·Colour)`, then bloom (threshold `mix(.15, .8, Threshold)²`, spread from Glow size).
+The bloom's R and B are offset by `0.006·Chromatic halo` for the fringe. `finish(rolloff .75)`.
 
 ---
 
-## 6. IM Enhance
+## 7. IM Enhance
 
-One shared pipeline (`ENH_LIB`). Each look is the same code compiled with a different `#define LOOK n` (0..8) and
-different default slider values. **Enhance works mostly on display-encoded values.** It was designed by eye as a
-grading tool, not as a scene-referred pipeline (see 8.5).
-
-### 6.1 Controls (same for every look)
-
-| Slot | Control | What it drives |
-|---|---|---|
-| uP0 | Exposure | `c *= 2^((uP0 − 0.5)·2)` on gamma values |
-| uP1 | Contrast | slope `mix(0.7, 1.55, uP1)` |
-| uP2 | Clarity | local contrast gain `mix(0, 2.4, uP2)` |
-| uP3 | Sharpness | CAS weight `mix(0, 0.22, uP3)` |
-| uP4 | Vibrance | saturation of less-saturated colours |
-| uP5 | Warmth | R/B balance ±13% |
-| uP6 | Tint | G ±8% |
-| uP7 | Highlight rolloff | blend to ACES fit |
-| uP8 | Shadow lift | additive lift below ~0.42 luma |
-| uP9 | Glow | bloom from mips 3 and 5 |
-| uP10 | Grain | per-frame noise, ±0.045 at 100% |
-
-### 6.2 Order of operations (`enhance(uv)`)
+Each look = `#define LOOK n` + `ENH2_LIB`. Controls: Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint,
+Highlight rolloff, Shadow lift, Glow, Grain, **Preserve black** (new). Bloom pass: threshold 0.26 linear, spread 0.7.
 
 ```
-// 1. sharpen (gamma), CAS on the 4-neighbour cross
-amp = sqrt(clamp(min(mn, 1 − mx) / mx, 0, 1));  w = −amp·mix(0, 0.22, uP3)
-c   = max((c0 + (N+S+E+W)·w) / (1 + 4w), 0)
-// 2. clarity (gamma luma): ratio against a blurred luma, applied to RGB as a gain
-L  = luma(c);  Lb = 0.6·luma(mip 3.5) + 0.4·luma(mip 5.5)
-c *= clamp(1 + (L − Lb)·mix(0, 2.4, uP2) / max(L, 0.08),  0.4, 2.5)
-// 3. exposure (gamma values: ×2 here equals about ×4.6 in linear light)
-c *= 2^((uP0 − 0.5)·2)
-// 4. white balance
-wt = 2·uP5 − 1,  ti = 2·uP6 − 1;   c *= (1 + 0.13·wt,  1 + 0.08·ti,  1 − 0.13·wt)
-// 5. shadow lift
-c += 0.3·uP8 · (1 − smoothstep(0, 0.42, luma(c))) · (c + 0.035)
-// 6. the look (table 6.3)
-c = lookGrade(c)
-// 7. contrast: the code raises to 1/2.2 and back, treating c as if it were linear (see 8.5)
-g = c^(1/2.2);  g = 0.5 + (g − 0.5)·mix(0.7, 1.55, uP1);  c = g^2.2
-// 8. highlight rolloff
-c = mix(min(c, 1), aces(1.15·c), uP7)
-// 9. vibrance with skin protection (HSV of the clamped colour)
-skin = smoothstep(0.13, 0.04, |hue − 0.06|) · smoothstep(0.1, 0.3, sat)
-c = mix(luma(c), c, 1 + 1.3·uP4·(1 − sat)·(1 − 0.65·skin))
-// 10. glow (gamma values), pulses with the beat
-c += max(0.5·mip(3) + 0.5·mip(5) − 0.55, 0) · 1.4·uP9 · (1 + 0.3·kick())
-// 11. grain + dither (white noise, new every frame)
-c += (h21(…) − 0.5) · (0.09·uP10 + 1/255)
+1. clarity gain g = 2^clamp((log2 Y(mip 1) - log2 Y(blur lodR 3.5/5.5)) · mix(0, 1.1, Clarity), -1.2, 1.2)
+   (from the MEDIUM band: the fine detail is not in it, so it cannot amplify the sharpening)
+2. CAS sharpen (encoded, weight cap -0.2, less in dark areas), times g, then ONE limiter against the
+   clarity-adjusted neighbourhood (margin 25% of the local range)
+3. exposure in stops: x 2^((Exposure - .5)·4 + look offset)  (+-2 stops);  white balance as linear gains (old gamma gains ^2.2)
+4. grading space (display-encoded): shadow lift, the LOOK grade (table), contrast pivoting at mid grey (.46 = 18%)
+5. vibrance in OKLab: k = 1 + 1.3·Vibrance·(1 - C/Cmax)·(1 - .65·skin), boostC
+6. keepBlack;  + bloom · Glow · 1.4 · (1 + .3·kick);  finish(rolloff = .8·Highlight rolloff, dither 1)
+7. grain only if Grain > 0 (moving), scaled by blackW
 ```
 
-9 texture reads per pixel, one RGB→HSV conversion.
+The nine looks keep their v1 grade (Cinema Print warm highlights and teal shadows, and so on: see the appendix). Their
+default slider values and a per-look exposure offset were **re-fitted numerically** to the v1.0.6 look: a coordinate
+search on exposure, contrast, vibrance, shadow lift and rolloff, minimising the mean OKLab ΔE against v1.0.6 over three
+test pictures (stage scene, test card, neon loop). Exposure stays centred at 50% for every look. The remaining
+differences are intended: highlights are no longer clipped flat, and black stays black.
 
-### 6.3 The nine looks (`lookGrade`, `l` = luma at the start of the grade)
+---
 
-| LOOK | Look | Grade (applied at step 6) |
+## 8. How it is tested
+
+[`tools/host/acceptance.py`](../tools/host/acceptance.py) runs the **real plugins** in the Linux test host (which loads
+them like Arena does) on test clips that are also in the browser preview (**Test clips**: Hues, Gold logo,
+Reds & skin, Flash & cut, Strip).
+
+| Test | Clip | Pass condition |
 |---|---|---|
-| 0 | Pro Clean | none (only the shared pipeline) |
-| 1 | Cinema Print | highlights ×(1.07, 0.99, 0.88) weighted `smoothstep(0.35, 1, l)`; shadows ×(0.84, 1, 1.1) + (0, 0.012, 0.022) weighted `smoothstep(0.5, 0, l)`; saturation 0.92 |
-| 2 | Teal & Orange | shadows ×(0.78, 1.03, 1.16) + (0, 0.01, 0.02) weighted `0.8·smoothstep(0.6, 0, l)`; highlights ×(1.14, 1, 0.8) weighted `0.7·smoothstep(0.25, 0.9, l)`; saturation 1.12 |
-| 3 | Concert Vivid | `c^1.08`; saturation 1.32; ×(1.02, 1, 1.04) |
-| 4 | Neon Night | `max(c − 0.025, 0)·1.04`; mids/highs ×(1.12, 0.82, 1.22) weighted `0.6·smoothstep(0.15, 0.7, l)`; shadows ×(0.75, 1.05, 1.25) weighted `0.7·smoothstep(0.5, 0, l)`; saturation 1.28 |
-| 5 | Golden Hour | ×(1.1, 1, 0.8); then `0.93c + (0.05, 0.035, 0.015)`; saturation 1.08 |
-| 6 | Bleach Bypass | `mix(c, l, 0.48)`; then `mix(c, c·(0.6 + 1.1l), 0.5)` |
-| 7 | HDR Pop | saturation 1.1 (its character comes from the defaults: Clarity 0.8, Shadow lift 0.45, Rolloff 0.8) |
-| 8 | Noir | monochrome `dot(c, (0.55, 0.35, 0.1))` (red-filter weights) × (1.02, 1, 0.97) |
+| Preserve black, every mode and look | Gold logo (blackout at 8–10 s) | brightest value 0/255 (control: v1 behaviour gives 3/255) |
+| Flash hold | Flash & cut | face brightness after a white flash = before, within 4% |
+| Strip metering | Strip | Ignore black: same exposure full-frame and in a thin strip (±8%); Whole picture visibly fooled (control) |
+| Three reds | Reds & skin | the closest pair keeps > 70% of its OKLab separation, at default and full boost |
+| Hue seams | Hues | largest neighbour-pixel step with Hue purify 100% < 2.5 × the one with purify 0 |
+| Alpha | stage scene with an alpha ramp | output alpha = input alpha within 1.5/255 |
+| No old frames | IM Time after a 0.6 s pause | the first frame uses only the current picture |
+| Overshoot | test card, fine + sharpen at 100% | brightness overshoot < 25/255, never below 88% of the local minimum |
+| Still picture | Reds & skin, Grain 0 | consecutive frames identical |
+| Style switch | any | the switch frame is not a compile stall |
 
-"Saturation s" = `mix(luma(c), c, s)`.
-
-### 6.4 Default slider values per look
-
-| Look | Expo | Contr | Clarity | Sharp | Vibr | Warm | Tint | Rolloff | Shadow | Glow | Grain |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Pro Clean | .50 | .55 | .45 | .55 | .35 | .50 | .50 | .55 | .20 | .12 | .05 |
-| Cinema Print | .50 | .62 | .35 | .45 | .20 | .55 | .50 | .85 | .15 | .25 | .25 |
-| Teal & Orange | .50 | .65 | .45 | .50 | .40 | .50 | .50 | .70 | .12 | .15 | .12 |
-| Concert Vivid | .52 | .70 | .55 | .60 | .55 | .50 | .50 | .50 | .05 | .45 | .03 |
-| Neon Night | .50 | .68 | .50 | .50 | .50 | .45 | .60 | .60 | .05 | .50 | .12 |
-| Golden Hour | .53 | .50 | .30 | .40 | .30 | .62 | .48 | .75 | .30 | .35 | .10 |
-| Bleach Bypass | .50 | .72 | .65 | .60 | .10 | .47 | .50 | .60 | .08 | .10 | .30 |
-| HDR Pop | .50 | .52 | .80 | .65 | .55 | .50 | .50 | .80 | .45 | .10 | .03 |
-| Noir | .50 | .68 | .55 | .55 | .00 | .50 | .50 | .70 | .10 | .15 | .35 |
+The test host cannot measure GPU time (it renders in software). **Frame time on a real GPU is still to be measured in
+Arena** (section 10).
 
 ---
 
-## 7. Cost, memory and precision
+## 9. The review items, one by one
 
-### 7.1 Per-pixel work (one pass each)
-
-| Mode | Texture reads | Heavy ALU |
+| # | Item | Done |
 |---|---|---|
-| Auto Master | ~15 | 1 gamut search (8 conversions) |
-| Ultra Detail | ~18 | – |
-| Chroma Max | 2 | 1 gamut search + 6 primary-hue conversions |
-| HDR Fusion | 4 | 1 gamut search, log2 / exp2 |
-| Motion Boost | ~220 | – |
-| Neon Amplify | 9 | 2 gamut searches |
-| Enhance (any look) | 9 | 1 RGB→HSV |
-
-Plus per frame: the copy pass (1 read per pixel), `glGenerateMipmap` on `src`, the composite (2 reads per pixel), and
-for Motion Boost one blit into the history.
-
-**These have not been timed on a real Windows GPU yet.** They were verified for correctness in a Linux test host
-(Mesa llvmpipe), which can't give meaningful timings.
-
-### 7.2 Memory at the user's biggest canvas (6420 × 1682 = 10.8 Mpx, Quality High)
-
-| Texture | Size |
-|---|---|
-| `src` RGBA8 + mips | ≈ 58 MB |
-| `out` RGBA16F | ≈ 86 MB |
-| Motion history (48 × 768 × 201 × RGBA8) | ≈ 30 MB (Motion Boost only) |
-
-### 7.3 Precision chain
-
-Arena texture (whatever Arena uses) → **8-bit** `src` (quantised here) → mips (8-bit, box-filtered gamma values)
-→ shader maths in fp32 → **half-float** `out`, clamped to [0, 1] → composite → Arena's framebuffer.
-The 8-bit `src` is the weakest link (see 8.3).
+| 1 | Reversed `smoothstep` | `imSS` replaces the built-in in every shader of every plugin (works in both directions; equal edges = step) |
+| 2 | Alpha raised by brightness | Color Engine and Enhance keep the input's alpha; **Glow fills transparent areas** switch (off by default) |
+| 3 | 8-bit intermediate | input decoded to linear in RGBA16F; mips of real light; history RGBA16F |
+| 4 | First-use compile stall | everything compiled **and drawn once** at load (`WarmUp`) |
+| 5 | Old frames reused | `uFresh` resets on style change, size change, or > 0.25 s without a call; history and meter respect it; trails also reset on a detected cut |
+| 6 | Sharpen ceiling | CAS weight capped at −0.2 (AMD's range) |
+| 7 | Wrong slice preset for this canvas | Slice layout label: "size mismatch: preset W×H, picture W×H" |
+| 8 | Saturation not neutral | `boostC`: exact at 1, never below the input, strictly increasing, eases into the limit |
+| 9 | Hue Purify seams | continuous `purifyHue` (zero at midpoints) |
+| 10 | Tint after the gamut step | tint first, one gamut step; final `gamutMap` keeps lightness and hue |
+| 11 | Repeated work | constant anchor hues; analytic gamut boundary instead of the bisection |
+| 12 | Preserve black | on by default everywhere; 0/255 measured |
+| 13 | Meter in gamma, box mips | linear 16-bit, log-average + highlight level from exact 64 × 64 means |
+| 14 | Meter fooled by black canvas | **Metering**: Ignore black / Slices / Whole picture |
+| 15 | Exposure pumping | time-based smoothing, brighter faster than darker, 0.4 s hold for flashes and blackouts |
+| 16 | Hold Auto | switch, freezes the state |
+| 17 | Sharpen after the limiter / clarity amplifies sharpening | one limiter after all detail; clarity from the medium band; less fine gain in dark areas |
+| 18 | Quality also lowers detail | style pass always full size; Quality only scales the helper passes |
+| 19 | Noise placement, moving noise at Grain 0 | still IGN dither at the very end; grain only when asked for |
+| 20 | Glow after the rolloff | glow before one hue-preserving shoulder |
+| 21 | Blocky bloom | 13-tap / tent chain with Karis average |
+| 22 | Pixel-fixed sizes | `lodR` and `uRefH`: relative to picture height or median slice height |
+| 23 | Colour maths v2 | exact sRGB, linear light, exposure in stops, grading space for the looks, bilateral HDR base; looks re-fitted |
+| 24 | Motion Boost | two-level search at ¼ and 1/16 with predictors, confidence, smoothing, frame-rate independent |
 
 ---
 
-## 8. Known limitations and candidate improvements
+## 10. Still open
 
-This is our own review of the current code, ranked roughly by value for the effort. Each has a **status** to agree or
-argue with.
-
-| # | Issue | Why it matters | Candidate fix | Effort | Our view |
-|---|---|---|---|---|---|
-| 8.1 | **No temporal smoothing of frame statistics** (auto exposure, white balance, the HDR mean) | Strobes, blackouts and hard cuts make the whole picture re-expose on the next frame: pumping and flicker on LED | Keep the stats in a 1 × 1 RGBA16F feedback texture with an exponential moving average, with a faster attack than release, and maybe a scene-cut detector that snaps | Low | **Do it first** |
-| 8.2 | **Stats come from box-filtered *gamma* mips** | Mean of encoded values ≠ mean light (Jensen's inequality): the exposure target is biased, and bright highlights count too little. NPOT mip filtering is driver-defined, and the HDR "base" is the log of a box average, not a log-average | Add a reduction pass on linear light (RGBA16F), computing log-average luminance and, ideally, a luminance histogram (median and 95th percentile instead of the mean) | Medium | Agree |
-| 8.3 | **8-bit intermediate `src`** | Input is quantised before shadow lift, exposure gain and contrast, so lifting shadows can reveal banding. The mips are 8-bit too | `src` as RGBA16F for these two plugins (about 2× its memory and bandwidth) | Low | Agree |
-| 8.4 | **Auto Master dithers before grading** | `deband` adds ±1.5/255 noise at step 4, then exposure gain (up to 3.5×), contrast and chroma amplify it | Move the dither to the very end (keep the gradient smoothing where it is) | Trivial | Agree (it's a bug) |
-| 8.5 | **Enhance mixes encodings** | Exposure, clarity, looks and ACES run on gamma values. Contrast does `c^(1/2.2)` on already-encoded values, so its pivot sits at ≈ 0.22 encoded instead of mid-grey. Sliders feel uneven across the range | Rebuild as linearise → exposure in stops → grade in a log space (ACEScct-like) → tone map → encode. The looks would need re-tuning by eye | Medium | Partly: it looks good as tuned; a rewrite must match the current looks |
-| 8.6 | **Not neutral at neutral settings** | `chromaSafe(k = 1)` still compresses saturated colours (`Cs·tanh(C/Cs) < C`). HDR Fusion and Neon always apply the filmic curve | Start the knee above a threshold (e.g. linear up to 0.8·Cs, then tanh), and add a true "0 = bypass" for the tone curve | Low | Agree |
-| 8.7 | **Bloom from box mips** | The glow in Auto Master, Neon and Enhance reads box-filtered mips: blocky, and it can shimmer ("mip popping") as content moves | A proper bloom chain: 13-tap downsample + tent upsample (Jimenez, CoD: AW, 2014) or dual Kawase, on linear light | Medium | Agree; visible on LED walls |
-| 8.8 | **Motion estimation is brute force and mismatched** | 196 reads per pixel; the 4-probe "block" is tiny (aperture problem, noisy vectors); probes come from mip 1 while the history is 768 px wide; no spatial or temporal coherence; thresholds are per frame, so behaviour depends on the frame rate | A separate motion-vector pass at ¼–⅛ resolution (hierarchical block matching or pyramidal Lucas–Kanade) into an RG16F texture, smoothed, with last frame's vectors as predictors; normalise by frame time | Medium–high | Agree; the biggest speed and quality win for Motion Boost |
-| 8.9 | **Repeated constant work** | Chroma Max recomputes the 6 primary hues per pixel; every `chromaSafe` runs an 8-step bisection | Hard-code the 6 hues; replace the bisection with Ottosson's analytic gamut intersection (`find_cusp` / `find_gamut_intersection`) or a small precomputed (L, h) → Cmax texture | Low | Agree |
-| 8.10 | **Sharpening strength ceiling** | At 100%, CAS weight −0.24 gives a ÷0.04 normalisation: strong ringing risk, beyond AMD's CAS range | Cap at about −0.2, and/or use the full 3 × 3 CAS window | Trivial | Agree |
-| 8.11 | **Transfer function and luma** | `pow 2.2` instead of the piecewise sRGB curve; Rec.709 luma weights applied to encoded values in several places | Use the exact sRGB EOTF/OETF; compute luminance in linear light | Low | Minor; agree |
-| 8.12 | **Single pass, so limited filters** | HDR Fusion's base is a mip blend plus an edge hack, not edge-preserving | Two or three passes: a guided filter or bilateral grid for the base (Durand–Dorsey / Paris), or exposure fusion with Laplacian pyramids (Mertens) | Medium–high | Worth it for HDR Fusion |
-| 8.13 | **Quality < High also lowers detail** | Everything renders at q × size and is bilinear-upscaled in the composite, which defeats Ultra Detail | For the detail modes, keep the detail stages at full size and only lower the cost of the expensive stages | Medium | Agree |
-| 8.14 | **Lazy shader compilation** | The first switch to a style mid-show compiles a big shader: a visible hitch | Compile all styles at `InitGL`, or warm up in the background | Low | Agree |
-| 8.15 | **"Resolution" is perceptual only** | No real super-resolution: the plugin only sees the already-upscaled frame | Spatial: edge-adaptive reconstruction like FSR 1 EASU *before* Arena's upscale would need the clip's native frame (to check: what resolution does a clip effect receive?). Temporal: jittered accumulation needs real sub-pixel motion. Learned SR (ESRGAN-class) is too heavy for this setting | Research | Open question |
-| 8.16 | **Alpha convention** | Colour maths is done on RGB as if alpha were straight; if Arena hands over premultiplied RGB, keyed or transparent edges get graded as darker colours | Confirm Arena's convention; if premultiplied: un-premultiply → process → re-premultiply | Low | Needs checking in Arena |
-| 8.17 | **Output clamped to [0, 1]** | No HDR or over-white output even on float compositions | Optional unclamped path when Arena's composition is 16-bit float | Low | Low priority |
+- **Speed on a real GPU** (RTX 4060 at 6420 × 1682). The pass costs are small (meter 2 × 64², bloom ≈ ⅓ of a frame in
+  total, HDR ⅛, motion ¼), but this must be measured in Arena. The Quality setting scales the helper passes.
+- **Premultiplied alpha.** The plugins now keep the input alpha, which is safe either way. If Arena hands over
+  premultiplied colour, transparent edges are still graded as darker colours. To confirm in Arena with a soft logo.
+- **Real resolution increase (review 8.15).** A plugin only sees the picture Arena hands it, already scaled to the
+  layer or composition size. The **Quality** control now shows that size (for example "High - 1920x1080"), so you can
+  check in Arena whether a clip effect receives the clip's own size. If it does, an edge-adaptive upscale (FSR 1
+  EASU-like) before Arena's own scaling becomes possible. Temporal super-resolution needs real sub-pixel motion and
+  jitter control, and learned super-resolution (ESRGAN class) is too heavy for live use. Not implemented: research
+  only.
+- **HDR base** uses a separable approximation of the bilateral filter (fast, small cross artefacts possible on thin
+  diagonal edges at large Local scale).
+- **Motion vectors** are integer-texel at ¼ size (no sub-pixel refinement), so very slow motion reads as still.
 
 ---
 
-## 9. How to change and test something
+## 11. Appendix: full shader source
 
-1. Edit the shader in [`preview/index.html`](../preview/index.html) (`ENGINE_LIB`, `ENH_LIB` or the `eng-*` / `enh-*`
-   entries). Open the page in a browser: **Test card**, **Your clip…** and **Split view** let you compare.
-2. Export and generate:
-   ```bash
-   node tools/gen/export.js preview/index.html tools/gen/effects.json
-   ```
-   ```bash
-   python3 tools/gen/generate.py
-   ```
-3. Linux test build (renders every style through the real plugin and checks GL state):
-   ```bash
-   cmake -S . -B build/linux -DIM_BUILD_TEST_HOST=ON && cmake --build build/linux -j
-   ```
-   ```bash
-   DISPLAY=:99 python3 tools/host/run_all.py build/linux build/linux/shots ColorEngine
-   ```
-4. Push to `main`: GitHub Actions builds the Windows DLLs and publishes a release.
+Copied from `tools/gen/effects.json`, the exact text the plugins compile. The shared prelude (uniforms, `imSS`,
+`luma`, `hist`, `sliceCover` …) is in [`src/generated/prelude.inc`](../src/generated/prelude.inc).
 
-**For a reviewer:** please refer to the item numbers in section 8 (agree / disagree / change), and add new items with
-the same columns (issue, why it matters, fix, effort).
-
----
-
-## 10. Appendix: full shader source
-
-Copied from `tools/gen/effects.json` (the exact text the plugins compile), so line-level comments can refer to it.
-The shared prelude (uniforms, `luma`, `src`, `h21`, `kick` …) is in [`src/generated/prelude.inc`](../src/generated/prelude.inc).
-
-### 10.1 ENGINE_LIB (shared by all six Engine modes)
+### 11.1 Colour core: CORE2 + LIB2 (shared by every mode and look)
 
 ```glsl
-/* ---------- IMMINENCE Colour & Detail Engine: shared stages ---------- */
-vec3 toLin(vec3 c){return pow(max(c,0.),vec3(2.2));}
-vec3 toGam(vec3 c){return pow(max(c,0.),vec3(1./2.2));}
-// OKLab: a perceptual colour space where equal steps look equal to the eye (Ottosson 2020)
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
 vec3 lin2ok(vec3 c){
   c=max(c,0.);
   float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
@@ -642,234 +465,577 @@ vec3 ok2lin(vec3 c){
   l=l*l*l;m=m*m*m;s=s*s*s;
   return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
 }
-bool inGamut(vec3 lab){vec3 r=ok2lin(lab);return min(r.r,min(r.g,r.b))>=-1e-4&&max(r.r,max(r.g,r.b))<=1.0001;}
-// largest chroma the screen can show for this lightness and hue: bisection search, 8 steps
-float maxChroma(float L,float h){
-  float lo=0.,hi=.37;vec2 d=vec2(cos(h),sin(h));
-  for(int i=0;i<8;i++){float m=(lo+hi)*.5;if(inGamut(vec3(L,m*d)))lo=m;else hi=m;}
-  return lo;
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
 }
-// raise chroma by k but never past what the screen can show (soft knee with tanh)
-vec3 chromaSafe(vec3 lin,float k,float safety){
-  vec3 lab=lin2ok(lin);float C=length(lab.yz);
-  if(C<1e-5)return lin;
-  float h=atan(lab.z,lab.y);
-  float Cn=C*k;
-  float Cs=max(maxChroma(lab.x,h)*.97,1e-4);
-  float Cf=mix(Cn,Cs*tanh(min(Cn/Cs,8.)),safety);
-  return max(ok2lin(vec3(lab.x,Cf*cos(h),Cf*sin(h))),0.);
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
 }
-// whole-frame statistics from the top of the mip pyramid: one texture read per pixel
-vec3 frameMean(){return toLin(textureLod(uSrc,vec2(.5),14.).rgb);}
-// local min / max of the 3x3 neighbourhood: used to stop sharpening from making halos
-void neigh(vec2 uv,vec2 px,out vec3 c,out vec3 N,out vec3 S,out vec3 E,out vec3 W,out vec3 mn,out vec3 mx){
-  c=src(uv).rgb;N=src(uv+vec2(0.,px.y)).rgb;S=src(uv-vec2(0.,px.y)).rgb;E=src(uv+vec2(px.x,0.)).rgb;W=src(uv-vec2(px.x,0.)).rgb;
-  mn=min(c,min(min(N,S),min(E,W)));mx=max(c,max(max(N,S),max(E,W)));
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
 }
-// edge-directed anti-aliasing (FXAA-style): finds the edge direction and averages along it to remove jaggies
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
 vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
-  float lNW=luma(src(uv+vec2(-px.x,px.y)).rgb),lNE=luma(src(uv+px).rgb),lSW=luma(src(uv-px).rgb),lSE=luma(src(uv+vec2(px.x,-px.y)).rgb);
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
   float lM=luma(c);
   float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
   if(lMax-lMin<max(.03,lMax*.1))return c;
   vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
   float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
   dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
-  vec3 a=.5*(src(uv+dir*(1./3.-.5)).rgb+src(uv+dir*(2./3.-.5)).rgb);
-  vec3 b=a*.5+.25*(src(uv-dir*.5).rgb+src(uv+dir*.5).rgb);
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
   float lb=luma(b);
   return(lb<lMin||lb>lMax)?a:b;
 }
-// multi-scale detail reconstruction: boosts fine, medium and large detail separately, guards flat noisy areas,
-// then clamps to the local min/max so edges get crisper without bright or dark halos
-vec3 detailRecon(vec2 uv,vec3 c,vec3 mn,vec3 mx,float fine,float med,float large,float halo,float guard){
-  vec3 b1=textureLod(uSrc,uv,1.).rgb,b2=textureLod(uSrc,uv,2.5).rgb,b3=textureLod(uSrc,uv,4.5).rgb;
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
   float flatness=1.-smoothstep(.008,.06,length(b1-b2));
-  vec3 d=(c-b1)*fine*1.8*(1.-flatness*guard)+(b1-b2)*med*1.4+(b2-b3)*large*1.1;
-  vec3 r=c+d;
-  vec3 marg=(mx-mn)*mix(.5,.03,halo)+.003;
-  return clamp(r,max(mn-marg*.35,mn*.88),mx+marg);
-}
-// contrast-adaptive sharpening (CAS-style): sharpens more where there is little contrast already
-vec3 adaptiveSharpen(vec3 c,vec3 N,vec3 S,vec3 E,vec3 W,vec3 mn,vec3 mx,float amt){
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 w=-amp*mix(0.,.24,amt);
-  return max((c+(N+S+E+W)*w)/(1.+4.*w),0.);
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
 }
-// gradient-aware debanding: smooths 8-bit steps in soft gradients and adds triangle-shaped dither
-vec3 deband(vec2 uv,vec3 c,float amt){
-  vec3 b1=textureLod(uSrc,uv,1.5).rgb,b2=textureLod(uSrc,uv,3.).rgb;
-  float smooth_=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
-  float n=h21(uv*uRes+fract(uTime*7.)*91.)+h21(uv*uRes*1.37+fract(uTime*5.)*53.)-1.;
-  return mix(c,b1,smooth_*amt*.7)+n*amt*(1.5/255.);
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
 }
-vec3 filmic(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 ```
 
-### 10.2 Auto Master (`eng-auto`)
+### 11.2 Meter (mA, mB, st)
+
+```glsl
+// ---- pass mA  size ['fixed', 64, 64], mips  inputs {}
+#define METER_MODE (uP9)
+
+float meterW(vec2 uv,float Y){
+  float m=floor(clamp(METER_MODE,0.,1.)*2.99);
+  if(m>1.5)return 1.;
+  if(m>.5&&uLayout>.5)return sliceCover(uv);
+  return smoothstep(.0002,.0015,Y);
+}
+vec2 meterOff(int i){vec2 q=.25/uRes;return vec2(i==0||i==2?-q.x:q.x,i<2?-q.y:q.y);}
+float meterLod(){return max(log2(max(uSrcRes.x,uSrcRes.y)/64.)-1.,0.);}
+
+vec4 pass(vec2 uv){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec2 p=uv+meterOff(i);vec3 c=textureLod(uSrc,p,meterLod()).rgb;float w=meterW(p,lumL(c));a+=vec4(c*w,w);}return a*.25;}
+// ---- pass mB  size ['fixed', 64, 64], mips  inputs {}
+#define METER_MODE (uP9)
+
+float meterW(vec2 uv,float Y){
+  float m=floor(clamp(METER_MODE,0.,1.)*2.99);
+  if(m>1.5)return 1.;
+  if(m>.5&&uLayout>.5)return sliceCover(uv);
+  return smoothstep(.0002,.0015,Y);
+}
+vec2 meterOff(int i){vec2 q=.25/uRes;return vec2(i==0||i==2?-q.x:q.x,i<2?-q.y:q.y);}
+float meterLod(){return max(log2(max(uSrcRes.x,uSrcRes.y)/64.)-1.,0.);}
+
+vec4 pass(vec2 uv){vec4 a=vec4(0.);for(int i=0;i<4;i++){vec2 p=uv+meterOff(i);float Y=lumL(textureLod(uSrc,p,meterLod()).rgb);float w=meterW(p,Y);a+=vec4(log2(max(Y,1e-5))*w,Y*Y*Y*Y*w,0.,0.);}return a*.25;}
+// ---- pass st  size ['fixed', 4, 1], f32, feedback  inputs {'uMA': 'mA', 'uMB': 'mB', 'uSt': 'st@prev'}
+#define SPEED (uP10)
+#define HOLD (uP11)
+
+// texel 0: adapted log2 brightness, hold timer, frames since a hard change, ready
+// texel 1: adapted mean colour (for white balance), valid
+// texel 2: adapted log2 highlight level, -, last raw measurement, ready
+vec4 pass(vec2 uv){
+  int x=int(gl_FragCoord.x);
+  vec4 A=textureLod(uMA,vec2(.5),12.),B=textureLod(uMB,vec2(.5),12.);
+  bool valid=A.w>.02;
+  float meas=valid?B.x/A.w:0.;vec3 rgb=valid?A.rgb/A.w:vec3(0.);float p4=valid?.25*log2(max(B.y/A.w,1e-20)):0.;
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0),s1=texelFetch(uSt,ivec2(1,0),0),s2=texelFetch(uSt,ivec2(2,0),0);
+  bool init=uFresh<1.5||s0.w<.5;
+  float adapt=s0.x,hold=s0.y;vec3 argb=s1.rgb;float ap4=s2.x;
+  float ready=init?0.:1.;
+  if(init){if(valid){adapt=meas;argb=rgb;ap4=p4;hold=0.;ready=1.;}}
+  else if(HOLD<.5&&valid){
+    float diff=meas-adapt;
+    bool big=abs(diff)>1.;
+    hold=big?hold+uDT:0.;
+    float tau=diff>0.?.6:1.4;
+    if(big)tau=hold<.4?1e9:.25;
+    float a=1.-exp(-uDT*mix(.25,4.,clamp(SPEED,0.,1.))/tau);
+    adapt+=diff*a;argb=mix(argb,rgb,a);ap4=mix(ap4,p4,a);
+  }
+  float since=(!init&&valid&&abs(meas-s2.z)>1.5)?0.:s0.z+1.;
+  if(x==0)return vec4(adapt,hold,since,ready);
+  if(x==1)return vec4(argb,valid?1.:s1.w);
+  return vec4(ap4,0.,valid?meas:s2.z,ready);
+}
+```
+
+### 11.3 Bloom (b1 … b6, u5 … u1)
+
+```glsl
+// ---- pass b1  size ['div', 2]  inputs {}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.35)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);}
+// ---- pass b2  size ['div', 4]  inputs {'uIn': 'b1'}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}
+// ---- pass b3  size ['div', 8]  inputs {'uIn': 'b2'}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}
+// ---- pass b4  size ['div', 16]  inputs {'uIn': 'b3'}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}
+// ---- pass b5  size ['div', 32]  inputs {'uIn': 'b4'}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}
+// ---- pass b6  size ['div', 64]  inputs {'uIn': 'b5'}
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);}
+```
+
+### 11.4 HDR base (hl, hx, hy)
+
+```glsl
+// ---- pass hl  size ['div', 8]  inputs {}
+vec4 pass(vec2 uv){
+  float l=max(log2(uSrcRes.x/uRes.x)-2.,0.);vec2 d=exp2(l)/uSrcRes;float s=0.;
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(-d.x,-d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(d.x,-d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(-d.x,d.y),l).rgb),1e-5));
+  s+=log2(max(lumL(textureLod(uSrc,uv+vec2(d.x,d.y),l).rgb),1e-5));
+  return vec4(s*.25,0.,0.,1.);
+}
+// ---- pass hx  size ['div', 8]  inputs {'uIn': 'hl'}
+#define DIR vec2(1.,0.)
+#define SCALE (uP4)
+
+vec4 pass(vec2 uv){
+  vec2 ts=vec2(textureSize(uIn,0));
+  float frac=mix(.015,.08,clamp(SCALE,0.,1.))*(uRefH/uSrcRes.y);
+  float stp=max(frac*ts.y/4.,.5);
+  float c=textureLod(uIn,uv,0.).r;float s=0.,ws=0.;
+  for(int i=-4;i<=4;i++){float fi=float(i);float v=textureLod(uIn,uv+DIR*fi*stp/ts,0.).r;float w=exp(-fi*fi/8.)*exp(-(v-c)*(v-c)/1.28);s+=v*w;ws+=w;}
+  return vec4(s/ws,0.,0.,1.);
+}
+// ---- pass hy  size ['div', 8]  inputs {'uIn': 'hx'}
+#define DIR vec2(0.,1.)
+#define SCALE (uP4)
+
+vec4 pass(vec2 uv){
+  vec2 ts=vec2(textureSize(uIn,0));
+  float frac=mix(.015,.08,clamp(SCALE,0.,1.))*(uRefH/uSrcRes.y);
+  float stp=max(frac*ts.y/4.,.5);
+  float c=textureLod(uIn,uv,0.).r;float s=0.,ws=0.;
+  for(int i=-4;i<=4;i++){float fi=float(i);float v=textureLod(uIn,uv+DIR*fi*stp/ts,0.).r;float w=exp(-fi*fi/8.)*exp(-(v-c)*(v-c)/1.28);s+=v*w;ws+=w;}
+  return vec4(s/ws,0.,0.,1.);
+}
+```
+
+### 11.5 Motion (ml, mc, mf, ms, md, mst)
+
+```glsl
+// ---- pass ml  size ['div', 4], mips, feedback  inputs {}
+vec4 pass(vec2 uv){return vec4(luma(toGam(textureLod(uSrc,uv,max(log2(uSrcRes.x/uRes.x),0.)).rgb)),0.,0.,1.);}
+// ---- pass mc  size ['div', 16]  inputs {'uML': 'ml', 'uMP': 'ml@prev'}
+#define RANGE (uP5)
+
+vec4 pass(vec2 uv){
+  vec2 d=4./vec2(textureSize(uML,0));
+  float cur[9];
+  for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;cur[k]=textureLod(uML,uv+q,2.).r;}
+  float stp=mix(.5,1.5,clamp(RANGE,0.,1.));
+  float bc=1e9;vec2 bo=vec2(0.);
+  for(int j=-4;j<=4;j++)for(int i=-4;i<=4;i++){
+    vec2 o=vec2(float(i),float(j))*stp*d;float c=0.;
+    for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;c+=abs(cur[k]-textureLod(uMP,uv+q+o,2.).r);}
+    c+=.003*length(vec2(float(i),float(j)));
+    if(c<bc){bc=c;bo=o;}
+  }
+  return vec4(bo,bc/9.,1.);
+}
+// ---- pass mf  size ['div', 4], feedback  inputs {'uML': 'ml', 'uMP': 'ml@prev', 'uMC': 'mc', 'uMF': 'mf@prev'}
+float costAt(vec2 uv,vec2 o,float cur[9],vec2 d){float c=0.;for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;c+=abs(cur[k]-textureLod(uMP,uv+q+o,0.).r);}return c;}
+vec4 pass(vec2 uv){
+  vec2 d=1./vec2(textureSize(uML,0));
+  float cur[9];float lo=1e9,hi=-1e9;
+  for(int k=0;k<9;k++){vec2 q=vec2(float(k%3)-1.,float(k/3)-1.)*d;cur[k]=textureLod(uML,uv+q,0.).r;lo=min(lo,cur[k]);hi=max(hi,cur[k]);}
+  vec2 dc=1./vec2(textureSize(uMC,0));
+  vec2 cand[7];
+  cand[0]=vec2(0.);cand[1]=textureLod(uMC,uv,0.).xy;
+  cand[2]=textureLod(uMC,uv+vec2(dc.x,0.),0.).xy;cand[3]=textureLod(uMC,uv-vec2(dc.x,0.),0.).xy;
+  cand[4]=textureLod(uMC,uv+vec2(0.,dc.y),0.).xy;cand[5]=textureLod(uMC,uv-vec2(0.,dc.y),0.).xy;
+  cand[6]=uFresh>1.5?textureLod(uMF,uv,0.).xy:vec2(0.);
+  float bc=1e9;vec2 bo=vec2(0.);
+  for(int i=0;i<7;i++){float c=costAt(uv,cand[i],cur,d)+.0002*length(cand[i]/d);if(c<bc){bc=c;bo=cand[i];}}
+  vec2 b0=bo;
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 o=b0+vec2(float(i),float(j))*d;float c=costAt(uv,o,cur,d)+.0002*length(o/d);if(c<bc){bc=c;bo=o;}}
+  float conf=(1.-smoothstep(.01,.06,bc/9.))*smoothstep(.01,.05,hi-lo);
+  return vec4(bo,bc/9.,conf);
+}
+// ---- pass ms  size ['div', 4]  inputs {'uMF': 'mf'}
+vec4 pass(vec2 uv){
+  vec2 d=1./vec2(textureSize(uMF,0));vec2 s=vec2(0.);float ws=0.,cs=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec4 m=textureLod(uMF,uv+vec2(float(i),float(j))*d,0.);float w=m.w+1e-3;s+=m.xy*w;ws+=w;cs+=m.w;}
+  return vec4(s/ws,cs/9.,1.);
+}
+// ---- pass md  size ['div', 16], mips  inputs {'uML': 'ml', 'uMP': 'ml@prev'}
+vec4 pass(vec2 uv){return vec4(abs(textureLod(uML,uv,2.).r-textureLod(uMP,uv,2.).r),0.,0.,1.);}
+// ---- pass mst  size ['fixed', 1, 1], f32, feedback  inputs {'uMD': 'md', 'uSelf': 'mst@prev'}
+vec4 pass(vec2 uv){float diff=textureLod(uMD,vec2(.5),12.).r;float prev=texelFetch(uSelf,ivec2(0),0).x;return vec4((uFresh<1.5||diff>.12)?0.:prev+1.,diff,0.,1.);}
+```
+
+### 11.6 Auto Master (`eng-auto`)
 
 ```glsl
 vec3 fx(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
-  c=detailRecon(uv,c,mn,mx,uP3*.8,uP3*.6,uP3*.25,.9,.7);
-  c=adaptiveSharpen(c,N,S,E,W,mn,mx,uP3*.6);
-  c=deband(uv,c,uP8);
-  vec3 lin=toLin(c);
-  vec3 avg=frameMean();float avgY=max(luma(avg),1e-3);
-  float expo=clamp(.2/avgY,.4,3.5);
-  lin*=mix(1.,expo,uP0);
-  float castAmt=(max(avg.r,max(avg.g,avg.b))-min(avg.r,min(avg.g,avg.b)))/max(max(avg.r,max(avg.g,avg.b)),1e-3);
+  vec3 l0=lin(uv);
+  float dt=uP3;
+  vec3 e=detailEnc(uv,0.,dt*.8,dt*.6,dt*.25,.9,.7,dt*.6);
+  e=debandEnc(uv,e,uP8);
+  vec3 c=toLin(e);
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0),s1=texelFetch(uSt,ivec2(1,0),0),s2=texelFetch(uSt,ivec2(2,0),0);
+  float has=step(.5,s0.w);
+  float mean=exp2(s0.x),p4=exp2(s2.x);
+  // exposure: bring the metered mid-tone to 18% grey, but never lift so far that the brightest parts blow out
+  float expo=clamp(.18/max(mean,1e-4),.4,3.5);
+  expo=min(expo,max(1.,1.15/max(p4,1e-4)));
+  expo=mix(1.,expo,uP0*has);
+  c*=expo;
+  // white balance (grey world), only when the metered picture is roughly neutral: a red concert wash is left alone
+  vec3 avg=s1.rgb;float aY=max(lumL(avg),1e-4);
+  float castAmt=(maxc(avg)-minc(avg))/max(maxc(avg),1e-4);
   float neutral=1.-smoothstep(.12,.45,castAmt);
-  vec3 gains=clamp(vec3(avgY)/max(avg,vec3(1e-3)),.7,1.45);
-  lin*=mix(vec3(1.),gains,uP1*neutral);
-  float lc=length(toLin(textureLod(uSrc,uv,2.).rgb)-toLin(textureLod(uSrc,uv,6.).rgb));
+  vec3 gains=clamp(vec3(aY)/max(avg,vec3(1e-4)),.7,1.45);
+  c*=mix(vec3(1.),gains,uP1*neutral*has);
+  // adaptive contrast around the picture's own mid-tone, stronger where the picture is flat
+  float lc=length(linL(uv,lodR(2.))-linL(uv,lodR(6.)));
   float need=1.-smoothstep(.02,.25,lc);
-  float pivot=clamp(luma(toGam(avg*mix(1.,expo,uP0))),.15,.55);
-  vec3 g=toGam(lin);g=pivot+(g-pivot)*(1.+uP2*.6*need+uP2*.15);lin=toLin(g);
-  float Y=luma(lin);
-  lin+=uP6*.25*(1.-smoothstep(0.,.25,Y))*(lin+.01);
-  lin=chromaSafe(lin,1.+uP4*1.2,1.);
-  lin=mix(min(lin,1.),filmic(lin*1.1),uP5);
-  vec3 b=toLin(textureLod(uSrc,uv,4.).rgb)*.5+toLin(textureLod(uSrc,uv,6.).rgb)*.5;
-  lin+=max(b-.35,0.)*uP7*1.5;
-  return toGam(lin);
+  float pv=toGam(vec3(has>.5?clamp(mean*expo,.02,.3):.18)).x;
+  vec3 g=toGam(c);g=pv+(g-pv)*(1.+uP2*.6*need+uP2*.15);c=toLin(g);
+  float Y=lumL(c);
+  c+=uP6*.25*(1.-smoothstep(0.,.25,Y))*(c+.01);
+  c=chromaBoost(c,1.+uP4*1.2,1.);
+  c=keepBlack(c,l0,uP12);
+  c+=texture(uBloom,uv).rgb*uP7*1.5;
+  return finish(c,uP5,l0,uP12,uP8);
 }
 ```
 
-### 10.3 Ultra Detail (`eng-detail`)
+### 11.7 Ultra Detail (`eng-detail`)
 
 ```glsl
 vec3 fx(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
-  c=mix(c,edgeAA(uv,px,c),uP0);
-  c=detailRecon(uv,c,mn,mx,uP1,uP2,uP3,uP4,uP5);
-  c=adaptiveSharpen(c,N,S,E,W,mn,mx,uP6);
-  return deband(uv,c,uP7);
+  vec3 l0=lin(uv);
+  vec3 e=detailEnc(uv,uP0,uP1,uP2,uP3,uP4,uP5,uP6);
+  e=debandEnc(uv,e,uP7);
+  return finish(keepBlack(toLin(e),l0,uP8),0.,l0,uP8,uP7);
 }
 ```
 
-### 10.4 Chroma Max (`eng-chroma`)
+### 11.8 Chroma Max (`eng-chroma`)
 
 ```glsl
+// hues of the six screen primaries and secondaries in OKLab (R, Y, G, C, B, M), in order around the circle
+const float H0=.5102275,H1=1.9158346,H2=2.4870129,H3=3.3993597,H4=4.6085772,H5=5.7310228;
+// smooth pull toward the nearest anchors: zero at each anchor and exactly at the midpoint between two, strongest in
+// between, never folds hues over each other (k <= 1). A gradient stays a gradient.
+float purifyHue(float h,float k){
+  h=mod(h,TAU);float a,b;
+  if(h<H0){a=H5-TAU;b=H0;}else if(h<H1){a=H0;b=H1;}else if(h<H2){a=H1;b=H2;}
+  else if(h<H3){a=H2;b=H3;}else if(h<H4){a=H3;b=H4;}else if(h<H5){a=H4;b=H5;}else{a=H5;b=H0+TAU;}
+  float t=(h-a)/(b-a);t-=k*sin(TAU*t)/TAU;return a+t*(b-a);
+}
 vec3 fx(vec2 uv){
-  vec3 lin=toLin(src(uv).rgb);
-  vec3 lab=lin2ok(lin);
-  float C=length(lab.yz),h=atan(lab.z,lab.y);
-  float best=1e3,target=h;
-  for(int i=0;i<6;i++){
-    vec3 pc=i==0?vec3(1.,0.,0.):i==1?vec3(1.,1.,0.):i==2?vec3(0.,1.,0.):i==3?vec3(0.,1.,1.):i==4?vec3(0.,0.,1.):vec3(1.,0.,1.);
-    vec3 pl=lin2ok(pc);float ph=atan(pl.z,pl.y);
-    float dd=atan(sin(ph-h),cos(ph-h));
-    if(abs(dd)<abs(best)){best=dd;target=ph;}
-  }
-  float skin=smoothstep(.45,0.,abs(atan(sin(h-.9),cos(h-.9))))*smoothstep(.02,.06,C)*uP3;
-  h+=best*uP1*.6*(1.-skin);
-  vec3 lc=lin2ok(toLin(textureLod(uSrc,uv,5.).rgb));float Cl=length(lc.yz);
-  float Cn=C*(1.+uP0*1.6*(1.-skin*.7))+(C-Cl)*uP2*1.5;
-  Cn=max(Cn,0.);
+  vec3 l0=lin(uv);vec3 lab=lin2ok(l0);float C=length(lab.yz);float h=atan(lab.z,lab.y);
+  float skin=(1.-smoothstep(0.,.45,abs(atan(sin(h-.9),cos(h-.9)))))*smoothstep(.02,.06,C)*uP3;
+  h=purifyHue(h,clamp(uP1,0.,1.)*(1.-skin));
+  float Cl=length(lin2ok(linL(uv,lodR(5.))).yz);
   float L=lab.x*mix(.8,1.2,uP5);
-  float Cs=max(maxChroma(L,h)*.97,1e-4);
-  float Cf=mix(Cn,Cs*tanh(min(Cn/Cs,8.)),uP4);
-  vec3 o=vec3(L,Cf*cos(h),Cf*sin(h));
+  float Cw=max(C*(1.+uP0*1.6*(1.-skin*.7))+(C-Cl)*uP2*1.5,0.);
+  // the split-tone tint is added to the wanted colour BEFORE the one gamut step
+  vec2 ab=Cw*vec2(cos(h),sin(h));
   float tA=uP6*TAU,tB=uP7*TAU;
-  o.yz+=vec2(cos(tA),sin(tA))*.04*uP8*smoothstep(.55,.1,L)+vec2(cos(tB),sin(tB))*.04*uP8*smoothstep(.45,.9,L);
-  return toGam(max(ok2lin(o),0.));
+  ab+=vec2(cos(tA),sin(tA))*.04*uP8*(1.-smoothstep(.1,.55,L))+vec2(cos(tB),sin(tB))*.04*uP8*smoothstep(.45,.9,L);
+  float C2=length(ab);vec2 d=C2>1e-6?ab/C2:vec2(1.,0.);
+  float Cs=okMaxC(clamp(L,0.,1.),d.x,d.y)*.99;
+  float Cf=C2;
+  if(C2>C){float room=max(Cs,C)-C;Cf=room<1e-5?C:C+room*easeRoom((C2-C)/room);}
+  Cf=mix(C2,Cf,uP4);
+  vec3 c=ok2lin(vec3(L,Cf*d));
+  return finish(keepBlack(c,l0,uP9),0.,l0,uP9,0.);
 }
 ```
 
-### 10.5 HDR Fusion (`eng-hdr`)
+### 11.9 HDR Fusion (`eng-hdr`)
 
 ```glsl
+// joint bilateral upsample: the 4 nearest low-res base values, weighted by distance AND by how close their
+// brightness is to this pixel's, so the base follows edges at full resolution
+float baseAt(vec2 uv,float lY){
+  vec2 ts=vec2(textureSize(uHB,0));vec2 f=uv*ts-.5;vec2 i0=floor(f);vec2 fr=f-i0;float s=0.,ws=0.;
+  for(int j=0;j<2;j++)for(int i=0;i<2;i++){
+    ivec2 q=ivec2(clamp(i0+vec2(float(i),float(j)),vec2(0.),ts-1.));
+    float b=texelFetch(uHB,q,0).r;
+    float wb=(i==0?1.-fr.x:fr.x)*(j==0?1.-fr.y:fr.y);
+    float w=wb*exp(-(lY-b)*(lY-b)/.72)+1e-4*wb;
+    s+=b*w;ws+=w;
+  }
+  return s/max(ws,1e-6);
+}
 vec3 fx(vec2 uv){
-  vec3 lin=toLin(src(uv).rgb);
-  float Y=max(luma(lin),1e-4),lY=log2(Y);
-  float l1=mix(3.,5.,uP4),l2=l1+2.;
-  float b1=log2(max(luma(toLin(textureLod(uSrc,uv,l1).rgb)),1e-4));
-  float b2=log2(max(luma(toLin(textureLod(uSrc,uv,l2).rgb)),1e-4));
-  float base=mix(b1,b2,.5);
-  base=mix(base,lY,smoothstep(.8,2.5,abs(lY-b1)));
-  float det=clamp(lY-base,-2.,2.);
-  float mean=log2(max(luma(frameMean()),1e-4));
-  float nb=mean+(base-mean)*mix(1.,.3,uP0);
-  nb+=uP2*max(0.,-2.-base)*.45-uP3*max(0.,base+.6)*.45;
+  vec3 l0=lin(uv);float Y=max(lumL(l0),1e-5);float lY=log2(Y);
+  float base=baseAt(uv,lY);
+  float det=clamp(lY-base,-2.5,2.5);
+  vec4 s0=texelFetch(uSt,ivec2(0,0),0);
+  float mean=s0.w>.5?s0.x:log2(.18);
+  // the anchor the light range is squeezed toward: near 18% grey in a dark show, near the picture's own mid-tone in
+  // a bright one, so shadows come up and the subject (a face, a logo) keeps its brightness
+  float pivot=clamp(mix(mean,log2(.18),.7),log2(.06),log2(.3));
+  float nb=pivot+(base-pivot)*mix(1.,.3,uP0);
+  nb+=.45*uP2*max(0.,(pivot-2.)-base)-.45*uP3*max(0.,base-(pivot+1.5));
+  nb=pivot+(nb-pivot)*mix(.8,1.3,uP6);
   float oY=exp2(nb+det*mix(1.,2.4,uP1));
-  vec3 o=lin*clamp(oY/Y,0.,8.);
-  o=chromaSafe(o,1.+uP5,1.);
-  vec3 g=toGam(filmic(o*1.2));
-  g=.5+(g-.5)*mix(.8,1.4,uP6);
-  return g;
+  vec3 c=l0*clamp(oY/Y,0.,16.);
+  c=chromaBoost(c,1.+uP5,1.);
+  return finish(keepBlack(c,l0,uP10),.7,l0,uP10,0.);
 }
 ```
 
-### 10.6 Motion Boost (`eng-motion`)
+### 11.10 Motion Boost (`eng-motion`)
 
 ```glsl
 vec3 fx(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c,N,S,E,W,mn,mx;neigh(uv,px,c,N,S,E,W,mn,mx);
-  float stp=mix(1.5,6.,uP5);
-  vec2 t1=vec2(px.x*3.,0.),t2=vec2(0.,px.y*3.);
-  float q0=luma(textureLod(uSrc,uv,1.).rgb),q1=luma(textureLod(uSrc,uv+t1,1.).rgb),q2=luma(textureLod(uSrc,uv+t2,1.).rgb),q3=luma(textureLod(uSrc,uv-t1-t2,1.).rgb);
-  vec2 mv=vec2(0.);float best=1e9;
-  for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){
-    vec2 o=vec2(float(i),float(j))*stp*px;
-    float cost=abs(q0-luma(hist(uv+o,1.)))+abs(q1-luma(hist(uv+o+t1,1.)))+abs(q2-luma(hist(uv+o+t2,1.)))+abs(q3-luma(hist(uv+o-t1-t2,1.)));
-    cost+=length(vec2(float(i),float(j)))*.004;
-    if(cost<best){best=cost;mv=o;}
-  }
-  float diff=abs(luma(c)-luma(hist(uv,1.)));
-  float moving=smoothstep(mix(.12,.01,uP0),mix(.3,.06,uP0),diff)*smoothstep(.2,1.5,length(mv/px)/stp);
+  vec3 c=lin(uv);
+  vec3 m=texture(uMS,uv).xyz;
+  float dt=clamp(uDT,1./240.,.1);
+  vec2 ref=m.xy*(1./60.)/dt;
+  float sp=length(ref*vec2(uRes.x/uRes.y,1.));
+  float moving=smoothstep(mix(.006,.0008,uP0),mix(.03,.006,uP0),sp)*m.z;
   vec3 acc=vec3(0.);float ws=0.;
-  for(int k=0;k<10;k++){
-    float t=float(k)/9.;
-    float w=1.-t*.7;
-    acc+=src(uv+mv*t*mix(1.,8.,uP1)).rgb*w;ws+=w;
-  }
+  for(int k=0;k<10;k++){float t=float(k)/9.;float w=1.-t*.7;acc+=textureLod(uSrc,uv+ref*t*mix(1.,8.,uP1),0.).rgb*w;ws+=w;}
   vec3 streak=acc/ws;
   vec3 col=mix(c,streak,moving);
-  col+=max(streak-.45,0.)*moving*uP2*2.;
+  col+=max(streak-.17,0.)*moving*uP2*2.;
+  float fresh=min(uFresh,texelFetch(uMst,ivec2(0),0).x+1.);
   vec3 tr=vec3(0.);
-  for(int k=1;k<=4;k++){float fk=float(k);tr=max(tr,hist(uv+mv*fk*.5,fk*3.)*(1.-fk*.2));}
+  for(int k=1;k<=4;k++){float fk=float(k);if(fk*3.<fresh)tr=max(tr,hist(uv+ref*fk*.5,fk*3.)*(1.-fk*.2));}
   col=max(col,tr*uP3*moving*1.2);
-  col=mix(col,adaptiveSharpen(c,N,S,E,W,mn,mx,uP4),(1.-moving));
-  return col;
+  vec3 sh=toLin(detailEnc(uv,0.,0.,0.,0.,.8,0.,uP4));
+  col=mix(col,sh,1.-moving);
+  return finish(col,0.,c,0.,0.);
 }
 ```
 
-### 10.7 Neon Amplify (`eng-neon`)
+### 11.11 Neon Amplify (`eng-neon`)
 
 ```glsl
 vec3 fx(vec2 uv){
-  vec3 c=src(uv).rgb;vec3 lin=toLin(c);
-  float th=mix(.15,.8,uP2);
-  vec3 g=vec3(0.);float tot=0.;
-  for(int i=0;i<5;i++){
-    float fi=float(i);float lod=1.5+fi*mix(.6,1.25,uP1);
-    vec3 b=toLin(textureLod(uSrc,uv,lod).rgb);
-    float w=1./(1.+fi*.6);
-    g+=max(b-th*th,0.)*w;tot+=w;
-  }
-  g/=tot;
+  vec3 c=lin(uv);float Y=lumL(c);
+  c*=mix(1.,smoothstep(0.,.12,Y),uP4);
+  c=chromaBoost(c,1.+uP5*1.3,1.);
+  vec3 g=texture(uBloom,uv).rgb;
   float o=.006*uP3;
-  vec3 halo=vec3(toLin(textureLod(uSrc,uv+vec2(o,0.),5.).rgb).r,toLin(textureLod(uSrc,uv,5.).rgb).g,toLin(textureLod(uSrc,uv-vec2(o,0.),5.).rgb).b);
-  float Y=luma(lin);
-  lin*=mix(1.,smoothstep(0.,.12,Y),uP4);
-  lin=chromaSafe(lin,1.+uP5*1.3,1.);
-  lin+=chromaSafe(g,1.4,1.)*uP0*3.*(1.+kick()*.35)+max(halo-th*th,0.)*uP3*.8;
-  return toGam(filmic(lin*1.05));
+  vec3 halo=vec3(texture(uBloom,uv+vec2(o,0.)).r,g.g,texture(uBloom,uv-vec2(o,0.)).b);
+  c+=chromaBoost(mix(g,halo,min(uP3*1.5,1.)),1.4,1.)*uP0*3.*(1.+kick()*.35);
+  return finish(c,.75,c,0.,0.);
 }
 ```
 
-### 10.8 ENH_LIB (shared by all nine Enhance looks; each look prepends `#define LOOK n`)
+### 11.12 ENH2_LIB (every Enhance look = `#define LOOK n` + `#define LOOK_EV x` + this)
 
 ```glsl
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -904,36 +1070,64 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 ```
+
+| Look | LOOK | LOOK_EV (stops) |
+|---|---|---|
+| Pro Clean | 0 | 1.28 |
+| Cinema Print | 1 | 1.60 |
+| Teal & Orange | 2 | 1.28 |
+| Concert Vivid | 3 | 1.12 |
+| Neon Night | 4 | 1.04 |
+| Golden Hour | 5 | 1.40 |
+| Bleach Bypass | 6 | 0.96 |
+| HDR Pop | 7 | 1.28 |
+| Noir | 8 | 1.28 |

@@ -4,12 +4,173 @@
 
 static const char* const kSrc_Enhance_enh_clean[] = {
   R"IMSH(#define LOOK 0
+#define LOOK_EV 1.28
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -44,61 +205,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_clean[] = {
   { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.5300f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.1100f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Highlight rolloff", 7, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.0500f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.0500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_clean_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_clean_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_clean_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_clean_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_clean_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_clean_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_clean_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_clean_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_clean_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_clean_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_clean_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_clean_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_clean_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_clean_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_clean_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_clean_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_clean_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_clean_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_clean_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_clean_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_clean_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_clean_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_clean[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_clean_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_clean_p1, kIn_Enhance_enh_clean_p1, kInS_Enhance_enh_clean_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_clean_p2, kIn_Enhance_enh_clean_p2, kInS_Enhance_enh_clean_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_clean_p3, kIn_Enhance_enh_clean_p3, kInS_Enhance_enh_clean_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_clean_p4, kIn_Enhance_enh_clean_p4, kInS_Enhance_enh_clean_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_clean_p5, kIn_Enhance_enh_clean_p5, kInS_Enhance_enh_clean_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_clean_p6, kIn_Enhance_enh_clean_p6, kInS_Enhance_enh_clean_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_clean_p7, kIn_Enhance_enh_clean_p7, kInS_Enhance_enh_clean_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_clean_p8, kIn_Enhance_enh_clean_p8, kInS_Enhance_enh_clean_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_clean_p9, kIn_Enhance_enh_clean_p9, kInS_Enhance_enh_clean_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_clean_p10, kIn_Enhance_enh_clean_p10, kInS_Enhance_enh_clean_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_clean[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_clean[] = {"u1"};
 static const char* const kSrc_Enhance_enh_2383[] = {
   R"IMSH(#define LOOK 1
+#define LOOK_EV 1.60
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -133,36 +900,53 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
@@ -172,22 +956,611 @@ static const ImParamDef kPar_Enhance_enh_2383[] = {
   { "Contrast", 1, IM_SLIDER, 0.6200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.1600f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Highlight rolloff", 7, IM_SLIDER, 0.8500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.1500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight rolloff", 7, IM_SLIDER, 1.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0700f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_2383_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_2383_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_2383_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_2383_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_2383_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_2383_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_2383_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_2383_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_2383_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_2383_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_2383_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_2383_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_2383_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_2383_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_2383_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_2383_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_2383_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_2383_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_2383_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_2383_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_2383_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_2383_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_2383[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_2383_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_2383_p1, kIn_Enhance_enh_2383_p1, kInS_Enhance_enh_2383_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_2383_p2, kIn_Enhance_enh_2383_p2, kInS_Enhance_enh_2383_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_2383_p3, kIn_Enhance_enh_2383_p3, kInS_Enhance_enh_2383_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_2383_p4, kIn_Enhance_enh_2383_p4, kInS_Enhance_enh_2383_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_2383_p5, kIn_Enhance_enh_2383_p5, kInS_Enhance_enh_2383_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_2383_p6, kIn_Enhance_enh_2383_p6, kInS_Enhance_enh_2383_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_2383_p7, kIn_Enhance_enh_2383_p7, kInS_Enhance_enh_2383_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_2383_p8, kIn_Enhance_enh_2383_p8, kInS_Enhance_enh_2383_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_2383_p9, kIn_Enhance_enh_2383_p9, kInS_Enhance_enh_2383_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_2383_p10, kIn_Enhance_enh_2383_p10, kInS_Enhance_enh_2383_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_2383[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_2383[] = {"u1"};
 static const char* const kSrc_Enhance_enh_teal[] = {
   R"IMSH(#define LOOK 2
+#define LOOK_EV 1.28
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -222,61 +1595,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_teal[] = {
   { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.5700f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Vibrance", 4, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Highlight rolloff", 7, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0400f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.1500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_teal_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_teal_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_teal_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_teal_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_teal_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_teal_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_teal_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_teal_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_teal_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_teal_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_teal_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_teal_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_teal_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_teal_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_teal_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_teal_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_teal_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_teal_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_teal_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_teal_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_teal_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_teal_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_teal[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_teal_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_teal_p1, kIn_Enhance_enh_teal_p1, kInS_Enhance_enh_teal_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_teal_p2, kIn_Enhance_enh_teal_p2, kInS_Enhance_enh_teal_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_teal_p3, kIn_Enhance_enh_teal_p3, kInS_Enhance_enh_teal_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_teal_p4, kIn_Enhance_enh_teal_p4, kInS_Enhance_enh_teal_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_teal_p5, kIn_Enhance_enh_teal_p5, kInS_Enhance_enh_teal_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_teal_p6, kIn_Enhance_enh_teal_p6, kInS_Enhance_enh_teal_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_teal_p7, kIn_Enhance_enh_teal_p7, kInS_Enhance_enh_teal_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_teal_p8, kIn_Enhance_enh_teal_p8, kInS_Enhance_enh_teal_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_teal_p9, kIn_Enhance_enh_teal_p9, kInS_Enhance_enh_teal_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_teal_p10, kIn_Enhance_enh_teal_p10, kInS_Enhance_enh_teal_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_teal[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_teal[] = {"u1"};
 static const char* const kSrc_Enhance_enh_concert[] = {
   R"IMSH(#define LOOK 3
+#define LOOK_EV 1.12
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -311,61 +2290,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_concert[] = {
-  { "Exposure", 0, IM_SLIDER, 0.5200f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.5600f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.2300f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Highlight rolloff", 7, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.0500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.0300f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.0300f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_concert_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_concert_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_concert_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_concert_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_concert_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_concert_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_concert_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_concert_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_concert_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_concert_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_concert_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_concert_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_concert_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_concert_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_concert_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_concert_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_concert_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_concert_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_concert_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_concert_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_concert_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_concert_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_concert[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_concert_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_concert_p1, kIn_Enhance_enh_concert_p1, kInS_Enhance_enh_concert_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_concert_p2, kIn_Enhance_enh_concert_p2, kInS_Enhance_enh_concert_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_concert_p3, kIn_Enhance_enh_concert_p3, kInS_Enhance_enh_concert_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_concert_p4, kIn_Enhance_enh_concert_p4, kInS_Enhance_enh_concert_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_concert_p5, kIn_Enhance_enh_concert_p5, kInS_Enhance_enh_concert_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_concert_p6, kIn_Enhance_enh_concert_p6, kInS_Enhance_enh_concert_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_concert_p7, kIn_Enhance_enh_concert_p7, kInS_Enhance_enh_concert_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_concert_p8, kIn_Enhance_enh_concert_p8, kInS_Enhance_enh_concert_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_concert_p9, kIn_Enhance_enh_concert_p9, kInS_Enhance_enh_concert_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_concert_p10, kIn_Enhance_enh_concert_p10, kInS_Enhance_enh_concert_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_concert[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_concert[] = {"u1"};
 static const char* const kSrc_Enhance_enh_neon[] = {
   R"IMSH(#define LOOK 4
+#define LOOK_EV 1.04
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -400,61 +2985,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_neon[] = {
   { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.6800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.6200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.0200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Highlight rolloff", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.0500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.1200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_neon_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_neon_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_neon_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_neon_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_neon_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_neon_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_neon_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_neon_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_neon_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_neon_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_neon_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_neon_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_neon_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_neon_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_neon_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_neon_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_neon_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_neon_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_neon_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_neon_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_neon_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_neon_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_neon[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_neon_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_neon_p1, kIn_Enhance_enh_neon_p1, kInS_Enhance_enh_neon_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_neon_p2, kIn_Enhance_enh_neon_p2, kInS_Enhance_enh_neon_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_neon_p3, kIn_Enhance_enh_neon_p3, kInS_Enhance_enh_neon_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_neon_p4, kIn_Enhance_enh_neon_p4, kInS_Enhance_enh_neon_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_neon_p5, kIn_Enhance_enh_neon_p5, kInS_Enhance_enh_neon_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_neon_p6, kIn_Enhance_enh_neon_p6, kInS_Enhance_enh_neon_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_neon_p7, kIn_Enhance_enh_neon_p7, kInS_Enhance_enh_neon_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_neon_p8, kIn_Enhance_enh_neon_p8, kInS_Enhance_enh_neon_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_neon_p9, kIn_Enhance_enh_neon_p9, kInS_Enhance_enh_neon_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_neon_p10, kIn_Enhance_enh_neon_p10, kInS_Enhance_enh_neon_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_neon[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_neon[] = {"u1"};
 static const char* const kSrc_Enhance_enh_golden[] = {
   R"IMSH(#define LOOK 5
+#define LOOK_EV 1.40
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -489,61 +3680,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_golden[] = {
-  { "Exposure", 0, IM_SLIDER, 0.5300f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Contrast", 1, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.4000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.1800f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.6200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.4800f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Highlight rolloff", 7, IM_SLIDER, 0.7500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight rolloff", 7, IM_SLIDER, 0.9900f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.5200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_golden_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_golden_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_golden_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_golden_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_golden_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_golden_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_golden_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_golden_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_golden_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_golden_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_golden_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_golden_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_golden_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_golden_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_golden_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_golden_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_golden_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_golden_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_golden_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_golden_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_golden_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_golden_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_golden[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_golden_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_golden_p1, kIn_Enhance_enh_golden_p1, kInS_Enhance_enh_golden_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_golden_p2, kIn_Enhance_enh_golden_p2, kInS_Enhance_enh_golden_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_golden_p3, kIn_Enhance_enh_golden_p3, kInS_Enhance_enh_golden_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_golden_p4, kIn_Enhance_enh_golden_p4, kInS_Enhance_enh_golden_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_golden_p5, kIn_Enhance_enh_golden_p5, kInS_Enhance_enh_golden_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_golden_p6, kIn_Enhance_enh_golden_p6, kInS_Enhance_enh_golden_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_golden_p7, kIn_Enhance_enh_golden_p7, kInS_Enhance_enh_golden_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_golden_p8, kIn_Enhance_enh_golden_p8, kInS_Enhance_enh_golden_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_golden_p9, kIn_Enhance_enh_golden_p9, kInS_Enhance_enh_golden_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_golden_p10, kIn_Enhance_enh_golden_p10, kInS_Enhance_enh_golden_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_golden[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_golden[] = {"u1"};
 static const char* const kSrc_Enhance_enh_bleach[] = {
   R"IMSH(#define LOOK 6
+#define LOOK_EV 0.96
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -578,61 +4375,667 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_bleach[] = {
   { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.7200f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.5600f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Vibrance", 4, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.4700f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Highlight rolloff", 7, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.0800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight rolloff", 7, IM_SLIDER, 1.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_bleach_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_bleach_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_bleach_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_bleach_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_bleach_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_bleach_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_bleach_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_bleach_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_bleach_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_bleach_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_bleach_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_bleach_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_bleach_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_bleach_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_bleach_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_bleach_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_bleach_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_bleach_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_bleach_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_bleach_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_bleach_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_bleach_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_bleach[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_bleach_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_bleach_p1, kIn_Enhance_enh_bleach_p1, kInS_Enhance_enh_bleach_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_bleach_p2, kIn_Enhance_enh_bleach_p2, kInS_Enhance_enh_bleach_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_bleach_p3, kIn_Enhance_enh_bleach_p3, kInS_Enhance_enh_bleach_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_bleach_p4, kIn_Enhance_enh_bleach_p4, kInS_Enhance_enh_bleach_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_bleach_p5, kIn_Enhance_enh_bleach_p5, kInS_Enhance_enh_bleach_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_bleach_p6, kIn_Enhance_enh_bleach_p6, kInS_Enhance_enh_bleach_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_bleach_p7, kIn_Enhance_enh_bleach_p7, kInS_Enhance_enh_bleach_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_bleach_p8, kIn_Enhance_enh_bleach_p8, kInS_Enhance_enh_bleach_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_bleach_p9, kIn_Enhance_enh_bleach_p9, kInS_Enhance_enh_bleach_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_bleach_p10, kIn_Enhance_enh_bleach_p10, kInS_Enhance_enh_bleach_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_bleach[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_bleach[] = {"u1"};
 static const char* const kSrc_Enhance_enh_hdr[] = {
   R"IMSH(#define LOOK 7
+#define LOOK_EV 1.28
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -667,36 +5070,53 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
@@ -706,22 +5126,611 @@ static const ImParamDef kPar_Enhance_enh_hdr[] = {
   { "Contrast", 1, IM_SLIDER, 0.5200f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.6500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Vibrance", 4, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Vibrance", 4, IM_SLIDER, 0.4700f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Highlight rolloff", 7, IM_SLIDER, 0.8000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.4500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight rolloff", 7, IM_SLIDER, 1.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.2500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.0300f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.0300f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_hdr_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_hdr_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_hdr_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_hdr_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_hdr_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_hdr_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_hdr_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_hdr_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_hdr_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_hdr_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_hdr_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_hdr_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_hdr_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_hdr_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_hdr_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_hdr_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_hdr_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_hdr_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_hdr_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_hdr_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_hdr_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_hdr_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_hdr[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_hdr_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_hdr_p1, kIn_Enhance_enh_hdr_p1, kInS_Enhance_enh_hdr_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_hdr_p2, kIn_Enhance_enh_hdr_p2, kInS_Enhance_enh_hdr_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_hdr_p3, kIn_Enhance_enh_hdr_p3, kInS_Enhance_enh_hdr_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_hdr_p4, kIn_Enhance_enh_hdr_p4, kInS_Enhance_enh_hdr_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_hdr_p5, kIn_Enhance_enh_hdr_p5, kInS_Enhance_enh_hdr_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_hdr_p6, kIn_Enhance_enh_hdr_p6, kInS_Enhance_enh_hdr_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_hdr_p7, kIn_Enhance_enh_hdr_p7, kInS_Enhance_enh_hdr_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_hdr_p8, kIn_Enhance_enh_hdr_p8, kInS_Enhance_enh_hdr_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_hdr_p9, kIn_Enhance_enh_hdr_p9, kInS_Enhance_enh_hdr_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_hdr_p10, kIn_Enhance_enh_hdr_p10, kInS_Enhance_enh_hdr_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_hdr[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_hdr[] = {"u1"};
 static const char* const kSrc_Enhance_enh_noir[] = {
   R"IMSH(#define LOOK 8
+#define LOOK_EV 1.28
+/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+// ---- OKLab (Ottosson 2020): a perceptual colour space where equal steps look equal ----
+vec3 lin2ok(vec3 c){
+  c=max(c,0.);
+  float l=.4122214708*c.r+.5363325363*c.g+.0514459929*c.b;
+  float m=.2119034982*c.r+.6806995451*c.g+.1073969566*c.b;
+  float s=.0883024619*c.r+.2817188376*c.g+.6299787005*c.b;
+  l=pow(l,1./3.);m=pow(m,1./3.);s=pow(s,1./3.);
+  return vec3(.2104542553*l+.7936177850*m-.0040720468*s,1.9779984951*l-2.4285922050*m+.4505937099*s,.0259040371*l+.7827717662*m-.8086757660*s);
+}
+vec3 ok2lin(vec3 c){
+  float l=c.x+.3963377774*c.y+.2158037573*c.z,m=c.x-.1055613458*c.y-.0638541728*c.z,s=c.x-.0894841775*c.y-1.2914855480*c.z;
+  l=l*l*l;m=m*m*m;s=s*s*s;
+  return vec3(4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.7076147010*s);
+}
+// ---- the screen's colour limit, analytically (Ottosson, "sRGB gamut clipping", MIT) ----
+// largest saturation S = C/L for a hue direction (a, b), |(a, b)| = 1: polynomial guess + one Halley step
+float okMaxSat(float a,float b){
+  float k0,k1,k2,k3,k4,wl,wm,ws;
+  if(-1.8817030993*a-.8093650130*b>1.){k0=1.19086277;k1=1.76576728;k2=.59662641;k3=.75515197;k4=.56771245;wl=4.0767416621;wm=-3.3077115913;ws=.2309699292;}
+  else if(1.8144407988*a-1.1944526678*b>1.){k0=.73956515;k1=-.45954404;k2=.08285427;k3=.12541073;k4=-.14503204;wl=-1.2684380046;wm=2.6097574011;ws=-.3413193965;}
+  else{k0=1.35733652;k1=-.00915799;k2=-1.1513021;k3=-.50559606;k4=.00692167;wl=-.0041960863;wm=-.7034186147;ws=1.7076147010;}
+  float S=k0+k1*a+k2*b+k3*a*a+k4*a*b;
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=1.+S*kl,m_=1.+S*km,s_=1.+S*ks;
+  float l=l_*l_*l_,m=m_*m_*m_,s=s_*s_*s_;
+  float f=wl*l+wm*m+ws*s;
+  float f1=wl*3.*kl*l_*l_+wm*3.*km*m_*m_+ws*3.*ks*s_*s_;
+  float f2=wl*6.*kl*kl*l_+wm*6.*km*km*m_+ws*6.*ks*ks*s_;
+  return S-f*f1/(f1*f1-.5*f*f2);
+}
+// the cusp: the lightness and chroma of the most saturated colour of this hue
+vec2 okCusp(float a,float b){float S=okMaxSat(a,b);vec3 r=ok2lin(vec3(1.,S*a,S*b));float L=pow(1./max(maxc(r),1e-6),1./3.);return vec2(L,L*S);}
+// largest chroma the screen can show at lightness L and hue direction (a, b)
+float okMaxC(float L,float a,float b){
+  if(L<=0.||L>=1.)return 0.;
+  vec2 cu=okCusp(a,b);
+  if(L<=cu.x)return cu.y*L/cu.x;                 // lower half: a straight line from black to the cusp
+  float t=cu.y*(L-1.)/(cu.x-1.);                 // upper half: the triangle guess, then one Halley step
+  float kl=.3963377774*a+.2158037573*b,km=-.1055613458*a-.0638541728*b,ks=-.0894841775*a-1.2914855480*b;
+  float l_=L+t*kl,m_=L+t*km,s_=L+t*ks;
+  vec3 q=vec3(l_*l_*l_,m_*m_*m_,s_*s_*s_);
+  vec3 q1=vec3(3.*kl*l_*l_,3.*km*m_*m_,3.*ks*s_*s_);
+  vec3 q2=vec3(6.*kl*kl*l_,6.*km*km*m_,6.*ks*ks*s_);
+  vec3 R=vec3(4.0767416621,-3.3077115913,.2309699292),G=vec3(-1.2684380046,2.6097574011,-.3413193965),B=vec3(-.0041960863,-.7034186147,1.7076147010);
+  float best=1e9,r0,r1,r2,u;
+  r0=dot(R,q)-1.;r1=dot(R,q1);r2=dot(R,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(G,q)-1.;r1=dot(G,q1);r2=dot(G,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  r0=dot(B,q)-1.;r1=dot(B,q1);r2=dot(B,q2);u=r1/(r1*r1-.5*r0*r2);if(u>=0.)best=min(best,-r0*u);
+  return max(t+(best<1e8?best:0.),0.);
+}
+// ---- chroma boost: exact at k = 1, never below the input; the extra chroma is eased into the room left before the
+// screen's limit with x/(1+x), which approaches the limit slowly. Strictly increasing in C, so neighbouring colours
+// (three different reds) never merge, and colours are not all piled up against the limit (that shows noise as lines).
+float easeRoom(float x){return x/(1.+x);}
+float boostC(float C,float k,float Cs){
+  float Cn=C*k;if(k<=1.)return Cn;
+  float room=max(Cs,C)-C;if(room<1e-5)return C;
+  return C+room*easeRoom((Cn-C)/room);
+}
+vec3 chromaBoost(vec3 c,float k,float safety){
+  vec3 lab=lin2ok(c);float C=length(lab.yz);if(C<1e-5)return c;
+  vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y)*.99;
+  float Cf=mix(C*k,boostC(C,k,Cs),safety);
+  return ok2lin(vec3(lab.x,Cf*d));
+}
+// ---- final gamut map: keeps lightness and hue and only lowers chroma, instead of clipping each channel ----
+vec3 gamutMap(vec3 c){
+  if(minc(c)>=0.&&maxc(c)<=1.)return c;
+  vec3 lab=lin2ok(c);float L=clamp(lab.x,0.,1.);float C=length(lab.yz);
+  if(C<1e-6)return vec3(L*L*L);
+  vec2 d=lab.yz/C;
+  return clamp(ok2lin(vec3(L,min(C,okMaxC(L,d.x,d.y))*d)),0.,1.);
+}
+// ---- highlight shoulder: identity below the knee, then eases into 1. Works on the brightest channel and scales
+// all three together, so a bright gold stays gold instead of turning yellow-white. amt 0 = no curve.
+vec3 shoulder(vec3 c,float amt){
+  float m=maxc(c);float k=mix(1.,.6,clamp(amt,0.,1.));
+  if(m<=k)return c;
+)IMSH",
+  R"IMSH(  float room=1.-k;float mm=room<1e-4?1.:k+room*tanh((m-k)/room);
+  return c*(mm/m);
+}
+// ---- Preserve black: 0 at true black, 1 from about 3/255 up. Lifts, tints, grain and dither fade out smoothly at
+// black, so a blackout cue stays black. Glows are added afterwards: they come from real light in the picture.
+float blackW(vec3 l0){return smoothstep(0.,.0035,maxc(l0));}
+vec3 keepBlack(vec3 c,vec3 l0,float on){return mix(l0,c,mix(1.,blackW(l0),step(.5,on)));}
+// interleaved gradient noise (Jimenez 2014): a still, fine dither pattern for 8-bit outputs (no moving noise)
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+// the last steps of every mode: highlight shoulder -> gamut map -> encode -> still dither
+vec3 finish(vec3 c,float rolloff,vec3 l0,float pb,float dither){
+  c=gamutMap(shoulder(max(c,0.),rolloff));
+  vec3 g=toGam(c);
+  g+=(ign(gl_FragCoord.xy)-.5)*(dither/255.)*mix(1.,blackW(l0),step(.5,pb));
+  return g;
+}
+// ---- detail (on display-encoded values) ----
+// edge-directed anti-aliasing (FXAA 3.11 console style)
+vec3 edgeAA(vec2 uv,vec2 px,vec3 c){
+  float lNW=luma(gam(uv+vec2(-px.x,px.y))),lNE=luma(gam(uv+px)),lSW=luma(gam(uv-px)),lSE=luma(gam(uv+vec2(px.x,-px.y)));
+  float lM=luma(c);
+  float lMin=min(lM,min(min(lNW,lNE),min(lSW,lSE))),lMax=max(lM,max(max(lNW,lNE),max(lSW,lSE)));
+  if(lMax-lMin<max(.03,lMax*.1))return c;
+  vec2 dir=vec2(-((lNW+lNE)-(lSW+lSE)),(lNW+lSW)-(lNE+lSE));
+  float red=max((lNW+lNE+lSW+lSE)*.03125,1./128.);
+  dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+red),-8.,8.)*px;
+  vec3 a=.5*(gam(uv+dir*(1./3.-.5))+gam(uv+dir*(2./3.-.5)));
+  vec3 b=a*.5+.25*(gam(uv-dir*.5)+gam(uv+dir*.5));
+  float lb=luma(b);
+  return(lb<lMin||lb>lMax)?a:b;
+}
+// detail rebuild in three bands + adaptive sharpening, then ONE overshoot limiter after everything.
+// The medium and large bands are smooth, so in smooth areas the limiter's window moves with them; at hard edges
+// it does not, so no halos. Fine detail and sharpening are reduced in dark, noisy areas.
+vec3 detailEnc(vec2 uv,float aa,float fine,float med,float large,float halo,float guard,float sharp){
+  vec2 px=1./uRes;
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  if(aa>0.)c=mix(c,edgeAA(uv,px,c),aa);
+  vec3 b1=toGam(linL(uv,1.)),b2=toGam(linL(uv,lodR(2.5))),b3=toGam(linL(uv,lodR(4.5)));
+  float flatness=1.-smoothstep(.008,.06,length(b1-b2));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
+  vec3 shift=(b1-b2)*med*1.4+(b2-b3)*large*1.1;
+  vec3 hi=(c-b1)*fine*1.8*(1.-flatness*guard)*dark;
+  vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
+  vec3 w=-amp*mix(0.,.2,sharp*dark);
+  hi+=(c+(N+S+E+W)*w)/(1.+4.*w)-c;
+  vec3 r=c+shift+hi;
+  vec3 free=shift*(1.-smoothstep(.04,.2,maxc(mx-mn)));
+  vec3 marg=(mx-mn)*mix(.3,.02,halo)+.002;
+  r=clamp(r,max(mn-marg*.35,mn*.88)+free,mx+marg+free);
+  // and the same limit on brightness: between neighbours of different colours the per-channel window is too wide
+  // (a dark grey pixel between two colour bars could drop to black), so brightness is held to the neighbours' range too
+  float lc=luma(c),lN=luma(N),lS=luma(S),lE=luma(E),lW=luma(W);
+  float lmn=min(lc,min(min(lN,lS),min(lE,lW))),lmx=max(lc,max(max(lN,lS),max(lE,lW)));
+  float lm=(lmx-lmn)*mix(.3,.02,halo)+.002,lf=luma(free),lr=luma(r);
+  r+=clamp(lr,max(lmn-lm*.35,lmn*.88)+lf,lmx+lm+lf)-lr;
+  // detail works on screen values: it stops at white and black (otherwise the final hue-preserving limit would
+  // darken the whole colour of a sharpened pixel that went past white)
+  return clamp(r,0.,1.);
+}
+// gradient debanding: smooths 8-bit steps in soft gradients (the dither itself is added at the very end)
+vec3 debandEnc(vec2 uv,vec3 c,float amt){
+  vec3 b1=toGam(linL(uv,1.5)),b2=toGam(linL(uv,3.));
+  float sm=1.-smoothstep(.004,.03,length(c-b1)+length(b1-b2)*.5);
+  return mix(c,b1,sm*amt*.7);
+}
 
-vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));
-  vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;
-  return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
+// each look sets its own base exposure (stops); the Exposure slider moves +-2 stops around it
+#ifndef LOOK_EV
+#define LOOK_EV 0.
+#endif
 vec3 satv(vec3 c,float s){return mix(vec3(luma(c)),c,s);}
-vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 lookGrade(vec3 c){
   float l=luma(c);
 #if LOOK==1
@@ -756,62 +5765,507 @@ vec3 lookGrade(vec3 c){
 #endif
   return c;
 }
+// Enhance v2: real light values for exposure, white balance, vibrance, glow and highlights; the creative look and the
+// contrast in the display-encoded grading space (like a colourist's log/video space), contrast pivoting at mid grey.
 vec3 enhance(vec2 uv){
-  vec2 px=1./uRes;
-  vec3 c0=src(uv).rgb;
-  vec3 n=src(uv+vec2(0.,px.y)).rgb,s=src(uv-vec2(0.,px.y)).rgb,e=src(uv+vec2(px.x,0.)).rgb,w=src(uv-vec2(px.x,0.)).rgb;
-  vec3 mn=min(c0,min(min(n,s),min(e,w))),mx=max(c0,max(max(n,s),max(e,w)));
+  vec2 px=1./uRes;vec3 l0=lin(uv);
+  // 1. clarity: medium-scale local contrast in log light, smooth by construction (the fine detail is not in it)
+  float Ym=max(lumL(linL(uv,1.)),1e-5);
+  float Yb=max(lumL(linL(uv,lodR(3.5)))*.6+lumL(linL(uv,lodR(5.5)))*.4,1e-5);
+  float cg=exp2(clamp((log2(Ym)-log2(Yb))*mix(0.,1.1,uP2),-1.2,1.2));
+  // 2. sharpen (encoded) on top, then ONE limiter against the clarity-adjusted neighbourhood: no halo on white text
+  vec3 c=gam(uv),N=gam(uv+vec2(0.,px.y)),S=gam(uv-vec2(0.,px.y)),E=gam(uv+vec2(px.x,0.)),W=gam(uv-vec2(px.x,0.));
+)IMSH",
+  R"IMSH(  vec3 mn=min(c,min(min(N,S),min(E,W))),mx=max(c,max(max(N,S),max(E,W)));
+  float dark=mix(.35,1.,smoothstep(.03,.2,luma(c)));
   vec3 amp=sqrt(clamp(min(mn,1.-mx)/max(mx,vec3(1e-4)),0.,1.));
-  vec3 wgt=-amp*mix(0.,.22,uP3);
-  vec3 c=max((c0+(n+s+e+w)*wgt)/(1.+4.*wgt),0.);
-  float L=luma(c);
-  float Lb=luma(textureLod(uSrc,uv,3.5).rgb)*.6+luma(textureLod(uSrc,uv,5.5).rgb)*.4;
-  float det=(L-Lb)*mix(0.,2.4,uP2);
-  c*=clamp(1.+det/max(L,.08),.4,2.5);
-  c*=exp2((uP0-.5)*2.);
+  vec3 w=-amp*mix(0.,.2,uP3*dark);
+  vec3 sh=(c+(N+S+E+W)*w)/(1.+4.*w);
+  vec3 e=toGam(toLin(sh)*cg);
+  vec3 mn2=toGam(toLin(mn)*cg),mx2=toGam(toLin(mx)*cg);
+  vec3 marg=(mx2-mn2)*.25+.003;
+  e=clamp(e,max(mn2-marg*.35,mn2*.88),mx2+marg);
+  vec3 cc=toLin(e);
+  // 3. exposure in stops (+-2) and white balance, in real light
+  cc*=exp2((uP0-.5)*4.+LOOK_EV);
   float wt=(uP5-.5)*2.,ti=(uP6-.5)*2.;
-  c*=vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13);
-  L=luma(c);
-  c+=uP8*.3*(1.-smoothstep(0.,.42,L))*(c+.035);
-  c=lookGrade(c);
-  vec3 g=pow(max(c,0.),vec3(1./2.2));
-  g=.5+(g-.5)*mix(.7,1.55,uP1);
-  c=pow(max(g,0.),vec3(2.2));
-  c=mix(min(c,1.),aces(c*1.15),uP7);
-  vec3 hsv=rgb2hsv(clamp(c,0.,1.));
-  float skin=smoothstep(.13,.04,abs(hsv.x-.06))*smoothstep(.1,.3,hsv.y);
-  c=satv(c,1.+uP4*1.3*(1.-hsv.y)*(1.-skin*.65));
-  vec3 b1=textureLod(uSrc,uv,3.).rgb,b2=textureLod(uSrc,uv,5.).rgb;
-  c+=max(b1*.5+b2*.5-.55,0.)*uP9*1.4*(1.+kick()*.3);
-  float gr=h21(uv*uRes+fract(uTime*24.)*97.)-.5;
-  c+=gr*(uP10*.09+1./255.);
-  return c;
+  cc*=pow(vec3(1.+wt*.13,1.+ti*.08,1.-wt*.13),vec3(2.2));
+  // 4. shadow lift, the look and contrast (pivot at mid grey) in the grading space
+  vec3 g=toGam(cc);
+  g+=uP8*.3*(1.-smoothstep(0.,.42,luma(g)))*(g+.035);
+  g=lookGrade(g);
+  g=.46+(g-.46)*mix(.7,1.55,uP1);
+  cc=toLin(g);
+  // 5. vibrance: OKLab chroma, more for dull colours, skin protected, eased into the screen's limit
+  vec3 lab=lin2ok(max(cc,0.));float C=length(lab.yz);
+  if(C>1e-5){
+    vec2 d=lab.yz/C;float Cs=okMaxC(clamp(lab.x,0.,1.),d.x,d.y);
+    float sat=clamp(C/max(Cs,1e-4),0.,1.);float hh=atan(d.y,d.x);
+    float skin=(1.-smoothstep(0.,.4,abs(atan(sin(hh-.9),cos(hh-.9)))))*smoothstep(.02,.06,C);
+    C=boostC(C,1.+uP4*1.3*(1.-sat)*(1.-skin*.65),Cs*.99);
+    cc=ok2lin(vec3(lab.x,C*d));
+  }
+  // 6. Preserve black, then the glow (before the highlight shoulder, so the shoulder protects it), then finish
+  cc=keepBlack(cc,l0,uP11);
+  cc+=texture(uBloom,uv).rgb*uP9*1.4*(1.+kick()*.3);
+  vec3 o=finish(cc,uP7*.8,l0,uP11,1.);
+  // film grain only when Grain is up (moving); at 0 the picture is perfectly still
+  o+=(h21(uv*uRes+fract(uTime*24.)*97.)-.5)*uP10*.09*mix(1.,blackW(l0),step(.5,uP11));
+  return o;
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 )IMSH",
   nullptr };
 static const ImParamDef kPar_Enhance_enh_noir[] = {
   { "Exposure", 0, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Contrast", 1, IM_SLIDER, 0.6800f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Contrast", 1, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Clarity", 2, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Sharpness", 3, IM_SLIDER, 0.5500f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Vibrance", 4, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Warmth", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Tint", 6, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Highlight rolloff", 7, IM_SLIDER, 0.7000f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Shadow lift", 8, IM_SLIDER, 0.1000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Highlight rolloff", 7, IM_SLIDER, 1.0000f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Shadow lift", 8, IM_SLIDER, 0.0600f, 0, nullptr, nullptr, IM_LR_NONE },
   { "Glow", 9, IM_SLIDER, 0.1500f, 0, nullptr, nullptr, IM_LR_NONE },
-  { "Grain", 10, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE }
+  { "Grain", 10, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_NONE },
+  { "Preserve black", 11, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
+static const char* const kSrc_Enhance_enh_noir_p0[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define TH (.26)
+
+vec3 pre(vec3 c){float th=max(TH,0.);float kn=th*.5+1e-4;float br=maxc(c);float rq=clamp(br-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn);return c*max(rq,br-th)/max(br,1e-5);}
+vec4 pass(vec2 uv){return vec4(pre(down13(uSrc,uv,true)),1.);})IMSH",
+  nullptr };
+static const char* const kSrc_Enhance_enh_noir_p1[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p1[] = {"uIn"};
+static const char* const kInS_Enhance_enh_noir_p1[] = {"b1"};
+static const char* const kSrc_Enhance_enh_noir_p2[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p2[] = {"uIn"};
+static const char* const kInS_Enhance_enh_noir_p2[] = {"b2"};
+static const char* const kSrc_Enhance_enh_noir_p3[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p3[] = {"uIn"};
+static const char* const kInS_Enhance_enh_noir_p3[] = {"b3"};
+static const char* const kSrc_Enhance_enh_noir_p4[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p4[] = {"uIn"};
+static const char* const kInS_Enhance_enh_noir_p4[] = {"b4"};
+static const char* const kSrc_Enhance_enh_noir_p5[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+
+vec4 pass(vec2 uv){return vec4(down13(uIn,uv,false),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p5[] = {"uIn"};
+static const char* const kInS_Enhance_enh_noir_p5[] = {"b5"};
+static const char* const kSrc_Enhance_enh_noir_p6[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p6[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_noir_p6[] = {"b6", "b5"};
+static const char* const kSrc_Enhance_enh_noir_p7[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p7[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_noir_p7[] = {"u5", "b4"};
+static const char* const kSrc_Enhance_enh_noir_p8[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p8[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_noir_p8[] = {"u4", "b3"};
+static const char* const kSrc_Enhance_enh_noir_p9[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p9[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_noir_p9[] = {"u3", "b2"};
+static const char* const kSrc_Enhance_enh_noir_p10[] = {
+  R"IMSH(/* ---------- IMMINENCE colour core v2 ----------
+   uSrc holds LINEAR light in these effects: the plugin converts the input with the exact sRGB curve first, into a
+   16-bit texture with a full mip chain, so every blur and average below is an average of real light. */
+vec3 toLin(vec3 c){c=max(c,0.);return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
+vec3 toGam(vec3 c){c=max(c,0.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+float lumL(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float maxc(vec3 c){return max(c.r,max(c.g,c.b));}
+float minc(vec3 c){return min(c.r,min(c.g,c.b));}
+// mip level scaled to the picture: the same blur covers the same share of a 1080-high or a 4K-high picture
+// (uRefH = picture height, or the typical slice height when a slice layout is loaded)
+float lodR(float l){return max(l+log2(max(uRefH,64.)/1080.),0.);}
+vec3 lin(vec2 uv){return textureLod(uSrc,uv,0.).rgb;}
+vec3 linL(vec2 uv,float l){return textureLod(uSrc,uv,l).rgb;}
+vec3 gam(vec2 uv){return toGam(textureLod(uSrc,uv,0.).rgb);}
+
+vec3 bx(sampler2D t,vec2 uv,vec2 d,vec2 o){return textureLod(t,uv+d*o,0.).rgb;}
+vec3 down13(sampler2D t,vec2 uv,bool karis){
+  vec2 d=1./vec2(textureSize(t,0));
+  vec3 A=bx(t,uv,d,vec2(-2.,2.)),B=bx(t,uv,d,vec2(0.,2.)),C=bx(t,uv,d,vec2(2.,2.)),D=bx(t,uv,d,vec2(-1.,1.)),E=bx(t,uv,d,vec2(1.,1.));
+  vec3 F=bx(t,uv,d,vec2(-2.,0.)),G=bx(t,uv,d,vec2(0.)),H=bx(t,uv,d,vec2(2.,0.)),I=bx(t,uv,d,vec2(-1.,-1.)),J=bx(t,uv,d,vec2(1.,-1.));
+  vec3 K=bx(t,uv,d,vec2(-2.,-2.)),L=bx(t,uv,d,vec2(0.,-2.)),M=bx(t,uv,d,vec2(2.,-2.));
+  vec3 g0=(D+E+I+J)*.25,g1=(A+B+F+G)*.25,g2=(B+C+G+H)*.25,g3=(F+G+K+L)*.25,g4=(G+H+L+M)*.25;
+  if(!karis)return g0*.5+(g1+g2+g3+g4)*.125;
+  float w0=.5/(1.+lumL(g0)),w1=.125/(1.+lumL(g1)),w2=.125/(1.+lumL(g2)),w3=.125/(1.+lumL(g3)),w4=.125/(1.+lumL(g4));
+  return(g0*w0+g1*w1+g2*w2+g3*w3+g4*w4)/(w0+w1+w2+w3+w4);
+}
+vec3 tent(sampler2D t,vec2 uv){
+  vec2 d=1./vec2(textureSize(t,0));
+  return(bx(t,uv,d,vec2(-1.,1.))+bx(t,uv,d,vec2(1.,1.))+bx(t,uv,d,vec2(-1.,-1.))+bx(t,uv,d,vec2(1.,-1.))
+    +2.*(bx(t,uv,d,vec2(0.,1.))+bx(t,uv,d,vec2(0.,-1.))+bx(t,uv,d,vec2(-1.,0.))+bx(t,uv,d,vec2(1.,0.)))+4.*bx(t,uv,d,vec2(0.)))/16.;
+}
+#define SPREAD (.7)
+
+vec4 pass(vec2 uv){float s=clamp(SPREAD,0.,1.);return vec4((tent(uLo,uv)*s+textureLod(uHi,uv,0.).rgb)/(1.+s),1.);})IMSH",
+  nullptr };
+static const char* const kIn_Enhance_enh_noir_p10[] = {"uLo", "uHi"};
+static const char* const kInS_Enhance_enh_noir_p10[] = {"u2", "b1"};
+static const ImPassDef kPass_Enhance_enh_noir[] = {
+  { "b1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_noir_p0, nullptr, nullptr, 0 },
+  { "b2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_noir_p1, kIn_Enhance_enh_noir_p1, kInS_Enhance_enh_noir_p1, 1 },
+  { "b3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_noir_p2, kIn_Enhance_enh_noir_p2, kInS_Enhance_enh_noir_p2, 1 },
+  { "b4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_noir_p3, kIn_Enhance_enh_noir_p3, kInS_Enhance_enh_noir_p3, 1 },
+  { "b5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_noir_p4, kIn_Enhance_enh_noir_p4, kInS_Enhance_enh_noir_p4, 1 },
+  { "b6", IM_PS_DIV, 64, 0, false, false, false, kSrc_Enhance_enh_noir_p5, kIn_Enhance_enh_noir_p5, kInS_Enhance_enh_noir_p5, 1 },
+  { "u5", IM_PS_DIV, 32, 0, false, false, false, kSrc_Enhance_enh_noir_p6, kIn_Enhance_enh_noir_p6, kInS_Enhance_enh_noir_p6, 2 },
+  { "u4", IM_PS_DIV, 16, 0, false, false, false, kSrc_Enhance_enh_noir_p7, kIn_Enhance_enh_noir_p7, kInS_Enhance_enh_noir_p7, 2 },
+  { "u3", IM_PS_DIV, 8, 0, false, false, false, kSrc_Enhance_enh_noir_p8, kIn_Enhance_enh_noir_p8, kInS_Enhance_enh_noir_p8, 2 },
+  { "u2", IM_PS_DIV, 4, 0, false, false, false, kSrc_Enhance_enh_noir_p9, kIn_Enhance_enh_noir_p9, kInS_Enhance_enh_noir_p9, 2 },
+  { "u1", IM_PS_DIV, 2, 0, false, false, false, kSrc_Enhance_enh_noir_p10, kIn_Enhance_enh_noir_p10, kInS_Enhance_enh_noir_p10, 2 }
+};
+static const char* const kIn_Enhance_enh_noir[] = {"uBloom"};
+static const char* const kInS_Enhance_enh_noir[] = {"u1"};
 static const ImStyleDef kStyles_Enhance[] = {
-  { "Pro Clean", "Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.", kSrc_Enhance_enh_clean, kPar_Enhance_enh_clean, 11, 0 },
-  { "Cinema Print", "The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.", kSrc_Enhance_enh_2383, kPar_Enhance_enh_2383, 11, 0 },
-  { "Teal & Orange", "The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.", kSrc_Enhance_enh_teal, kPar_Enhance_enh_teal, 11, 0 },
-  { "Concert Vivid", "For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.", kSrc_Enhance_enh_concert, kPar_Enhance_enh_concert, 11, 0 },
-  { "Neon Night", "Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.", kSrc_Enhance_enh_neon, kPar_Enhance_enh_neon, 11, 0 },
-  { "Golden Hour", "Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.", kSrc_Enhance_enh_golden, kPar_Enhance_enh_golden, 11, 0 },
-  { "Bleach Bypass", "Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.", kSrc_Enhance_enh_bleach, kPar_Enhance_enh_bleach, 11, 0 },
-  { "HDR Pop", "Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.", kSrc_Enhance_enh_hdr, kPar_Enhance_enh_hdr, 11, 0 },
-  { "Noir", "Black and white with a red filter for strong skies and skin, deep contrast and film grain.", kSrc_Enhance_enh_noir, kPar_Enhance_enh_noir, 11, 0 }
+  { "Pro Clean", "Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.", kSrc_Enhance_enh_clean, kPar_Enhance_enh_clean, 12, 0, kPass_Enhance_enh_clean, 11, kIn_Enhance_enh_clean, kInS_Enhance_enh_clean, 1 },
+  { "Cinema Print", "The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.", kSrc_Enhance_enh_2383, kPar_Enhance_enh_2383, 12, 0, kPass_Enhance_enh_2383, 11, kIn_Enhance_enh_2383, kInS_Enhance_enh_2383, 1 },
+  { "Teal & Orange", "The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.", kSrc_Enhance_enh_teal, kPar_Enhance_enh_teal, 12, 0, kPass_Enhance_enh_teal, 11, kIn_Enhance_enh_teal, kInS_Enhance_enh_teal, 1 },
+  { "Concert Vivid", "For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.", kSrc_Enhance_enh_concert, kPar_Enhance_enh_concert, 12, 0, kPass_Enhance_enh_concert, 11, kIn_Enhance_enh_concert, kInS_Enhance_enh_concert, 1 },
+  { "Neon Night", "Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.", kSrc_Enhance_enh_neon, kPar_Enhance_enh_neon, 12, 0, kPass_Enhance_enh_neon, 11, kIn_Enhance_enh_neon, kInS_Enhance_enh_neon, 1 },
+  { "Golden Hour", "Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.", kSrc_Enhance_enh_golden, kPar_Enhance_enh_golden, 12, 0, kPass_Enhance_enh_golden, 11, kIn_Enhance_enh_golden, kInS_Enhance_enh_golden, 1 },
+  { "Bleach Bypass", "Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.", kSrc_Enhance_enh_bleach, kPar_Enhance_enh_bleach, 12, 0, kPass_Enhance_enh_bleach, 11, kIn_Enhance_enh_bleach, kInS_Enhance_enh_bleach, 1 },
+  { "HDR Pop", "Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.", kSrc_Enhance_enh_hdr, kPar_Enhance_enh_hdr, 12, 0, kPass_Enhance_enh_hdr, 11, kIn_Enhance_enh_hdr, kInS_Enhance_enh_hdr, 1 },
+  { "Noir", "Black and white with a red filter for strong skies and skin, deep contrast and film grain.", kSrc_Enhance_enh_noir, kPar_Enhance_enh_noir, 12, 0, kPass_Enhance_enh_noir, 11, kIn_Enhance_enh_noir, kInS_Enhance_enh_noir, 1 }
 };
-static const ImFamilyDef kFamily = { "IMEH", "IM Enhance", "IMMINENCE: cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.", IM_KIND_EFFECT, kStyles_Enhance, 9, 0 };
+static const ImFamilyDef kFamily = { "IMEH", "IM Enhance", "IMMINENCE: cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.", IM_KIND_EFFECT, kStyles_Enhance, 9, IM_F_LINEAR | IM_F_KEEPALPHA };

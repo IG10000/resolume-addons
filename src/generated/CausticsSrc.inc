@@ -146,9 +146,9 @@ static const ImParamDef kPar_CausticsSrc_caus_rain[] = {
   { "Caustic floor", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_CausticsSrc[] = {
-  { "Classic", "Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.", kSrc_CausticsSrc_caustics, kPar_CausticsSrc_caustics, 6, 0 },
-  { "God Rays", "Deep-water look: caustics on the clip, slanted light shafts falling from the surface and drifting particles.", kSrc_CausticsSrc_caus_rays, kPar_CausticsSrc_caus_rays, 6, 0 },
-  { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_CausticsSrc_caus_prism, kPar_CausticsSrc_caus_prism, 6, 0 },
-  { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_CausticsSrc_caus_rain, kPar_CausticsSrc_caus_rain, 6, 0 }
+  { "Classic", "Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.", kSrc_CausticsSrc_caustics, kPar_CausticsSrc_caustics, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "God Rays", "Deep-water look: caustics on the clip, slanted light shafts falling from the surface and drifting particles.", kSrc_CausticsSrc_caus_rays, kPar_CausticsSrc_caus_rays, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_CausticsSrc_caus_prism, kPar_CausticsSrc_caus_prism, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_CausticsSrc_caus_rain, kPar_CausticsSrc_caus_rain, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMCS", "IM Caustics Src", "IMMINENCE source: underwater light overlays on a see-through background.", IM_KIND_SOURCE, kStyles_CausticsSrc, 4, IM_F_MASK | IM_F_COLOR };

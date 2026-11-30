@@ -146,9 +146,9 @@ static const ImParamDef kPar_Caustics_caus_rain[] = {
   { "Caustic floor", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Caustics[] = {
-  { "Classic", "Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.", kSrc_Caustics_caustics, kPar_Caustics_caustics, 6, 0 },
-  { "God Rays", "Deep-water look: caustics on the clip, slanted light shafts falling from the surface and drifting particles.", kSrc_Caustics_caus_rays, kPar_Caustics_caus_rays, 6, 0 },
-  { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_Caustics_caus_prism, kPar_Caustics_caus_prism, 6, 0 },
-  { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_Caustics_caus_rain, kPar_Caustics_caus_rain, 6, 0 }
+  { "Classic", "Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.", kSrc_Caustics_caustics, kPar_Caustics_caustics, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "God Rays", "Deep-water look: caustics on the clip, slanted light shafts falling from the surface and drifting particles.", kSrc_Caustics_caus_rays, kPar_Caustics_caus_rays, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Prism", "Caustics split into red, green and blue so every light line carries a rainbow fringe, over a darkened, refracted clip.", kSrc_Caustics_caus_prism, kPar_Caustics_caus_prism, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Raindrops", "Drops land on the beat and send rippling rings across the clip, bending it and catching highlights, over a faint caustic floor.", kSrc_Caustics_caus_rain, kPar_Caustics_caus_rain, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMCA", "IM Caustics", "IMMINENCE: underwater light overlays.", IM_KIND_EFFECT, kStyles_Caustics, 4, 0 };

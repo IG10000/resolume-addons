@@ -145,9 +145,9 @@ static const ImParamDef kPar_Ink_ink_water[] = {
   { "Granulation", 5, IM_SLIDER, 0.5000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Ink[] = {
-  { "Ink Bloom", "An organic ink mask that blooms open and closes again over 1, 2, 4 or 8 beats, with a glowing wet edge.", kSrc_Ink_ink, kPar_Ink_ink, 6, 0 },
-  { "Smoke", "The clip rises out of darkness through drifting smoke and sinks back, with soft lit wisps along the edge.", kSrc_Ink_ink_smoke, kPar_Ink_ink_smoke, 6, 0 },
-  { "Burn", "The clip burns away like paper, with a flame front, charred edge, heat shimmer and embers, then reforms.", kSrc_Ink_ink_burn, kPar_Ink_ink_burn, 6, 0 },
-  { "Watercolour", "Three pigment drops bloom across the frame with dark rims and paper grain, revealing the clip tinted in their colours. New drops each cycle.", kSrc_Ink_ink_water, kPar_Ink_ink_water, 6, 0 }
+  { "Ink Bloom", "An organic ink mask that blooms open and closes again over 1, 2, 4 or 8 beats, with a glowing wet edge.", kSrc_Ink_ink, kPar_Ink_ink, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Smoke", "The clip rises out of darkness through drifting smoke and sinks back, with soft lit wisps along the edge.", kSrc_Ink_ink_smoke, kPar_Ink_ink_smoke, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Burn", "The clip burns away like paper, with a flame front, charred edge, heat shimmer and embers, then reforms.", kSrc_Ink_ink_burn, kPar_Ink_ink_burn, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Watercolour", "Three pigment drops bloom across the frame with dark rims and paper grain, revealing the clip tinted in their colours. New drops each cycle.", kSrc_Ink_ink_water, kPar_Ink_ink_water, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMIN", "IM Ink", "IMMINENCE: organic reveal masks that open and close on the beat.", IM_KIND_EFFECT, kStyles_Ink, 4, 0 };

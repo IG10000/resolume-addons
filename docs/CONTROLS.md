@@ -348,17 +348,17 @@ the new clip slides in beside the old one, like a cinematic carousel.
 
 the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.
 
-- **Auto Master**: Set and forget. Every frame it measures the picture (brightness, colour cast, contrast), then corrects exposure and white balance, rebuilds detail and pushes colour as far as your screen can show without clipping.  
-  _Controls:_ Auto exposure, Auto white balance, Adaptive contrast, Detail, Colour boost, Highlight protection, Shadow detail, Glow, Debanding
-- **Ultra Detail**: For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens without halos, ignores noise in flat areas and smooths colour banding.  
-  _Controls:_ Anti-alias edges, Fine detail, Medium detail, Large detail, Halo control, Noise guard, Sharpen, Debanding
-- **Chroma Max**: Perceptual colour boost in OKLab: every hue pushed toward its purest version and right up to the edge of what the screen can show, with skin tones protected and colour contrast between neighbouring areas.  
-  _Controls:_ Colour boost, Hue purify, Colour contrast, Skin protection, Gamut safety, Brightness, Shadow tint hue, Highlight tint hue, Split-tone amount
-- **HDR Fusion**: Local tone mapping: splits the picture into large-scale light and fine detail, squeezes the light range, then puts the detail back stronger. Shadows and highlights both come alive.  
-  _Controls:_ Compression, Detail, Shadow lift, Highlight recovery, Local scale, Colour boost, Contrast
-- **Motion Boost**: Finds what is moving by matching blocks of the picture against the previous frame, then exaggerates the motion: directional streaks, glowing trails behind fast elements, while still parts get crisper.  
+- **Auto Master**: Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.  
+  _Controls:_ Auto exposure, Auto white balance, Adaptive contrast, Detail, Colour boost, Highlight protection, Shadow detail, Glow, Debanding, Metering (Ignore black / Slices / Whole picture), Adaptation speed, Hold Auto (on/off), Preserve black (on/off)
+- **Ultra Detail**: For low-resolution or upscaled content: removes jagged edges, rebuilds fine, medium and large detail separately, sharpens adaptively and limits every overshoot once at the end, so edges get crisp without halos or crawling noise in dark areas. Always runs at full resolution.  
+  _Controls:_ Anti-alias edges, Fine detail, Medium detail, Large detail, Halo control, Noise guard, Sharpen, Debanding, Preserve black (on/off)
+- **Chroma Max**: Perceptual colour in OKLab: hues are drawn smoothly toward their purest version (no seams in gradients), colours are boosted right up to what the screen can show and eased in once at the very end, so neighbouring colours stay distinct. Skin is protected.  
+  _Controls:_ Colour boost, Hue purify, Colour contrast, Skin protection, Gamut safety, Brightness, Shadow tint hue, Highlight tint hue, Split-tone amount, Preserve black (on/off)
+- **HDR Fusion**: Local tone mapping: an edge-preserving (bilateral) base separates large-scale light from fine detail, the light range is squeezed toward the metered mid-tone, and the detail goes back stronger. Shadows and highlights both come alive, with no halos at hard edges.  
+  _Controls:_ Compression, Detail, Shadow lift, Highlight recovery, Local scale, Colour boost, Contrast, Metering (Ignore black / Slices / Whole picture), Adaptation speed, Hold Auto (on/off), Preserve black (on/off)
+- **Motion Boost**: Finds what moves with a two-level motion search at low resolution (fast and stable), then exaggerates it: streaks along the motion, glowing trails behind fast elements, while still parts get crisper. Behaves the same at 30 or 60 frames per second, and resets its trails on a hard cut.  
   _Controls:_ Sensitivity, Streak length, Streak glow, Trail, Still sharpen, Search range
-- **Neon Amplify**: For motion graphics and LED content: finds the parts that glow, saturates them and wraps them in a five-level light bloom with a chromatic edge, while blacks get deeper.  
+- **Neon Amplify**: For motion graphics and LED content: finds what glows, saturates it and wraps it in a six-level light bloom (no blocky edges, no flicker) with a chromatic fringe, while blacks get deeper.  
   _Controls:_ Glow, Glow size, Threshold, Chromatic halo, Black crush, Colour boost
 
 ## IM Enhance
@@ -366,20 +366,20 @@ the Colour & Detail Engine. Measures every frame, then corrects and pushes colou
 cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.
 
 - **Pro Clean**: Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Cinema Print**: The look of a feature film print: warm highlights, cool teal shadows, smooth roll-off, soft glow and fine grain.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Teal & Orange**: The blockbuster grade: shadows pushed to teal, skin and highlights warmed to orange, punchy contrast.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Concert Vivid**: For LED walls and stage shots: deep blacks, saturated colour, crisp detail and a glow on every light. Lights pulse slightly on the kick.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Neon Night**: Cyberpunk night: magenta lights, cyan shadows, crushed blacks and bloom.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Golden Hour**: Warm sunset light: golden highlights, soft lifted shadows and a gentle glow. Flattering on faces.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Bleach Bypass**: Gritty silver look: muted colour, hard contrast and strong texture, like skipping the bleach step in film processing.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **HDR Pop**: Pulls detail out of shadows and highlights at once: strong local contrast, lifted shadows, rich colour.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)
 - **Noir**: Black and white with a red filter for strong skies and skin, deep contrast and film grain.  
-  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain
+  _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)

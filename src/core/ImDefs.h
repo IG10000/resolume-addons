@@ -12,7 +12,7 @@ enum ImParamKind
 struct ImParamDef
 {
 	const char* label;        // what the user sees in Arena
-	int slot;                 // which shader uniform (uP0..uP11) receives the value
+	int slot;                 // which shader uniform (uP0..uP15) receives the value
 	ImParamKind kind;
 	float defaultValue;       // slider/toggle: value. option: index of the default choice
 	int numOptions;
@@ -33,7 +33,10 @@ enum ImFamilyFeatures
 	IM_F_SLICES = 1 << 0,// draws along slice outlines: can follow an Arena slice layout
 	IM_F_MASK   = 1 << 1,// source that can be kept inside the chosen slices
 	IM_F_COLOR  = 1 << 2,// has a Colour picker
-	IM_F_THICK  = 1 << 3 // has Thickness
+	IM_F_THICK  = 1 << 3,// has Thickness
+	IM_F_LINEAR = 1 << 4,// input converted to linear light (exact sRGB curve) in a 16-bit texture, styles at full size
+	IM_F_KEEPALPHA = 1 << 5,// keeps the input's own alpha (colour correction); "Glow fills transparent areas" switch
+	IM_F_METER  = 1 << 6 // uses the slice layout only to choose what the meter measures
 };
 
 enum ImStyleFlags
@@ -45,6 +48,27 @@ enum ImStyleFlags
 	IM_SECOND   = 1 << 4 // reads a second input (transitions)
 };
 
+// A render pass that runs before a style, every frame (Color Engine / Enhance): bloom levels, the meter, motion...
+// The same rules are followed by the browser preview (preview/index.html, runPasses).
+enum ImPassSize
+{
+	IM_PS_DIV   = 0,// 1/a of the working size (rounded up)
+	IM_PS_FIXED = 1 // a x b texels
+};
+struct ImPassDef
+{
+	const char* id;
+	ImPassSize size;
+	int a, b;
+	bool f32;     // RGBA32F (read with texelFetch) instead of RGBA16F
+	bool mips;    // full mip chain after rendering
+	bool feedback;// keeps last frame: inputs can read "<id>@prev"
+	const char* const* source;// fragment body (defines vec4 pass(vec2 uv)), chunks, nullptr terminated
+	const char* const* inputNames;  // sampler names
+	const char* const* inputSources;// "src", "<pass>" or "<pass>@prev"
+	int numInputs;
+};
+
 struct ImStyleDef
 {
 	const char* label;
@@ -53,6 +77,11 @@ struct ImStyleDef
 	const ImParamDef* params;
 	int numParams;
 	unsigned flags;
+	const ImPassDef* passes;// passes run before the style (may be nullptr)
+	int numPasses;
+	const char* const* inputNames;// samplers the style reads from its passes
+	const char* const* inputSources;
+	int numInputs;
 };
 
 enum ImKind

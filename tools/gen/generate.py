@@ -113,6 +113,8 @@ for f in ['SliceTrace', 'Halo', 'Borders', 'SliceTraceSrc', 'HaloSrc', 'BordersS
     FEATURES[f] = 'IM_F_SLICES | IM_F_COLOR | IM_F_THICK'
 for f in ['TypeSource', 'CausticsSrc']:
     FEATURES[f] = 'IM_F_MASK | IM_F_COLOR'
+FEATURES['ColorEngine'] = 'IM_F_LINEAR | IM_F_KEEPALPHA | IM_F_METER'
+FEATURES['Enhance'] = 'IM_F_LINEAR | IM_F_KEEPALPHA'
 
 # ---------------------------------------------------------------- controls
 # Choice helpers. Each returns (labels, shader values).
@@ -224,6 +226,14 @@ tog('tr-cube', 3, 'Turn left')
 tog('tr-luma', 4, 'Darks first')
 tog('tr-carousel', 3, 'Slide to the right')
 
+# Color Engine / Enhance: metering, hold and preserve black
+METERING = steps(['Ignore black', 'Slices', 'Whole picture'], 2.99)
+opt('eng-auto', 9, 'Metering', METERING, 0); tog('eng-auto', 11, 'Hold Auto'); tog('eng-auto', 12, 'Preserve black')
+opt('eng-hdr', 7, 'Metering', METERING, 0); tog('eng-hdr', 9, 'Hold Auto'); tog('eng-hdr', 10, 'Preserve black')
+tog('eng-detail', 8, 'Preserve black'); tog('eng-chroma', 9, 'Preserve black')
+for e in ['enh-clean', 'enh-2383', 'enh-teal', 'enh-concert', 'enh-neon', 'enh-golden', 'enh-bleach', 'enh-hdr', 'enh-noir']:
+    tog(e, 11, 'Preserve black')
+
 # controls that only mean something for the equal columns (hidden when a slice layout is used), and Roundness
 LAYOUT_ROLE = {}
 for sid in ['slicetrace', 'slice-mercury', 'slice-neon', 'slice-surge', 'slice-braid', 'slice-spill']:
@@ -236,7 +246,7 @@ for e in EFFECTS.values():
 PRELUDE = SRC['PRELUDE']
 assert PRELUDE.startswith('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n')
 PRELUDE = '#version 410 core\n' + PRELUDE[len('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n'):]
-PRELUDE = PRELUDE.replace('uniform float uP11;\n', 'uniform float uP11;\nuniform float uBeatAmt;\nuniform float uProgress;\n')
+PRELUDE = PRELUDE.replace('uniform float uP15;\n', 'uniform float uP15;\nuniform float uBeatAmt;\nuniform float uProgress;\n')
 assert 'uBeatAmt' in PRELUDE
 PRELUDE = PRELUDE.replace('float kick(){return exp(-uBeat*5.);}', 'float kick(){return exp(-uBeat*5.)*uBeatAmt;}')
 assert 'uBeatAmt;}' in PRELUDE
@@ -249,6 +259,10 @@ def shader_body(eid, kind):
         assert TPROG.search(body), eid
         body = TPROG.sub('float tprog(){return clamp(uProgress,0.,1.);}', body)
     return body
+
+PASS_MAIN = '\nvoid main(){fragColor=pass(vUv);}\n'
+def decls(inputs):
+    return ''.join('uniform sampler2D %s;\n' % n for n in (inputs or {}))
 
 def flags_for(body):
     f = []
@@ -309,7 +323,7 @@ for fname, fid, aname, kind, desc, styles in FAMILIES:
                 continue
             label = ov.get('label', pname)
             lr = LAYOUT_ROLE.get((eid, pi), 'IM_LR_NONE')
-            assert pi < 12, eid
+            assert pi < 16, eid
             if ov['kind'] == 'option':
                 osym = 'kOpt_%s_%d' % (sym, pi)
                 lines.append('static const char* const %s_l[] = {%s};' % (osym, ', '.join(cstr(x) for x in ov['labels'])))
@@ -323,7 +337,32 @@ for fname, fid, aname, kind, desc, styles in FAMILIES:
         lines.append('static const ImParamDef kPar_%s[] = {' % sym)
         lines.append(',\n'.join(prow))
         lines.append('};')
-        style_rows.append('  { %s, %s, kSrc_%s, kPar_%s, %d, %s }' % (cstr(slabel), cstr(e['desc']), sym, sym, len(prow), flags_for(body)))
+        passes = e.get('passes') or []
+        prows = []
+        for k, p in enumerate(passes):
+            psym = '%s_p%d' % (sym, k)
+            lines.append('static const char* const kSrc_%s[] = {' % psym)
+            for c in chunks(p['glsl']): lines.append('  ' + raw(c) + ',')
+            lines.append('  nullptr };')
+            ins = p.get('inputs') or {}
+            if ins:
+                lines.append('static const char* const kIn_%s[] = {%s};' % (psym, ', '.join(cstr(n) for n in ins)))
+                lines.append('static const char* const kInS_%s[] = {%s};' % (psym, ', '.join(cstr(v) for v in ins.values())))
+            sz = p['size']
+            pkind, a, b = ('IM_PS_DIV', sz[1], 0) if sz[0] == 'div' else ('IM_PS_FIXED', sz[1], sz[2])
+            prows.append('  { %s, %s, %d, %d, %s, %s, %s, kSrc_%s, %s, %s, %d }' % (
+                cstr(p['id']), pkind, a, b, 'true' if p.get('fmt') == 'f32' else 'false', 'true' if p.get('mips') else 'false',
+                'true' if p.get('fb') else 'false', psym, ('kIn_' + psym) if ins else 'nullptr', ('kInS_' + psym) if ins else 'nullptr', len(ins)))
+        if prows:
+            lines.append('static const ImPassDef kPass_%s[] = {' % sym)
+            lines.append(',\n'.join(prows))
+            lines.append('};')
+        sins = e.get('inputs') or {}
+        if sins:
+            lines.append('static const char* const kIn_%s[] = {%s};' % (sym, ', '.join(cstr(n) for n in sins)))
+            lines.append('static const char* const kInS_%s[] = {%s};' % (sym, ', '.join(cstr(v) for v in sins.values())))
+        style_rows.append('  { %s, %s, kSrc_%s, kPar_%s, %d, %s, %s, %d, %s, %s, %d }' % (cstr(slabel), cstr(e['desc']), sym, sym, len(prow), flags_for(body),
+            ('kPass_' + sym) if prows else 'nullptr', len(prows), ('kIn_' + sym) if sins else 'nullptr', ('kInS_' + sym) if sins else 'nullptr', len(sins)))
         catalog.append((aname, slabel, e['desc'], [OV.get((eid, pi), dict(label=p[0])).get('label', p[0]) for pi, p in enumerate(e['params']) if OV.get((eid, pi), {}).get('kind') != 'hidden']))
     lines.append('static const ImStyleDef kStyles_%s[] = {' % fname)
     lines.append(',\n'.join(style_rows))
@@ -348,7 +387,10 @@ VAL = os.path.join(ROOT, 'build', 'shader-check')
 os.makedirs(VAL, exist_ok=True)
 for fname, fid, aname, kind, desc, styles in FAMILIES:
     for eid, slabel in styles:
-        open(os.path.join(VAL, '%s__%s.frag' % (fname, eid)), 'w').write(PRELUDE + shader_body(eid, kind) + MAIN)
+        e = EFFECTS[eid]
+        open(os.path.join(VAL, '%s__%s.frag' % (fname, eid)), 'w').write(PRELUDE + decls(e.get('inputs')) + shader_body(eid, kind) + MAIN)
+        for p in e.get('passes') or []:
+            open(os.path.join(VAL, '%s__%s__%s.frag' % (fname, eid, p['id'])), 'w').write(PRELUDE + decls(p.get('inputs')) + p['glsl'] + PASS_MAIN)
 
 # sources used by the Linux test host to feed the plugins (the same Stage cam / Neon loop as the preview)
 HOST = os.path.join(ROOT, 'tools', 'host')
@@ -359,10 +401,13 @@ with open(os.path.join(HOST, 'sources_gen.h'), 'w') as f:
     for c in chunks(PRELUDE): f.write('  ' + raw(c) + ',\n')
     f.write('  nullptr };\n')
     f.write('static const char* kHostMain = ' + raw(MAIN) + ';\n')
-    for name in ['stage', 'loop']:
+    HOSTSRC = ['stage', 'loop', 'testcard', 'hues', 'gold', 'reds', 'flash', 'strip']
+    for name in HOSTSRC:
         f.write('static const char* const kHostSrc_%s[] = {\n' % name)
         for c in chunks(SRC['SOURCES'][name]): f.write('  ' + raw(c) + ',\n')
         f.write('  nullptr };\n')
+    f.write('struct HostSource { const char* name; const char* const* src; };\n')
+    f.write('static const HostSource kHostSources[] = {\n' + ''.join('  { "%s", kHostSrc_%s },\n' % (n, n) for n in HOSTSRC) + '  { nullptr, nullptr } };\n')
 
 # docs/CONTROLS.md: every plugin, style and control, for the user guide
 DOCS = os.path.join(ROOT, 'docs'); os.makedirs(DOCS, exist_ok=True)

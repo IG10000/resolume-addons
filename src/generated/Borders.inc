@@ -90,7 +90,7 @@ static const ImParamDef kPar_Borders_marquee[] = {
   { "Roundness", 6, IM_SLIDER, 0.3500f, 0, nullptr, nullptr, IM_LR_ROUND }
 };
 static const ImStyleDef kStyles_Borders[] = {
-  { "Chrome Ribbon", "A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.", kSrc_Borders_chrome, kPar_Borders_chrome, 7, 0 },
-  { "Bulb Marquee", "A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.", kSrc_Borders_marquee, kPar_Borders_marquee, 7, 0 }
+  { "Chrome Ribbon", "A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.", kSrc_Borders_chrome, kPar_Borders_chrome, 7, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Bulb Marquee", "A theatre marquee of light bulbs around the frame. The chase pattern changes every bar: run, blink, opposing comets, sparkle.", kSrc_Borders_marquee, kPar_Borders_marquee, 7, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMBO", "IM Borders", "IMMINENCE: chrome ribbon and theatre bulb borders.", IM_KIND_EFFECT, kStyles_Borders, 2, IM_F_SLICES | IM_F_COLOR | IM_F_THICK };

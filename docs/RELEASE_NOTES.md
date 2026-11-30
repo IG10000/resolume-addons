@@ -13,7 +13,22 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
   IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel
 
-New in this version:
+New in this version (Color Engine and Enhance v2, from two code reviews, 24 items):
+
+- **Live-show behaviour:** Preserve black (a blackout stays exactly black), Metering (Ignore black / Slices / Whole
+  picture), Hold Auto, smooth adaptation that holds through flashes and blackouts.
+- **Colour:** saturation that never flattens vivid colours (three reds stay three reds), Hue purify without seams,
+  one hue-preserving gamut step at the end, exact screen-limit maths.
+- **Detail:** one overshoot limiter after all sharpening (no halos on white text), always full resolution, still
+  dither (Grain 0 = a perfectly still picture).
+- **Glow:** a smooth six-level bloom added before the highlight curve, sized to the picture on any canvas.
+- **HDR Fusion:** edge-preserving base (no halos), shadows lifted, faces kept.
+- **Motion Boost:** a new two-level motion search, the same look at 30 or 60 fps, trails reset on a cut.
+- **Every plugin:** safe `smoothstep` everywhere, no compile stall when switching styles, effects with trails never
+  reuse pictures from before a pause, colour plugins keep the layer's own transparency.
+- The Quality control shows the picture size the plugin receives.
+
+Previous version:
 
 - **Your real slices:** the border plugins read your saved Advanced Output preset and draw around every slice
   (diamonds, L shapes, strips), with one on/off switch per slice, named like in Arena.

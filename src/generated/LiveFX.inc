@@ -108,8 +108,8 @@ static const ImParamDef kPar_LiveFX_clonewall[] = {
   { "Shuffle on beat", 5, IM_TOGGLE, 1.0f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_LiveFX[] = {
-  { "Hologram", "The performer as a projected hologram: tinted light, scanlines, edge glow, flicker, glitch tears on the beat, and a projector beam. Dark areas fall away.", kSrc_LiveFX_hologram, kPar_LiveFX_hologram, 8, 0 },
-  { "Point Cloud", "The live feed rebuilt as a 3D cloud of glowing points, pushed forward by brightness and orbiting slowly like a volumetric capture. Kicks punch the depth.", kSrc_LiveFX_pointcloud, kPar_LiveFX_pointcloud, 8, 0 },
-  { "Clone Wall", "The live feed repeated in a grid, each tile a few frames behind the last so movement ripples across the wall. Pop colours per tile, and the order can reshuffle on the beat.", kSrc_LiveFX_clonewall, kPar_LiveFX_clonewall, 6, IM_HISTORY }
+  { "Hologram", "The performer as a projected hologram: tinted light, scanlines, edge glow, flicker, glitch tears on the beat, and a projector beam. Dark areas fall away.", kSrc_LiveFX_hologram, kPar_LiveFX_hologram, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Point Cloud", "The live feed rebuilt as a 3D cloud of glowing points, pushed forward by brightness and orbiting slowly like a volumetric capture. Kicks punch the depth.", kSrc_LiveFX_pointcloud, kPar_LiveFX_pointcloud, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Clone Wall", "The live feed repeated in a grid, each tile a few frames behind the last so movement ripples across the wall. Pop colours per tile, and the order can reshuffle on the beat.", kSrc_LiveFX_clonewall, kPar_LiveFX_clonewall, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMLF", "IM Live FX", "IMMINENCE: show-stopping effects for live feeds.", IM_KIND_EFFECT, kStyles_LiveFX, 3, 0 };

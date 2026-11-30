@@ -192,10 +192,10 @@ static const ImParamDef kPar_TypeSource_type_echo[] = {
   { "Background", 7, IM_SLIDER, 0.2000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TypeSource[] = {
-  { "Carousel", "The scrolling word rows from the Kinetic type source, now as an effect: alternating directions, outline rows, a light sweep, and optional beat-snapped motion. Change the word in Word.", kSrc_TypeSource_type_carousel, kPar_TypeSource_type_carousel, 8, IM_TEXT },
-  { "Wave", "Word rows ride a travelling sine wave while they scroll, like a flag in the wind. Kicks make the wave surge.", kSrc_TypeSource_type_wave, kPar_TypeSource_type_wave, 8, IM_TEXT },
-  { "Cylinder", "The word wrapped around spinning 3D drums, a literal carousel. You see the back of the drum through the gaps.", kSrc_TypeSource_type_cylinder, kPar_TypeSource_type_cylinder, 8, IM_TEXT },
-  { "Slam", "On every beat a row slams in from alternating sides with overshoot, motion blur and a flash, building a stack.", kSrc_TypeSource_type_slam, kPar_TypeSource_type_slam, 8, IM_TEXT },
-  { "Echo Stack", "A solid word at the centre throws a stream of outline copies that grow outward through the colour wheel. Beats push the stream.", kSrc_TypeSource_type_echo, kPar_TypeSource_type_echo, 8, IM_TEXT }
+  { "Carousel", "The scrolling word rows from the Kinetic type source, now as an effect: alternating directions, outline rows, a light sweep, and optional beat-snapped motion. Change the word in Word.", kSrc_TypeSource_type_carousel, kPar_TypeSource_type_carousel, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
+  { "Wave", "Word rows ride a travelling sine wave while they scroll, like a flag in the wind. Kicks make the wave surge.", kSrc_TypeSource_type_wave, kPar_TypeSource_type_wave, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
+  { "Cylinder", "The word wrapped around spinning 3D drums, a literal carousel. You see the back of the drum through the gaps.", kSrc_TypeSource_type_cylinder, kPar_TypeSource_type_cylinder, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
+  { "Slam", "On every beat a row slams in from alternating sides with overshoot, motion blur and a flash, building a stack.", kSrc_TypeSource_type_slam, kPar_TypeSource_type_slam, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 },
+  { "Echo Stack", "A solid word at the centre throws a stream of outline copies that grow outward through the colour wheel. Beats push the stream.", kSrc_TypeSource_type_echo, kPar_TypeSource_type_echo, 8, IM_TEXT, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMTS", "IM Type Source", "IMMINENCE: kinetic type generator. Type your word in Word.", IM_KIND_SOURCE, kStyles_TypeSource, 5, IM_F_MASK | IM_F_COLOR };

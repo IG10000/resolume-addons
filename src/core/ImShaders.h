@@ -24,6 +24,26 @@ void main()
 }
 )IMSH";
 
+// Copy that converts to linear light with the exact sRGB curve (Color Engine / Enhance), into a 16-bit texture.
+static const char* kImCopyLin = R"IMSH(#version 410 core
+uniform sampler2D uIn;
+uniform vec2 uMaxUV;
+in vec2 vUv;
+out vec4 fragColor;
+void main()
+{
+	vec4 c = texture( uIn, vUv * uMaxUV );
+	c.rgb  = max( c.rgb, 0.0 );
+	c.rgb  = mix( c.rgb / 12.92, pow( ( c.rgb + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), c.rgb ) );
+	fragColor = c;
+}
+)IMSH";
+
+// End of a pass shader (the pass body defines vec4 pass(vec2 uv)).
+static const char* kImPassMain = R"IMSH(
+void main(){fragColor=pass(vUv);}
+)IMSH";
+
 static const char* kImClear = R"IMSH(#version 410 core
 out vec4 fragColor;
 void main()
@@ -43,6 +63,7 @@ uniform float uMix;          // effects: how much of the effect is used
 uniform float uProgress;     // transitions: crossfade position
 uniform float uLocked;       // 1 = draw the IMMINENCE watermark
 uniform float uOpaque;       // sources: 1 = black background instead of see-through
+uniform float uKeepAlpha;    // effects: 1 = keep the input's own alpha (colour correction)
 uniform float uTime;
 uniform vec2 uRes;
 in vec2 vUv;
@@ -126,7 +147,7 @@ void main()
 	{
 		vec4 o = texture( uOrig, vUv * uOrigMaxUV );
 		col    = mix( o.rgb, fx.rgb, uMix );
-		alpha  = max( o.a, max( max( fx.r, fx.g ), fx.b ) * uMix );
+		alpha  = uKeepAlpha > .5 ? o.a : max( o.a, max( max( fx.r, fx.g ), fx.b ) * uMix );
 	}
 	else if( uKind < 1.5 )
 	{

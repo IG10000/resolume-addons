@@ -33,6 +33,6 @@ static const ImParamDef kPar_TrSmokeReveal_tr_smoke[] = {
   { "Turbulence", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrSmokeReveal[] = {
-  { "Smoke Reveal", "A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.", kSrc_TrSmokeReveal_tr_smoke, kPar_TrSmokeReveal_tr_smoke, 4, IM_SECOND }
+  { "Smoke Reveal", "A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.", kSrc_TrSmokeReveal_tr_smoke, kPar_TrSmokeReveal_tr_smoke, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMT4", "IM Smoke Reveal", "IMMINENCE transition: smoke dissolve.", IM_KIND_MIXER, kStyles_TrSmokeReveal, 1, 0 };

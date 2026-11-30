@@ -32,6 +32,6 @@ static const ImParamDef kPar_TrGlowDissolve_tr_luma[] = {
   { "Softness", 5, IM_SLIDER, 0.3000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrGlowDissolve[] = {
-  { "Glow Dissolve", "B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.", kSrc_TrGlowDissolve_tr_luma, kPar_TrGlowDissolve_tr_luma, 4, IM_SECOND }
+  { "Glow Dissolve", "B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.", kSrc_TrGlowDissolve_tr_luma, kPar_TrGlowDissolve_tr_luma, 4, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMT8", "IM Glow Dissolve", "IMMINENCE transition: light dissolve through brightness.", IM_KIND_MIXER, kStyles_TrGlowDissolve, 1, 0 };

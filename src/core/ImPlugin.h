@@ -47,7 +47,8 @@ private:
 		R_COLOR_H,
 		R_COLOR_S,
 		R_COLOR_B,
-		R_THICK
+		R_THICK,
+		R_GLOWFILL// colour plugins: let glows spread onto transparent areas
 	};
 	struct HostParam
 	{
@@ -72,6 +73,12 @@ private:
 		std::map< std::string, GLint > locs;
 		GLint Loc( const char* name );
 	};
+	struct PassState
+	{
+		Target t[ 2 ];
+		int cur = 0, prev = 0;
+		Program prog;
+	};
 
 	int AddHostParam( HostParam p );
 	int StyleIndex() const;
@@ -79,14 +86,21 @@ private:
 	float ShaderValue( const HostParam& p ) const;
 	float Quality() const;
 
-	bool EnsureTarget( Target& t, int w, int h, GLenum internalFormat, bool mips, GLenum wrap );
+	bool EnsureTarget( Target& t, int w, int h, GLenum internalFormat, bool mips, GLenum wrap, bool nearest = false );
 	void FreeTarget( Target& t );
 	void ClearTarget( Target& t );
 	Program* StyleProgram( int style );
+	std::vector< PassState >& StylePasses( int style );
+	void RunPasses( int style, int workW, int workH );
+	GLuint ResolveInput( int style, const char* source );
+	void SetCommonUniforms( Program& p, int rw, int rh );
+	void ClearPasses();
+	void WarmUp( int W, int H );
 	GLuint Compile( const std::string& fragment, const char* what );
-	void CopyInput( const FFGLTextureStruct* in, Target& dst );
+	void CopyInput( const FFGLTextureStruct* in, Target& dst, bool linear );
+	void BindStandardTextures( Program& p, GLuint prevTex );
 	void UpdateTextTextures( unsigned flags );
-	void PushHistory();
+	void PushHistory( bool linear );
 	void UpdateClock();
 	void Draw( GLuint program );
 	void RestoreState( GLuint hostFbo );
@@ -101,17 +115,24 @@ private:
 	int styleParam = -1, wordParam = -1, fontParam = -1, beatParam = -1, mixParam = -1, qualityParam = -1;
 	int backgroundParam = -1;
 	int unlockParam = -1, progressParam = -1;
-	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, thickParam = -1;
+	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, thickParam = -1, glowFillParam = -1;
 	int sliceParam[ imslice::kRows ];
 	bool needsText = false;
 
 	// GL
 	ffglex::FFGLScreenQuad quad;
-	GLuint copyProg = 0, compProg = 0, clearProg = 0;
+	GLuint copyProg = 0, copyLinProg = 0, compProg = 0, clearProg = 0;
 	std::map< int, Program > stylePrograms;
+	std::map< int, std::vector< PassState > > passStates;
+	int freshFrames = 0;// frames since this style started, or since Arena paused us: shaders only use pictures newer than this
+	std::chrono::steady_clock::time_point lastProcess;
+	bool processedOnce = false;
+	float frameDT = 1.0f / 60.0f;
+	int srcW = 0, srcH = 0;
 	Target src, src2, out[ 2 ];
 	GLuint histTex = 0, histFbo = 0;
 	int histW = 0, histH = 0, histHead = 0;
+	GLenum histFmt = 0;
 	GLuint textTex = 0, glyphTex = 0, dummy2D = 0, dummyArray = 0;
 	int cur = 0, lastStyle = -1, lastW = 0, lastH = 0;
 	bool srcCleared = false;
@@ -131,7 +152,7 @@ private:
 	// slice layout
 	imslice::Layout layout;
 	bool layoutLoaded = false;
-	std::string layoutPath, layoutStatus;
+	std::string layoutPath, layoutStatus, sizeNote;
 	long long layoutStamp = 0;
 	int layoutModeSeen = -1;
 	std::string layoutFileSeen;

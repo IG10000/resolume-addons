@@ -102,9 +102,9 @@ static const ImParamDef kPar_Echo_echo_stutter[] = {
   { "Tint amount", 5, IM_SLIDER, 0.6000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Echo[] = {
-  { "Tunnel", "Every frame is fed back into the next, zoomed, rotated and hue-shifted, for endless trails. Key sets what cuts through.", kSrc_Echo_echo, kPar_Echo_echo, 6, IM_FEEDBACK },
-  { "Kaleido", "Feedback folded through a kaleidoscope, so the trails grow into a living mandala.", kSrc_Echo_echo_kaleido, kPar_Echo_echo_kaleido, 6, IM_FEEDBACK },
-  { "Vortex", "Trails get pulled into a spinning vortex at the centre, cycling colour with every generation. Kicks tighten the spin.", kSrc_Echo_echo_vortex, kPar_Echo_echo_vortex, 6, IM_FEEDBACK },
-  { "Stutter", "Beat-quantised freeze-frames: copies of the bright parts are stamped on every 1/2, 1/4 or 1/8 note and trail behind like a multi-exposure photo.", kSrc_Echo_echo_stutter, kPar_Echo_echo_stutter, 6, IM_HISTORY }
+  { "Tunnel", "Every frame is fed back into the next, zoomed, rotated and hue-shifted, for endless trails. Key sets what cuts through.", kSrc_Echo_echo, kPar_Echo_echo, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Kaleido", "Feedback folded through a kaleidoscope, so the trails grow into a living mandala.", kSrc_Echo_echo_kaleido, kPar_Echo_echo_kaleido, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Vortex", "Trails get pulled into a spinning vortex at the centre, cycling colour with every generation. Kicks tighten the spin.", kSrc_Echo_echo_vortex, kPar_Echo_echo_vortex, 6, IM_FEEDBACK, nullptr, 0, nullptr, nullptr, 0 },
+  { "Stutter", "Beat-quantised freeze-frames: copies of the bright parts are stamped on every 1/2, 1/4 or 1/8 note and trail behind like a multi-exposure photo.", kSrc_Echo_echo_stutter, kPar_Echo_echo_stutter, 6, IM_HISTORY, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMEC", "IM Echo", "IMMINENCE: feedback trails.", IM_KIND_EFFECT, kStyles_Echo, 4, 0 };

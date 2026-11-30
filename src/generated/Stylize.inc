@@ -184,11 +184,11 @@ static const ImParamDef kPar_Stylize_opart[] = {
   { "Paper from clip", 5, IM_SLIDER, 0.0000f, 0, nullptr, nullptr, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_Stylize[] = {
-  { "LED Wall", "Rebuilds the clip as an LED panel with RGB sub-pixels, bloom and a beat ripple. Crossfade to a rotated halftone.", kSrc_Stylize_led, kPar_Stylize_led, 6, 0 },
-  { "Contour", "Topographic lines traced from the clip’s brightness, flowing downhill and cycling through the palette.", kSrc_Stylize_contour, kPar_Stylize_contour, 6, 0 },
-  { "Edge Neon", "Traces every outline in the clip as glowing neon tubing, coloured by edge direction, over a dimmed or black background.", kSrc_Stylize_edgeneon, kPar_Stylize_edgeneon, 6, 0 },
-  { "ASCII", "Rebuilds the clip from text characters by brightness, with glyph flicker and a beat wave rolling down the screen.", kSrc_Stylize_ascii, kPar_Stylize_ascii, 6, IM_GLYPH },
-  { "Rutt-Etra", "The classic analogue video-synth look: scanlines lifted into 3D by brightness, tilted like a landscape.", kSrc_Stylize_ruttetra, kPar_Stylize_ruttetra, 6, 0 },
-  { "Op-Art", "Bold black-and-white line fields bent by the clip’s brightness, with moiré interference and a beat pulse rippling outward.", kSrc_Stylize_opart, kPar_Stylize_opart, 6, 0 }
+  { "LED Wall", "Rebuilds the clip as an LED panel with RGB sub-pixels, bloom and a beat ripple. Crossfade to a rotated halftone.", kSrc_Stylize_led, kPar_Stylize_led, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Contour", "Topographic lines traced from the clip’s brightness, flowing downhill and cycling through the palette.", kSrc_Stylize_contour, kPar_Stylize_contour, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Edge Neon", "Traces every outline in the clip as glowing neon tubing, coloured by edge direction, over a dimmed or black background.", kSrc_Stylize_edgeneon, kPar_Stylize_edgeneon, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "ASCII", "Rebuilds the clip from text characters by brightness, with glyph flicker and a beat wave rolling down the screen.", kSrc_Stylize_ascii, kPar_Stylize_ascii, 6, IM_GLYPH, nullptr, 0, nullptr, nullptr, 0 },
+  { "Rutt-Etra", "The classic analogue video-synth look: scanlines lifted into 3D by brightness, tilted like a landscape.", kSrc_Stylize_ruttetra, kPar_Stylize_ruttetra, 6, 0, nullptr, 0, nullptr, nullptr, 0 },
+  { "Op-Art", "Bold black-and-white line fields bent by the clip’s brightness, with moiré interference and a beat pulse rippling outward.", kSrc_Stylize_opart, kPar_Stylize_opart, 6, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
 static const ImFamilyDef kFamily = { "IMST", "IM Stylize", "IMMINENCE: LED wall, contour, edge neon, ASCII, Rutt-Etra and op-art looks.", IM_KIND_EFFECT, kStyles_Stylize, 6, 0 };
