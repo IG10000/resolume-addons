@@ -95,6 +95,8 @@ FAMILIES = [
     ('TrGlowDissolve', 'IMT8', 'IM Glow Dissolve', 'mixer', 'IMMINENCE transition: light dissolve through brightness.', [('tr-luma', 'Glow Dissolve')]),
     ('TrSpectrum', 'IMT9', 'IM Spectrum', 'mixer', 'IMMINENCE transition: RGB channels split and swap.', [('tr-rgb', 'Spectrum Split')]),
     ('TrCarousel', 'IMTA', 'IM Carousel', 'mixer', 'IMMINENCE transition: the new clip slides in beside the old one, like a cinematic carousel.', [('tr-carousel', 'Carousel')]),
+    # blend mode: set it as the Blend Mode of your border layer (at the top)
+    ('RoundCut', 'IMRC', 'IM Round Cut', 'mixer', 'IMMINENCE blend mode: cuts everything below to the same rounded shape as your border, with the border on top.', [('blend-roundcut', 'Round Cut')]),
     # colour: measure every frame, then fix and push it
     ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
      'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
@@ -115,6 +117,7 @@ for f in ['TypeSource', 'CausticsSrc']:
     FEATURES[f] = 'IM_F_MASK | IM_F_COLOR'
 FEATURES['ColorEngine'] = 'IM_F_LINEAR | IM_F_KEEPALPHA | IM_F_METER'
 FEATURES['Enhance'] = 'IM_F_LINEAR | IM_F_KEEPALPHA'
+FEATURES['RoundCut'] = 'IM_F_SLICES | IM_F_FXALPHA'
 # history depth per family (frames); styles that read old frames get this many. Default 48.
 HISTORY = {'ColorEngine': 16}
 
@@ -228,6 +231,14 @@ tog('tr-cube', 3, 'Turn left')
 tog('tr-luma', 4, 'Darks first')
 tog('tr-carousel', 3, 'Slide to the right')
 
+# IM Round Cut (blend mode)
+opt('blend-roundcut', 0, 'Match border', steps(['Slice Trace', 'Halo Glass Frame', 'Halo Aurora', 'Halo Corners', 'Chrome Ribbon', 'Bulb Marquee'], 5.99), 0)
+lab('blend-roundcut', 1, 'Inset (Glass Frame: Width)')
+opt('blend-roundcut', 3, 'Slices', ints(1, 5), 2)
+lab('blend-roundcut', 4, 'Centre slice width')
+opt('blend-roundcut', 6, 'Outside', steps(['Black', 'See-through'], 1.99), 0)
+tog('blend-roundcut', 7, 'This layer on top')
+
 # Color Engine / Enhance: metering, hold and preserve black
 METERING = steps(['Ignore black', 'Slices', 'Whole picture'], 2.99)
 opt('eng-auto', 9, 'Metering', METERING, 0); tog('eng-auto', 11, 'Hold Auto'); tog('eng-auto', 12, 'Preserve black')
@@ -240,6 +251,7 @@ for e in ['enh-clean', 'enh-2383', 'enh-teal', 'enh-concert', 'enh-neon', 'enh-g
 LAYOUT_ROLE = {}
 for sid in ['slicetrace', 'slice-mercury', 'slice-neon', 'slice-surge', 'slice-braid', 'slice-spill']:
     LAYOUT_ROLE[(sid, 0)] = 'IM_LR_COLUMNS'; LAYOUT_ROLE[(sid, 1)] = 'IM_LR_COLUMNS'
+LAYOUT_ROLE[('blend-roundcut', 3)] = 'IM_LR_COLUMNS'; LAYOUT_ROLE[('blend-roundcut', 4)] = 'IM_LR_COLUMNS'
 for e in EFFECTS.values():
     for pi, p in enumerate(e['params']):
         if p[0] == 'Roundness': LAYOUT_ROLE[(e['id'], pi)] = 'IM_LR_ROUND'
@@ -247,7 +259,7 @@ for e in EFFECTS.values():
 # ---------------------------------------------------------------- shaders
 PRELUDE = SRC['PRELUDE']
 assert PRELUDE.startswith('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n')
-PRELUDE = '#version 410 core\n' + PRELUDE[len('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n'):]
+PRELUDE = '#version 410 core\n#define IM_PLUGIN 1\n' + PRELUDE[len('#version 300 es\nprecision highp float;\nprecision highp sampler2DArray;\n'):]
 PRELUDE = PRELUDE.replace('uniform float uP15;\n', 'uniform float uP15;\nuniform float uBeatAmt;\nuniform float uProgress;\n')
 assert 'uBeatAmt' in PRELUDE
 PRELUDE = PRELUDE.replace('float kick(){return exp(-uBeat*5.);}', 'float kick(){return exp(-uBeat*5.)*uBeatAmt;}')
@@ -257,8 +269,7 @@ TPROG = re.compile(r'float tprog\(\)\{[^\n]*\}')
 
 def shader_body(eid, kind):
     body = EFFECTS[eid]['glsl']
-    if kind == 'mixer':
-        assert TPROG.search(body), eid
+    if kind == 'mixer' and TPROG.search(body):
         body = TPROG.sub('float tprog(){return clamp(uProgress,0.,1.);}', body)
     return body
 
@@ -403,7 +414,7 @@ with open(os.path.join(HOST, 'sources_gen.h'), 'w') as f:
     for c in chunks(PRELUDE): f.write('  ' + raw(c) + ',\n')
     f.write('  nullptr };\n')
     f.write('static const char* kHostMain = ' + raw(MAIN) + ';\n')
-    HOSTSRC = ['stage', 'loop', 'testcard', 'hues', 'gold', 'reds', 'flash', 'strip', 'cutblack']
+    HOSTSRC = ['stage', 'loop', 'testcard', 'hues', 'gold', 'reds', 'flash', 'strip', 'cutblack', 'borderdemo']
     for name in HOSTSRC:
         f.write('static const char* const kHostSrc_%s[] = {\n' % name)
         for c in chunks(SRC['SOURCES'][name]): f.write('  ' + raw(c) + ',\n')

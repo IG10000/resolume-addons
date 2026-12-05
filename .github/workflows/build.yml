@@ -30,7 +30,7 @@ jobs:
           Copy-Item docs/HOW-TO-INSTALL.txt $dir
           $count = (Get-ChildItem $dir -Filter *.dll).Count
           Write-Host "Packaged $count plugins"
-          if ($count -ne 32) { throw "Expected 32 plugins, got $count" }
+          if ($count -ne 33) { throw "Expected 33 plugins, got $count" }
           Compress-Archive -Path $dir -DestinationPath dist/IMMINENCE-Windows.zip -Force
 
       - uses: actions/upload-artifact@v4

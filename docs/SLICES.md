@@ -72,6 +72,13 @@ The type or the water light is then only drawn inside those slices. **Whole pict
 
 ---
 
+## IM Round Cut: cut your content to the same shape
+
+Rounded borders, but square video poking out at the corners? Set the border layer's **Blend Mode** to **IM Round Cut**:
+everything below is cut to the same rounded slices. See [ROUND-CUT.md](ROUND-CUT.md).
+
+---
+
 ## IM Color Engine: measure only your slices
 
 Auto Master and HDR Fusion decide the exposure by measuring the picture. On a mapped canvas, set their **Metering**

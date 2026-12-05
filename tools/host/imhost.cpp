@@ -161,6 +161,7 @@ int main( int argc, char** argv )
 	std::vector< At > ats;                    // --at F:I=V   set control I to V at frame F
 	std::map< int, int > pauses;              // --pause F:MS wait MS before frame F (like Arena bypassing the effect)
 	bool srcAlpha = false, realtime = false;
+	std::string sourceB;                      // --sourceB NAME: the second input (transitions, blend modes)
 	int inW = 0, inH = 0;                     // --insize WxH: the input picture is this size (default: the output size)  // --srcalpha: source alpha = a left-to-right ramp; --realtime: 30 fps wall clock
 	for( int i = 2; i < argc; ++i )
 	{
@@ -184,6 +185,7 @@ int main( int argc, char** argv )
 		else if( a == "--pause" ) { std::string v = next(); int fr = 0, ms = 0; if( sscanf( v.c_str(), "%d:%d", &fr, &ms ) == 2 ) pauses[ fr ] = ms; }
 		else if( a == "--srcalpha" ) srcAlpha = true;
 		else if( a == "--realtime" ) realtime = true;
+		else if( a == "--sourceB" ) sourceB = next();
 		else if( a == "--insize" ) { std::string v = next(); sscanf( v.c_str(), "%dx%d", &inW, &inH ); }
 	}
 	if( shots.empty() )
@@ -300,6 +302,14 @@ int main( int argc, char** argv )
 	bool mixer = info->PluginType == FF_MIXER;
 	GLuint progA = progChosen;
 	GLuint progB = source == "loop" ? progStage : progLoop;
+	if( !sourceB.empty() )
+		for( const HostSource* hs = kHostSources; hs->name; ++hs )
+			if( sourceB == hs->name )
+			{
+				std::string c = pre;
+				for( const char* const* k = hs->src; *k; ++k ) c += *k;
+				progB = CompileProgram( c + kHostMain );
+			}
 	int opacityIdx = ParamIndex( inst, n, "Opacity" );
 
 	bool stateOk = true;

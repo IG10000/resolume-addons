@@ -574,6 +574,21 @@ vec3 fx(vec2 uv){
 // (trails, glow and exposure must not leave anything on the wall)
 SOURCES.cutblack = SOURCES.loop.replace('vec3 fx(vec2 uv){', 'vec3 loopFx(vec2 uv){') + `
 vec3 fx(vec2 uv){return mod(uTime,6.)<3.?loopFx(uv):vec3(0.);}`;
+// a see-through white border on the slices (what the Round Cut blend mode's own layer usually is: IM Slice Src or
+// another border source). Premultiplied: colour = alpha = the line. Follows a loaded slice layout and the Roundness of
+// the selected effect, like a matched border would.
+SOURCES.borderdemo = `
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float n=3.,wc=mix(1.,4.,.59),inset=mix(.004,.03,.25),rad=mix(0.,.35,.35*.35);
+  float px=1./uRes.y;float L=0.;int N=slCount(n);
+  for(int i=0;i<16;i++){
+    if(i>=N)break;float d,s,Ls;
+    if(!sliceGeo(i,p,n,wc,inset,rad,.02,d,s,Ls))continue;
+    L=max(L,max(smoothstep(px*3.,px*1.5,abs(d)),.3*exp(-abs(d)/.004)));
+  }
+  gA=L;return vec3(L);
+}`;
 // a lit presenter in a studio (face, dark suit, backdrop): mid-tones the exposure meter can work with
 const PRESENTER = `
 vec3 presenter(vec2 uv){
@@ -3165,6 +3180,72 @@ vec3 fx(vec2 uv){
   desc:'Black and white with a red filter for strong skies and skin, deep contrast and film grain.',
   params:[['Exposure',.5],['Contrast',.68],['Clarity',.55],['Sharpness',.55],['Vibrance',0],['Warmth',.5],['Tint',.5],['Highlight rolloff',.7],['Shadow lift',.1],['Glow',.15],['Grain',.35]],
   glsl:'#define LOOK 8\n'+ENH_LIB},
+{ id:'blend-roundcut', name:'Round Cut', cat:'Blend', isNew:true, trans:true, pairSrc:'borderdemo',
+  desc:'A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.',
+  params:[['Match border',.0835],['Inset',.25],['Roundness',.35],['Slices',.5],['Centre width',.59],['Edge softness',.1],['Outside',.25],['This layer on top',1]],
+  glsl: `
+// The cut uses exactly the maths of the border picked in Match border, so the same two numbers give the same shape:
+// 0 Slice Trace (all six), 1 Halo Glass Frame (Width), 2 Halo Aurora, 3 Halo Corners, 4 Chrome Ribbon, 5 Bulb Marquee
+float cutInset(int st,float v){
+  if(st==0)return mix(.004,.03,v);
+  if(st==1)return mix(.02,.09,v);
+  if(st==2)return mix(.01,.08,v);
+  if(st==3)return mix(.02,.08,v);
+  if(st==4)return 0.;
+  return mix(.03,.1,v);
+}
+float cutRad(int st,float r,vec2 b){
+  if(st==3)return max(min(mix(0.,.25,r*r),min(b.x,b.y)-.002),.0005);
+  if(st==4)return max(min(mix(0.,.45,r*r),min(b.x,b.y)-.002),.0005);
+  if(st==5)return max(min(mix(0.,.4,r*r),min(b.x,b.y)-.002),.001);
+  return max(min(mix(0.,.45,r*r),min(b.x,b.y)-.002),.001);
+}
+// 1 inside the shape, 0 outside, soft edge
+float cutMask(vec2 p,int st,float inset,float r,float n,float wc,float soft){
+  vec2 A=aspect();float m=0.;
+  if(uLayout>.5){
+    // your real slices (rounded by the Roundness value, like the border plugins do)
+    for(int i=0;i<16;i++){
+      if(float(i)>=uSliceN)break;
+      if(!slOn(i)||!slBox(i,p,soft*2.+.001))continue;
+      float s,L;float d=slDist(i,p,s,L)+min(inset,.12*slSize(i));
+      m=max(m,smoothstep(soft,-soft,d));
+    }
+    return m;
+  }
+  if(st==0){
+    // Slice Trace without a layout: the equal columns
+    float rad=mix(0.,.35,r*r);int N=int(n+.5);
+    for(int i=0;i<5;i++){
+      if(i>=N)break;
+      vec2 c,b;float rr;colSlice(float(i),n,wc,inset,rad,A,c,b,rr);
+      m=max(m,smoothstep(soft,-soft,sdRB(p-c,b,rr)));
+    }
+    return m;
+  }
+  // the Halo and Borders styles without a layout: one frame around the picture
+  vec2 b=A*.5-inset;
+  return smoothstep(soft,-soft,sdRB(p,b,cutRad(st,r,b)));
+}
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  int st=int(floor(clamp(uP0,0.,1.)*5.99));
+  float inset=cutInset(st,uP1);
+  float n=floor(mix(1.,5.,uP3)+.5);float wc=mix(1.,4.,uP4);
+  float soft=max(1./uRes.y,mix(0.,.02,uP5*uP5));
+#ifdef IM_PLUGIN
+  float op=clamp(uProgress,0.,1.);   // Arena drives this with the layer's opacity
+#else
+  float op=1.;
+#endif
+  float m=mix(1.,cutMask(p,st,inset,uP2,n,wc,soft),op);
+  vec4 D=texture(uSrc,uv);            // everything below this layer (premultiplied)
+  vec4 S=texture(uSrc2,uv);           // this layer, e.g. the border (premultiplied)
+  vec4 cut=uP6>.5?D*m:vec4(D.rgb*m,D.a);
+  vec4 o=uP7>.5?S*op+cut*(1.-S.a*op):cut;
+  gA=o.a;
+  return o.rgb;
+}`},
 { id:'tr-carousel', name:'Carousel', cat:'Transitions', isNew:false, trans:true,
   desc:'A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.',
   params:[['Duration (beats)',.5],['Hold (beats)',.5],['Depth',.5],['Slide to right',0],['Gap',.3],['3D tilt',.55],['Reflection',.5],['Motion blur',.5]],
@@ -3365,7 +3446,7 @@ vec3 fx(vec2 uv){
   return toGam(filmic(lin*1.05));
 }`}
 ];
-const CAT_ORDER=['Engine','Enhance','Before','Pinnacle','Aura','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
+const CAT_ORDER=['Engine','Enhance','Before','Pinnacle','Aura','Blend','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
 EFFECTS.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));
 
 /* ---------- GL setup ---------- */
@@ -3621,7 +3702,7 @@ function sliceOutline(pts, W, H, round){
   while (P.length > 62) P = P.filter((_, i) => i % 2 === 0);
   const nv = P.length;
   let K = 0;
-  if (round > 0.001) { K = Math.min(6, 2 * Math.floor((Math.floor(62 / nv) - 1) / 2)); if (K < 2) K = 0; }
+  if (round > 0.001) { K = Math.min(14, 2 * Math.floor((Math.floor(62 / nv) - 1) / 2)); if (K < 2) K = 0; }
   const out = [];                                  // [x, y, isCorner]
   for (let i = 0; i < nv; i++) {
     const V = P[i], Pp = P[(i + nv - 1) % nv], Pn = P[(i + 1) % nv];
@@ -3908,7 +3989,7 @@ function frame(now){
   const e = EFFECTS[state.fx];
   if (e.trans) {
     const PAIR = { stage:'loop', loop:'stage', type:'stage', testcard:'stage', clip:'stage' };
-    const b2 = PAIR[state.src] || 'loop';
+    const b2 = e.pairSrc || PAIR[state.src] || 'loop';
     draw(program('src:' + b2, SOURCES[b2]), srcFbo2, null, null, null);
     gl.bindTexture(gl.TEXTURE_2D, srcTex2); gl.generateMipmap(gl.TEXTURE_2D);
   }

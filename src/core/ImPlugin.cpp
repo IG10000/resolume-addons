@@ -1353,6 +1353,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glUniform1f( glGetUniformLocation( compProg, "uProgress" ), progressParam >= 0 ? params[ progressParam ].value : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uLocked" ), locked ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uOpaque" ), backgroundParam >= 0 && params[ backgroundParam ].value > 0.5f ? 1.0f : 0.0f );
+	glUniform1f( glGetUniformLocation( compProg, "uFxAlpha" ), ( family.features & IM_F_FXALPHA ) ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uKeepAlpha" ), ( family.features & IM_F_KEEPALPHA ) && !( glowFillParam >= 0 && params[ glowFillParam ].value > 0.5f ) ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
 	glUniform2f( glGetUniformLocation( compProg, "uRes" ), (float)W, (float)H );

@@ -4,7 +4,7 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-32 plugins:
+33 plugins:
 
 - **Effects:** IM Color Engine, IM Enhance, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
@@ -12,6 +12,13 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
   (border and overlay looks as their own see-through clips)
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
   IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel
+- **Blend mode:** IM Round Cut
+
+**New: IM Round Cut** (blend mode). Put it on your border layer and everything on the layers below is cut to the same
+rounded shape as the border: your real slices or the frame, outside black or see-through, the border on top. Pick your
+border in **Match border** and copy its Inset and Roundness. Step by step:
+[docs/ROUND-CUT.md](https://github.com/IG10000/resolume-addons/blob/main/docs/ROUND-CUT.md).
+Rounded slice corners (borders and the cut) are now built from up to 14 segments instead of 6: smooth at any size.
 
 **Release candidate for rehearsal** (memory, switching, size readout, alpha, regression tests; no look changes on
 opaque layers). What to measure in Arena: [docs/REHEARSAL.md](https://github.com/IG10000/resolume-addons/blob/main/docs/REHEARSAL.md).

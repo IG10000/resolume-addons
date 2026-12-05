@@ -30,6 +30,7 @@ set(IM_PLUGINS
   TrGlowDissolve
   TrSpectrum
   TrCarousel
+  RoundCut
   ColorEngine
   Enhance
 )

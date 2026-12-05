@@ -344,6 +344,13 @@ the new clip slides in beside the old one, like a cinematic carousel.
 - **Controls**: A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.  
   _Controls:_ Depth, Slide to the right (on/off), Gap, 3D tilt, Reflection, Motion blur
 
+## IM Round Cut
+
+IMMINENCE blend mode: cuts everything below to the same rounded shape as your border, with the border on top.
+
+- **Controls**: A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.  
+  _Controls:_ Match border (Slice Trace / Halo Glass Frame / Halo Aurora / Halo Corners / Chrome Ribbon / Bulb Marquee), Inset (Glass Frame: Width), Roundness, Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Edge softness, Outside (Black / See-through), This layer on top (on/off)
+
 ## IM Color Engine
 
 the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.

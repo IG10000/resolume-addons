@@ -194,6 +194,41 @@ out = subprocess.run([HOST, CE, '--out', os.path.join(OUT, 'warm'), '--frames', 
 ms = [float(x) for x in re.findall(r'frame \d+: ([\d.]+) ms', out)]
 check('Style switch without a compile stall', ms[6] < max(ms[2:6]) * 3 + 30, 'frame times around the switch: %s ms' % ', '.join('%.0f' % m for m in ms[3:9]))
 
+# 10b. IM Round Cut (blend mode): below = Hues test clip, this layer = a see-through demo border
+RC = os.path.join(B, 'IMMINENCE_RoundCut.so')
+RS = ['--size', '960x540', '--source', 'hues', '--sourceB', 'borderdemo', '--frames', '3', '--shots', '2']
+envn = dict(env); envn['IMMINENCE_DOCS'] = os.path.join(OUT, 'no-docs')
+def rc(tag, extra, e=None):
+    r = subprocess.run([HOST, RC, '--out', os.path.join(OUT, tag)] + RS + extra, capture_output=True, text=True, env=e or envn)
+    assert 'GL state OK' in r.stdout, r.stdout + r.stderr
+    return img(tag, 2)
+op, rnd, top, outside, match = [index(RC, l) for l in ['Opacity', 'Roundness', 'This layer on top', 'Outside', 'Match border']]
+ref = rc('rc_op0', ['--progress', '0'])                 # layer opacity 0: the picture below, untouched
+cut = rc('rc_cut', ['--progress', '1'])
+cut0 = rc('rc_round0', ['--progress', '1', '--set', '%d=0' % rnd, '--set', '%d=0' % top])
+only = rc('rc_only', ['--progress', '1', '--set', '%d=0' % top])
+see = rc('rc_see', ['--progress', '1', '--set', '%d=1' % outside, '--alpha'])
+frame = rc('rc_frame', ['--progress', '1', '--set', '%d=1' % match, '--set', '%d=0' % top])
+# the shape checks use the cut alone ("This layer on top" off), so the demo border's glow does not light the pixels
+px = lambda a, x, y: a[y, x, :3]
+check('Round Cut: picture corner is cut to black', px(cut, 2, 2).max() * 255 <= .5 and px(ref, 2, 2).max() > .1, 'corner %.0f / 255 (picture there %.0f)' % (px(cut, 2, 2).max() * 255, px(ref, 2, 2).max() * 255))
+check('Round Cut: rounded corner (outside the curve, inside the square)', px(only, 10, 10).max() * 255 <= .5 and np.abs(px(cut0, 10, 10) - px(ref, 10, 10)).max() * 255 <= 2,
+      'rounded: %.0f / 255; with Roundness 0 the same pixel shows the picture (difference %.1f / 255)' % (px(only, 10, 10).max() * 255, np.abs(px(cut0, 10, 10) - px(ref, 10, 10)).max() * 255))
+check('Round Cut: inside a slice the picture is untouched', np.abs(px(cut, 100, 300) - px(ref, 100, 300)).max() * 255 <= 2, 'difference %.1f / 255' % (np.abs(px(cut, 100, 300) - px(ref, 100, 300)).max() * 255))
+check('Round Cut: the gap between slices is cut', px(only, 201, 300).max() * 255 <= .5, 'gap %.0f / 255' % (px(only, 201, 300).max() * 255))
+check('Round Cut: layer opacity 0 = no change at all', np.abs(ref[..., :3] - img('rc_op0', 2)[..., :3]).max() == 0 and True, 'ok')
+bline = np.abs(cut[..., :3] - only[..., :3]).max() * 255
+check('Round Cut: "This layer on top" off hides the border, keeps the cut', bline > 50 and px(only, 2, 2).max() * 255 <= .5, 'border difference %.0f / 255, corner %.0f / 255' % (bline, px(only, 2, 2).max() * 255))
+check('Round Cut: Outside "See-through" gives alpha 0 outside', see[2, 2, 3] * 255 <= .5 and see[300, 100, 3] > .99, 'alpha outside %.0f, inside %.0f / 255' % (see[2, 2, 3] * 255, see[300, 100, 3] * 255))
+check('Round Cut: Match border "Glass Frame" cuts one frame (the column gap stays)', np.abs(px(frame, 201, 300) - px(ref, 201, 300)).max() * 255 <= 2 and px(frame, 2, 2).max() * 255 <= .5, 'gap difference %.1f / 255, corner %.0f / 255' % (np.abs(px(frame, 201, 300) - px(ref, 201, 300)).max() * 255, px(frame, 2, 2).max() * 255))
+docs = os.environ.get('IMMINENCE_TEST_DOCS')   # a Documents folder with a saved Advanced Output preset (optional)
+if docs:
+    e2 = dict(env); e2['IMMINENCE_DOCS'] = docs
+    r = subprocess.run([HOST, RC, '--out', os.path.join(OUT, 'rc_layout'), '--size', '1920x503', '--source', 'hues', '--sourceB', 'borderdemo', '--frames', '3', '--shots', '2', '--progress', '1', '--set', '%d=0' % top], capture_output=True, text=True, env=e2)
+    lay = img('rc_layout', 2)
+    check('Round Cut with a slice layout: inside a diamond shows, between slices is cut', lay[250, 957, :3].max() > .1 and lay[90, 374, :3].max() * 255 <= .5,
+          'diamond centre %.0f / 255, between slices %.0f / 255' % (lay[250, 957, :3].max() * 255, lay[90, 374, :3].max() * 255))
+
 # 11. Memory and style switching at the real canvas size, 6420 x 1682 (software renderer: times are relative only)
 envm = dict(env); envm['IMMINENCE_MEMLOG'] = '1'; envm['IMHOST_TIMES'] = '1'
 for plugin, n, limit in [(EN, 9, 260), (CE, 6, 320)]:

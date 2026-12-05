@@ -1,12 +1,14 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-32 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, colour and detail enhancement,
+33 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
+content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects and transitions. Every effect follows
 Arena's BPM.
 
 - **Download:** go to [Releases](../../releases), open the newest release, download **IMMINENCE-Windows.zip**.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
 - **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
+- **Cut your content to rounded borders (IM Round Cut blend mode):** [docs/ROUND-CUT.md](docs/ROUND-CUT.md)
 - **Rehearsal checklist and measured results (memory, switching):** [docs/REHEARSAL.md](docs/REHEARSAL.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
 - **The Colour & Detail Engine (how it works, and the live-show controls):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md);
@@ -41,6 +43,7 @@ Arena's BPM.
 | **IM Echo** | Effect: feedback trails | Tunnel, Kaleido, Vortex, Stutter |
 | **IM Melt** | Effect: liquid feedback | Paint, Drip, Marble, Inferno |
 | **IM Time** | Effect: time tricks | Slit Scan, RGB Time Split, Time Tiles |
+| **IM Round Cut** | Blend mode: put it on your border layer; everything below is cut to the same rounded shape | one |
 | **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel** | Transitions | one each |
 
 ---
@@ -51,7 +54,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 32 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 33 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.

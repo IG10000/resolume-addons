@@ -18,6 +18,10 @@ IMMINENCE VJ PACK - HOW TO INSTALL (Resolume Arena 7, Windows)
    and the border plugins list your slices by name (group "Slices"). Full guide:
    https://github.com/IG10000/resolume-addons/blob/main/docs/SLICES.md
 
+   IM Round Cut is a BLEND MODE: set it as the Blend Mode of your border layer (the top layer)
+   and everything below is cut to the same rounded shape. Guide:
+   https://github.com/IG10000/resolume-addons/blob/main/docs/ROUND-CUT.md
+
 4. Unlock: add any IMMINENCE effect, find the "Unlock code" box at the bottom of its
    controls, type your code and press Enter. Every IMMINENCE plugin on this computer unlocks,
    and stays unlocked. Without the code everything still works, with an IMMINENCE watermark.

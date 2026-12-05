@@ -527,7 +527,7 @@ static void Outline( const Slice& sl, double W, double H, double round, OutlineO
 	int K  = 0;
 	if( round > 0.001 )
 	{
-		K = std::min( 6, 2 * ( ( 62 / nv - 1 ) / 2 ) );
+		K = std::min( 14, 2 * ( ( 62 / nv - 1 ) / 2 ) );
 		if( K < 2 )
 			K = 0;
 	}

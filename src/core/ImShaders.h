@@ -67,6 +67,7 @@ uniform float uProgress;     // transitions: crossfade position
 uniform float uLocked;       // 1 = draw the IMMINENCE watermark
 uniform float uOpaque;       // sources: 1 = black background instead of see-through
 uniform float uKeepAlpha;    // effects: 1 = keep the input's own alpha (colour correction); fx is then straight colour
+uniform float uFxAlpha;      // blend modes: 1 = fx already holds the final premultiplied colour and alpha
 uniform float uTime;
 uniform vec2 uRes;
 in vec2 vUv;
@@ -172,7 +173,8 @@ void main()
 		vec4 a = texture( uOrig, vUv * uOrigMaxUV );
 		vec4 b = texture( uOrigB, vUv * uOrigBMaxUV );
 		col    = fx.rgb;
-		alpha  = max( mix( a.a, b.a, clamp( uProgress, 0., 1. ) ), max( max( fx.r, fx.g ), fx.b ) );
+		alpha  = uFxAlpha > .5 ? fx.a : max( mix( a.a, b.a, clamp( uProgress, 0., 1. ) ), max( max( fx.r, fx.g ), fx.b ) );
+		col    = min( col, vec3( alpha ) );
 	}
 	if( uLocked > .5 )
 	{

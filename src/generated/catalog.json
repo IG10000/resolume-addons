@@ -1257,6 +1257,21 @@
   ]
  },
  {
+  "plugin": "IM Round Cut",
+  "style": "Round Cut",
+  "desc": "A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.",
+  "controls": [
+   "Match border",
+   "Inset (Glass Frame: Width)",
+   "Roundness",
+   "Slices",
+   "Centre slice width",
+   "Edge softness",
+   "Outside",
+   "This layer on top"
+  ]
+ },
+ {
   "plugin": "IM Color Engine",
   "style": "Auto Master",
   "desc": "Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.",

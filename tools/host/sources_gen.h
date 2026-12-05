@@ -2,6 +2,7 @@
 #pragma once
 static const char* const kHostPrelude[] = {
   R"IMSH(#version 410 core
+#define IM_PLUGIN 1
 uniform sampler2D uSrc;
 uniform sampler2D uPrev;
 uniform sampler2D uText;
@@ -488,6 +489,20 @@ vec3 loopFx(vec2 uv){
 }
 vec3 fx(vec2 uv){return mod(uTime,6.)<3.?loopFx(uv):vec3(0.);})IMSH",
   nullptr };
+static const char* const kHostSrc_borderdemo[] = {
+  R"IMSH(
+vec3 fx(vec2 uv){
+  vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float n=3.,wc=mix(1.,4.,.59),inset=mix(.004,.03,.25),rad=mix(0.,.35,.35*.35);
+  float px=1./uRes.y;float L=0.;int N=slCount(n);
+  for(int i=0;i<16;i++){
+    if(i>=N)break;float d,s,Ls;
+    if(!sliceGeo(i,p,n,wc,inset,rad,.02,d,s,Ls))continue;
+    L=max(L,max(smoothstep(px*3.,px*1.5,abs(d)),.3*exp(-abs(d)/.004)));
+  }
+  gA=L;return vec3(L);
+})IMSH",
+  nullptr };
 struct HostSource { const char* name; const char* const* src; };
 static const HostSource kHostSources[] = {
   { "stage", kHostSrc_stage },
@@ -499,4 +514,5 @@ static const HostSource kHostSources[] = {
   { "flash", kHostSrc_flash },
   { "strip", kHostSrc_strip },
   { "cutblack", kHostSrc_cutblack },
+  { "borderdemo", kHostSrc_borderdemo },
   { nullptr, nullptr } };
