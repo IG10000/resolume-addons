@@ -428,4 +428,4 @@ static const ImStyleDef kStyles_PopSource[] = {
   { "Fizz Tunnel", "For the drop: flying down a swirling cola vortex with bubbles rushing past the camera. Every beat kicks the speed forward.", kSrc_PopSource_pop_tunnel, kPar_PopSource_pop_tunnel, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Pride Lights", "Stadium celebration: sweeping light beams from below in green-white-green (or your colours), with haze, falling sparkles and rising fizz. Flashes on the beat.", kSrc_PopSource_pop_pride, kPar_PopSource_pop_pride, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMPS", "IM Pop Source", "IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.", IM_KIND_SOURCE, kStyles_PopSource, 5, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMPS", "CCP Pop Source", "IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.", IM_KIND_SOURCE, kStyles_PopSource, 5, IM_F_BRAND, 0 };

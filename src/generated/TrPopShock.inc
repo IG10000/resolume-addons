@@ -101,4 +101,4 @@ static const ImParamDef kPar_TrPopShock_tr_popshock[] = {
 static const ImStyleDef kStyles_TrPopShock[] = {
   { "Pop Shock", "Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.", kSrc_TrPopShock_tr_popshock, kPar_TrPopShock_tr_popshock, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTH", "IM Pop Shock", "IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.", IM_KIND_MIXER, kStyles_TrPopShock, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTH", "CCP Pop Shock", "IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.", IM_KIND_MIXER, kStyles_TrPopShock, 1, IM_F_BRAND, 0 };

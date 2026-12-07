@@ -10,7 +10,13 @@ IMMINENCE VJ PACK - HOW TO INSTALL (Resolume Arena 7, Windows)
    If that folder does not exist, create it. (Arena's Preferences show which folder it reads
    extra plugins from, if yours is somewhere else.)
 
-3. Open Arena. Search "IM " in the Effects, Sources and Transitions lists to find everything.
+3. Open Arena. Search "CCP" (the Pop Cola launch pack) or "IM" (everything else) in the
+   Effects and Sources lists to find everything. Transitions are set in the layer's
+   Transition settings (Blend Mode).
+
+   EASY GUIDES IN THIS FOLDER:
+     IMMINENCE-Guide.html  - open it in your web browser: every tool, with a search box
+     EASY-GUIDE.txt        - the same guide as plain text
    Border and overlay looks are in BOTH lists: as effects (IM Slice Trace...) and as
    see-through sources (IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src).
 

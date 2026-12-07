@@ -488,4 +488,4 @@ static const ImStyleDef kStyles_PopFX[] = {
   { "Brand Tone", "Puts any footage on-brand: shadows go deep cola, mid-tones take your Main colour and highlights your Accent, with soft brand-coloured bokeh drifting up and a fine fizz grain.", kSrc_PopFX_pop_tone, kPar_PopFX_pop_tone, 8, 0, nullptr, 0, nullptr, nullptr, 0 },
   { "Pour Fill", "The picture fills up like a glass being poured: a cola level rises with a foam head, bubbles and a little slosh on the beat. Drive Level by hand, or let it fill every 2 to 8 bars.", kSrc_PopFX_pop_pour, kPar_PopFX_pop_pour, 8, 0, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMPF", "IM Pop FX", "IMMINENCE: brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.", IM_KIND_EFFECT, kStyles_PopFX, 6, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMPF", "CCP Pop FX", "IMMINENCE: brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.", IM_KIND_EFFECT, kStyles_PopFX, 6, IM_F_BRAND, 0 };

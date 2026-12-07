@@ -55,6 +55,17 @@ A ratio near 1 means no stall. In v1.0.7 a switch could take 30× a normal frame
   Echo or Melt trails).
 - Memory limits and switching at 6420 × 1682 (above).
 
+### Long-show soak test: passed (42 plugins, 126 looks)
+
+[`tools/host/soak.py`](../tools/host/soak.py) plays every look as if the show had been running for hours:
+
+- **At the old restart moments** (1 hour, and 4096 beats): with the old clocks the picture jumped by up to
+  **17.6×** a normal frame's change. Now the worst is **1.23×** (time) and **1.53×** (beat): no visible jump.
+- **8 and 12 hours in:** motion and contrast stay like 10 seconds in. Worst jitter **1.96×** (the moving words, which
+  vary that much on their own). The Pop bubbles used to shimmer **2.5×** at 12 hours; after the fix they are steady.
+- **Memory:** 1200 frames with style switches and pauses: no growth in 41 of 42 plugins, +1 MB once in the last
+  (a one-time allocation, flat after that).
+
 ---
 
 ## What to measure in Arena

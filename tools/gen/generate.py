@@ -98,21 +98,21 @@ FAMILIES = [
     # blend mode: set it as the Blend Mode of your border layer (at the top)
     ('RoundCut', 'IMRC', 'IM Round Cut', 'mixer', 'IMMINENCE blend mode: cuts everything below to the same rounded shape as your border, with the border on top.', [('blend-roundcut', 'Round Cut')]),
     # Pop Cola launch pack: brand-coloured fizz, ice, shine and burst looks with two brand colour pickers
-    ('PopSource', 'IMPS', 'IM Pop Source', 'source',
+    ('PopSource', 'IMPS', 'CCP Pop Source', 'source',
      'IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.',
      [('pop-fizz', 'Fizz Rise'), ('pop-build', 'Pressure Build'), ('pop-burst', 'Pop Burst'), ('pop-tunnel', 'Fizz Tunnel'),
       ('pop-pride', 'Pride Lights')]),
-    ('PopFX', 'IMPF', 'IM Pop FX', 'effect',
+    ('PopFX', 'IMPF', 'CCP Pop FX', 'effect',
      'IMMINENCE: brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.',
      [('pop-over', 'Fizz Over'), ('pop-ice', 'Ice Cold'), ('pop-shine', 'Can Shine'), ('pop-punch', 'Pop Punch'),
       ('pop-tone', 'Brand Tone'), ('pop-pour', 'Pour Fill')]),
-    ('TrFizzBurst', 'IMTB', 'IM Fizz Burst', 'mixer', 'IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.', [('tr-fizz', 'Fizz Burst')]),
-    ('TrBubblePop', 'IMTC', 'IM Bubble Pop', 'mixer', 'IMMINENCE transition: giant bubbles show the new clip inside, then pop.', [('tr-bubblepop', 'Bubble Pop')]),
-    ('TrColaPour', 'IMTD', 'IM Cola Pour', 'mixer', 'IMMINENCE transition: a cola stream pours in and the level rises to the new clip.', [('tr-pour', 'Cola Pour')]),
-    ('TrFrostWipe', 'IMTE', 'IM Frost Wipe', 'mixer', 'IMMINENCE transition: the old clip mists over like a cold glass, a wipe clears it to the new one.', [('tr-frost', 'Frost Wipe')]),
-    ('TrFizzDissolve', 'IMTF', 'IM Fizz Dissolve', 'mixer', 'IMMINENCE transition: the old clip breaks into rising bubbles.', [('tr-fizzdis', 'Fizz Dissolve')]),
-    ('TrTwistOff', 'IMTG', 'IM Twist Off', 'mixer', 'IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.', [('tr-twist', 'Twist Off')]),
-    ('TrPopShock', 'IMTH', 'IM Pop Shock', 'mixer', 'IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.', [('tr-popshock', 'Pop Shock')]),
+    ('TrFizzBurst', 'IMTB', 'CCP Fizz Burst', 'mixer', 'IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.', [('tr-fizz', 'Fizz Burst')]),
+    ('TrBubblePop', 'IMTC', 'CCP Bubble Pop', 'mixer', 'IMMINENCE transition: giant bubbles show the new clip inside, then pop.', [('tr-bubblepop', 'Bubble Pop')]),
+    ('TrColaPour', 'IMTD', 'CCP Cola Pour', 'mixer', 'IMMINENCE transition: a cola stream pours in and the level rises to the new clip.', [('tr-pour', 'Cola Pour')]),
+    ('TrFrostWipe', 'IMTE', 'CCP Frost Wipe', 'mixer', 'IMMINENCE transition: the old clip mists over like a cold glass, a wipe clears it to the new one.', [('tr-frost', 'Frost Wipe')]),
+    ('TrFizzDissolve', 'IMTF', 'CCP Fizz Away', 'mixer', 'IMMINENCE transition: the old clip breaks into rising bubbles.', [('tr-fizzdis', 'Fizz Away')]),
+    ('TrTwistOff', 'IMTG', 'CCP Twist Off', 'mixer', 'IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.', [('tr-twist', 'Twist Off')]),
+    ('TrPopShock', 'IMTH', 'CCP Pop Shock', 'mixer', 'IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.', [('tr-popshock', 'Pop Shock')]),
     # colour: measure every frame, then fix and push it
     ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
      'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
@@ -466,10 +466,13 @@ with open(os.path.join(DOCS, 'CONTROLS.md'), 'w') as f:
             'graphics card) and **Unlock code**. Transitions also have **Opacity**, which Arena moves for you during a transition.\n\n'
             'The border plugins (IM Slice Trace, IM Halo, IM Borders and their sources) also have **Slice layout**, **Layout file**, '
             'one on/off switch per slice, a **Hue / Saturation / Brightness** colour picker and **Thickness**. IM Type Source and '
-            'IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).\n')
+            'IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).\n\n'
+            'The Pop Cola plugins (all names start with **CCP**) also have a **Brand colours** group: **Main colour** and '
+            '**Accent colour** pickers. See [POP-COLA.md](POP-COLA.md).\n')
     last = None
     for fname, fid, aname, kind, desc, styles in FAMILIES:
-        f.write('\n## %s\n\n%s\n\n' % (aname, desc.replace('IMMINENCE: ', '').replace('IMMINENCE transition: ', '')))
+        d = re.sub(r'^IMMINENCE[^:]*: ', '', desc); d = d[:1].upper() + d[1:]
+        f.write('\n## %s\n\n%s\n\n' % (aname, d))
         for eid, slabel in styles:
             e = EFFECTS[eid]
             ctrls = []
@@ -480,7 +483,7 @@ with open(os.path.join(DOCS, 'CONTROLS.md'), 'w') as f:
                 if ov['kind'] == 'option': lbl += ' (' + ' / '.join(ov['labels']) + ')'
                 if ov['kind'] == 'toggle': lbl += ' (on/off)'
                 ctrls.append(lbl)
-            name = slabel if len(styles) > 1 else 'Controls'
+            name = slabel if len(styles) > 1 else 'What it does'
             f.write('- **%s**: %s  \n  _Controls:_ %s\n' % (name, e['desc'], ', '.join(ctrls)))
         if any(EFFECTS[eid]['glsl'].find('uText') >= 0 for eid, _ in styles):
             f.write('\n_Text styles also show **Word** (type anything) and **Font**._\n')

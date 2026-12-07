@@ -4,9 +4,11 @@ Generated from the plugin tables. Every plugin also has **Beat punch** (how hard
 
 The border plugins (IM Slice Trace, IM Halo, IM Borders and their sources) also have **Slice layout**, **Layout file**, one on/off switch per slice, a **Hue / Saturation / Brightness** colour picker and **Thickness**. IM Type Source and IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).
 
+The Pop Cola plugins (all names start with **CCP**) also have a **Brand colours** group: **Main colour** and **Accent colour** pickers. See [POP-COLA.md](POP-COLA.md).
+
 ## IM Slice Trace
 
-liquid light borders for every LED slice.
+Liquid light borders for every LED slice.
 
 - **Liquid**: Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
   _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Glow
@@ -23,7 +25,7 @@ liquid light borders for every LED slice.
 
 ## IM Halo
 
-premium frames for keynotes, award shows and concerts.
+Premium frames for keynotes, award shows and concerts.
 
 - **Glass Frame**: A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.  
   _Controls:_ Width, Roundness, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
@@ -34,7 +36,7 @@ premium frames for keynotes, award shows and concerts.
 
 ## IM Borders
 
-chrome ribbon and theatre bulb borders.
+Chrome ribbon and theatre bulb borders.
 
 - **Chrome Ribbon**: A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.  
   _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail, Roundness
@@ -43,7 +45,7 @@ chrome ribbon and theatre bulb borders.
 
 ## IM Aura
 
-energy auras around performers. Works best on a keyed (cut-out) person.
+Energy auras around performers. Works best on a keyed (cut-out) person.
 
 - **Edge Flow**: An energy aura streams off the outline of whoever is on camera, rising and swirling like heat, with colour drifting through it. Kicks flare it up.  
   _Controls:_ Edge sensitivity, Rise, Persistence, Turbulence, Hue, Hue spread, Darken feed
@@ -66,7 +68,7 @@ energy auras around performers. Works best on a keyed (cut-out) person.
 
 ## IM Live Looks
 
-camera looks for live feeds.
+Camera looks for live feeds.
 
 - **Cinema**: Turns a live camera into a film: teal-and-orange grade, filmic highlights, red halation glow, grain, gate weave and an optional 2.39 letterbox.  
   _Controls:_ Grade, Letterbox, Halation, Grain, Gate weave, Vignette, Bloom, Exposure
@@ -81,7 +83,7 @@ camera looks for live feeds.
 
 ## IM Live FX
 
-show-stopping effects for live feeds.
+Show-stopping effects for live feeds.
 
 - **Hologram**: The performer as a projected hologram: tinted light, scanlines, edge glow, flicker, glitch tears on the beat, and a projector beam. Dark areas fall away.  
   _Controls:_ Hue, Scanlines, Glitch, Edge glow, Flicker, Background, Beam, Brightness key
@@ -92,7 +94,7 @@ show-stopping effects for live feeds.
 
 ## IM Caustics
 
-underwater light overlays.
+Underwater light overlays.
 
 - **Classic**: Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.  
   _Controls:_ Scale, Speed, Intensity, Refraction, Tint, Deep water
@@ -105,7 +107,7 @@ underwater light overlays.
 
 ## IM Ink
 
-organic reveal masks that open and close on the beat.
+Organic reveal masks that open and close on the beat.
 
 - **Ink Bloom**: An organic ink mask that blooms open and closes again over 1, 2, 4 or 8 beats, with a glowing wet edge.  
   _Controls:_ Cycle (1 beat / 2 beats / 4 beats / 8 beats), Detail, Edge, Ink hue, Hidden look, Warp
@@ -118,7 +120,7 @@ organic reveal masks that open and close on the beat.
 
 ## IM Reveal
 
-type cut-outs, flipping tiles and particle dissolves.
+Type cut-outs, flipping tiles and particle dissolves.
 
 - **Type Cutout**: The clip shows only through a giant word that punches on the beat. Raise Rows to tile it into scrolling lines.  
   _Controls:_ Scale, Outside dim, Motion, Glow, Rows (1 / 2 / 3 / 4 / 5), Hue
@@ -131,7 +133,7 @@ _Text styles also show **Word** (type anything) and **Font**._
 
 ## IM Type
 
-kinetic type over your clip. Type your word in Word.
+Kinetic type over your clip. Type your word in Word.
 
 - **Carousel**: The scrolling word rows from the Kinetic type source, now as an effect: alternating directions, outline rows, a light sweep, and optional beat-snapped motion. Change the word in Word.  
   _Controls:_ Rows (2 / 3 / 4 / 5 / 6 / 7 / 8), Speed, Beat snap, Outline every other row (on/off), Hue, Fill letters with clip, Background, Shine
@@ -148,7 +150,7 @@ _Text styles also show **Word** (type anything) and **Font**._
 
 ## IM Type Source
 
-kinetic type generator. Type your word in Word.
+Kinetic type generator. Type your word in Word.
 
 - **Carousel**: The scrolling word rows from the Kinetic type source, now as an effect: alternating directions, outline rows, a light sweep, and optional beat-snapped motion. Change the word in Word.  
   _Controls:_ Rows (2 / 3 / 4 / 5 / 6 / 7 / 8), Speed, Beat snap, Outline every other row (on/off), Hue, Fill letters with clip, Background, Shine
@@ -182,7 +184,7 @@ LED wall, contour, edge neon, ASCII, Rutt-Etra and op-art looks.
 
 ## IM Echo
 
-feedback trails.
+Feedback trails.
 
 - **Tunnel**: Every frame is fed back into the next, zoomed, rotated and hue-shifted, for endless trails. Key sets what cuts through.  
   _Controls:_ Zoom, Rotate, Hue drift, Decay, Cut-through level, Drift
@@ -195,7 +197,7 @@ feedback trails.
 
 ## IM Melt
 
-liquid feedback that smears, drips, marbles and burns.
+Liquid feedback that smears, drips, marbles and burns.
 
 - **Paint**: Feedback pushed through a curl-noise flow field, so the clip smears and swirls like wet paint. Beats stir it harder.  
   _Controls:_ Flow, Decay, Scale, Inject, Turbulence, Colour bleed
@@ -208,7 +210,7 @@ liquid feedback that smears, drips, marbles and burns.
 
 ## IM Time
 
-time effects built on a frame buffer.
+Time effects built on a frame buffer.
 
 - **Slit Scan**: Each slice of the frame shows a different moment in the last second, so motion stretches and bends through time.  
   _Controls:_ Direction (Left to right / Bottom to top / From centre / Organic), Depth, Reverse (on/off), Mix, Wave
@@ -219,7 +221,7 @@ time effects built on a frame buffer.
 
 ## IM Slice Src
 
-IMMINENCE source: liquid light outlines for LED slices, on a see-through background.
+Liquid light outlines for LED slices, on a see-through background.
 
 - **Liquid**: Rebuilt from your event video: white light flows around each slice like liquid. Streaks stretch, taper, split and drain away unpredictably, thinning to fine tips.  
   _Controls:_ Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Inset, Roundness, Amount of light, Flow speed, Streak width, Glow
@@ -236,7 +238,7 @@ IMMINENCE source: liquid light outlines for LED slices, on a see-through backgro
 
 ## IM Halo Src
 
-IMMINENCE source: premium frames on a see-through background.
+Premium frames on a see-through background.
 
 - **Glass Frame**: A premium frosted-glass frame: the clip blurs into the glass band, a soft light glides along the inner edge, and the window casts a gentle shadow inward. Built for keynotes, award shows and concerts.  
   _Controls:_ Width, Roundness, Frost, Edge light, Glide speed, Hue, Tint, Beat breathe
@@ -247,7 +249,7 @@ IMMINENCE source: premium frames on a see-through background.
 
 ## IM Borders Src
 
-IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through background.
+Chrome ribbon and theatre bulb borders on a see-through background.
 
 - **Chrome Ribbon**: A liquid-metal frame that flows and ripples on the beat, with thin-film colour and a soft shadow cast onto your content.  
   _Controls:_ Width, Flow, Iridescence, Beat ripple, Inner shadow, Detail, Roundness
@@ -256,7 +258,7 @@ IMMINENCE source: chrome ribbon and theatre bulb borders on a see-through backgr
 
 ## IM Caustics Src
 
-IMMINENCE source: underwater light overlays on a see-through background.
+Underwater light overlays on a see-through background.
 
 - **Classic**: Underwater light caustics dance across the clip and bend it, like the whole stage is at the bottom of a pool.  
   _Controls:_ Scale, Speed, Intensity, Refraction, Tint, Deep water
@@ -269,91 +271,91 @@ IMMINENCE source: underwater light overlays on a see-through background.
 
 ## IM Liquid Wipe
 
-liquid front with a glossy rim.
+Liquid front with a glossy rim.
 
-- **Controls**: B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.  
+- **What it does**: B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.  
   _Controls:_ Angle, Turbulence, Rim glow, Rim colour (0 = white)
 
 ## IM Flash Burn
 
-overexposed flash reveal.
+Overexposed flash reveal.
 
-- **Controls**: A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.  
+- **What it does**: A blows out into a bright overexposed flash with bloom and lens streaks, and B emerges from the light. The classic keynote reveal, turned up.  
   _Controls:_ Warm ↔ cool, Streaks, Bloom, Peak
 
 ## IM Whip Zoom
 
-radial zoom whip.
+Radial zoom whip.
 
-- **Controls**: A rockets into the screen with radial blur, a twist and colour split, and B whips back out of it. Punchy for drops.  
+- **What it does**: A rockets into the screen with radial blur, a twist and colour split, and B whips back out of it. Punchy for drops.  
   _Controls:_ Zoom, RGB split, Twist, Flash
 
 ## IM Slice Slide
 
-sliding strips.
+Sliding strips.
 
-- **Controls**: The frame splits into strips that slide away in alternating directions with a staggered, eased motion and motion blur, carrying B in behind them.  
+- **What it does**: The frame splits into strips that slide away in alternating directions with a staggered, eased motion and motion blur, carrying B in behind them.  
   _Controls:_ Slices (3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11), Horizontal (on/off), Stagger, Seam glow
 
 ## IM Smoke Reveal
 
-smoke dissolve.
+Smoke dissolve.
 
-- **Controls**: A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.  
+- **What it does**: A dissolves into rising smoke and B forms out of it, with soft lit wisps along the edge.  
   _Controls:_ Detail, Softness, Smoke tint, Turbulence
 
 ## IM Pixel Stream
 
-pixel-sorted streaks.
+Pixel-sorted streaks.
 
-- **Controls**: Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.  
+- **What it does**: Rows of A smear sideways into pixel-sorted streaks at random times, and B is left behind as they rush off. Clean digital chaos.  
   _Controls:_ Row size, Streak length, Glitch colour, Right to left (on/off)
 
 ## IM Halo Iris
 
-expanding ring of light.
+Expanding ring of light.
 
-- **Controls**: B opens out of the centre inside an expanding ring of light that wobbles like liquid and bends both pictures at its edge.  
+- **What it does**: B opens out of the centre inside an expanding ring of light that wobbles like liquid and bends both pictures at its edge.  
   _Controls:_ Ring glow, Refraction, Ring colour (0 = white), Wobble
 
 ## IM Cube Turn
 
 3D cube turn.
 
-- **Controls**: A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.  
+- **What it does**: A and B on two faces of a 3D cube that swings round, pulling back mid-turn so you feel the depth, with light falling across the faces.  
   _Controls:_ Pull back, Turn left (on/off), Edge light, Background
 
 ## IM Glow Dissolve
 
-light dissolve through brightness.
+Light dissolve through brightness.
 
-- **Controls**: B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.  
+- **What it does**: B burns through A starting from the brightest parts (or the darkest), with a glowing line of light tracing the dissolve.  
   _Controls:_ Edge glow, Edge colour (0 = white), Darks first (on/off), Softness
 
 ## IM Spectrum
 
 RGB channels split and swap.
 
-- **Controls**: Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.  
+- **What it does**: Red, green and blue tear apart in three directions, each swapping from A to B at its own moment, then snap back together on B.  
   _Controls:_ Spread, Angle, Smear, Flash
 
 ## IM Carousel
 
-the new clip slides in beside the old one, like a cinematic carousel.
+The new clip slides in beside the old one, like a cinematic carousel.
 
-- **Controls**: A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.  
+- **What it does**: A cinematic carousel: the old clip pulls back and slides away as the new clip slides in beside it on a tilted 3D rail with a floor reflection, then settles full frame.  
   _Controls:_ Depth, Slide to the right (on/off), Gap, 3D tilt, Reflection, Motion blur
 
 ## IM Round Cut
 
-IMMINENCE blend mode: cuts everything below to the same rounded shape as your border, with the border on top.
+Cuts everything below to the same rounded shape as your border, with the border on top.
 
-- **Controls**: A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.  
+- **What it does**: A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.  
   _Controls:_ Match border (Slice Trace / Halo Glass Frame / Halo Aurora / Halo Corners / Chrome Ribbon / Bulb Marquee), Inset (Glass Frame: Width), Roundness, Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Edge softness, Outside (Black / See-through), This layer on top (on/off)
 
-## IM Pop Source
+## CCP Pop Source
 
-IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.
+Cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.
 
 - **Fizz Rise**: Walk-in loop: endless carbonation rising through deep, back-lit cola, your Main colour glowing up from below. Far bubbles are soft, near ones sharp. Pulses gently on the beat.  
   _Controls:_ Density, Bubble size, Rise speed, Cola backdrop, Brand glow, Beat pulse, Depth layers (2 / 3 / 4 / 5), Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
@@ -366,9 +368,9 @@ IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, bui
 - **Pride Lights**: Stadium celebration: sweeping light beams from below in green-white-green (or your colours), with haze, falling sparkles and rising fizz. Flashes on the beat.  
   _Controls:_ Beams (3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12), Sweep speed, Beat flash, Haze, Sparkles, Bubbles, Brightness, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Pop FX
+## CCP Pop FX
 
-brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.
+Brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.
 
 - **Fizz Over**: Carbonation over any clip: real-looking bubbles rise across your picture and bend it like little lenses, with bright rims and a brand glow from below.  
   _Controls:_ Density, Bubble size, Rise speed, Refraction, Highlights, Bottom glow, Beat pulse, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
@@ -383,58 +385,58 @@ brand-coloured cola looks on any clip: fizz, condensation, product shine, beat p
 - **Pour Fill**: The picture fills up like a glass being poured: a cola level rises with a foam head, bubbles and a little slosh on the beat. Drive Level by hand, or let it fill every 2 to 8 bars.  
   _Controls:_ Mode (By hand (Level slider) / Fill every 2 bars / Fill every 4 bars / Fill every 8 bars), Level, Cola tint, Foam, Bubbles, Slosh, Above the level, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Fizz Burst
+## CCP Fizz Burst
 
-a rising front of foam and bubbles carries the new clip in.
+A rising front of foam and bubbles carries the new clip in.
 
-- **Controls**: Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.  
+- **What it does**: Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.  
   _Controls:_ Foam, Bubble size, Front glow, Wobble, Flash, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Bubble Pop
+## CCP Bubble Pop
 
-giant bubbles show the new clip inside, then pop.
+Giant bubbles show the new clip inside, then pop.
 
-- **Controls**: Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.  
+- **What it does**: Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.  
   _Controls:_ Bubble size, Lens, Pop flash, Rim light, Wobble, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Cola Pour
+## CCP Cola Pour
 
-a cola stream pours in and the level rises to the new clip.
+A cola stream pours in and the level rises to the new clip.
 
-- **Controls**: Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.  
+- **What it does**: Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.  
   _Controls:_ Stream width, Cola tint, Foam, Slosh, Bubbles, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Frost Wipe
+## CCP Frost Wipe
 
-the old clip mists over like a cold glass, a wipe clears it to the new one.
+The old clip mists over like a cold glass, a wipe clears it to the new one.
 
-- **Controls**: Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.  
+- **What it does**: Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.  
   _Controls:_ Frost, Wipe angle, Streaks, Edge shine, Coldness, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Fizz Dissolve
+## CCP Fizz Away
 
-the old clip breaks into rising bubbles.
+The old clip breaks into rising bubbles.
 
-- **Controls**: Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.  
+- **What it does**: Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.  
   _Controls:_ Bubble size, Rise speed, Edge glow, Random order (on/off), Sparkle, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Twist Off
+## CCP Twist Off
 
-the old clip twists away like a bottle cap, the new one untwists in.
+The old clip twists away like a bottle cap, the new one untwists in.
 
-- **Controls**: Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.  
+- **What it does**: Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.  
   _Controls:_ Twist, Zoom, Turn left (on/off), Centre flash, Blur, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
-## IM Pop Shock
+## CCP Pop Shock
 
-a shockwave ring bends the picture and brings in the new clip.
+A shockwave ring bends the picture and brings in the new clip.
 
-- **Controls**: Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.  
+- **What it does**: Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.  
   _Controls:_ Centre X, Centre Y, Ring glow, Refraction, Spray, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
 ## IM Color Engine
 
-the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.
+The Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.
 
 - **Auto Master**: Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.  
   _Controls:_ Auto exposure, Auto white balance, Adaptive contrast, Detail, Colour boost, Highlight protection, Shadow detail, Glow, Debanding, Metering (Ignore black / Slices / Whole picture), Adaptation speed, Hold Auto (on/off), Preserve black (on/off)
@@ -451,7 +453,7 @@ the Colour & Detail Engine. Measures every frame, then corrects and pushes colou
 
 ## IM Enhance
 
-cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.
+Cinematic colour looks with clarity, sharpness and highlight rolloff for anything that plays.
 
 - **Pro Clean**: Makes anything look sharper and richer without changing its character: adaptive sharpening, local contrast, gentle film curve, smart saturation that protects skin.  
   _Controls:_ Exposure, Contrast, Clarity, Sharpness, Vibrance, Warmth, Tint, Highlight rolloff, Shadow lift, Glow, Grain, Preserve black (on/off)

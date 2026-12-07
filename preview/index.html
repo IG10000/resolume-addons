@@ -3453,7 +3453,7 @@ vec3 fx(vec2 uv){
   col=mix(col,col*vec3(.88,.97,1.1),uP6*fz*(1.-clear));
   return col;
 }`},
-{ id:'tr-fizzdis', name:'Fizz Dissolve', cat:'Pop Cola', isNew:true, trans:true,
+{ id:'tr-fizzdis', name:'Fizz Away', cat:'Pop Cola', isNew:true, trans:true,
   desc:'Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.',
   params:[['Duration (beats)',.5],['Hold (beats)',.5],['Bubble size',.7],['Rise speed',.5],['Edge glow',.6],['Random order',0],['Sparkle',.5],['Palette',.04]],
   glsl: TRANS_LIB + POP_LIB + `

@@ -98,6 +98,6 @@ static const ImParamDef kPar_TrFizzDissolve_tr_fizzdis[] = {
   { "Palette", 7, IM_OPTION, 0.0f, 6, kOpt_TrFizzDissolve_tr_fizzdis_7_l, kOpt_TrFizzDissolve_tr_fizzdis_7_v, IM_LR_NONE }
 };
 static const ImStyleDef kStyles_TrFizzDissolve[] = {
-  { "Fizz Dissolve", "Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.", kSrc_TrFizzDissolve_tr_fizzdis, kPar_TrFizzDissolve_tr_fizzdis, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
+  { "Fizz Away", "Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.", kSrc_TrFizzDissolve_tr_fizzdis, kPar_TrFizzDissolve_tr_fizzdis, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTF", "IM Fizz Dissolve", "IMMINENCE transition: the old clip breaks into rising bubbles.", IM_KIND_MIXER, kStyles_TrFizzDissolve, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTF", "CCP Fizz Away", "IMMINENCE transition: the old clip breaks into rising bubbles.", IM_KIND_MIXER, kStyles_TrFizzDissolve, 1, IM_F_BRAND, 0 };

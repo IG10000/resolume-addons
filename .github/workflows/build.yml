@@ -28,6 +28,8 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item build/Release/IMMINENCE_*.dll $dir
           Copy-Item docs/HOW-TO-INSTALL.txt $dir
+          Copy-Item docs/EASY-GUIDE.md "$dir/EASY-GUIDE.txt"
+          Copy-Item docs/IMMINENCE-Guide.html $dir
           $count = (Get-ChildItem $dir -Filter *.dll).Count
           Write-Host "Packaged $count plugins"
           if ($count -ne 42) { throw "Expected 42 plugins, got $count" }

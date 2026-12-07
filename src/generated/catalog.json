@@ -1272,7 +1272,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Source",
+  "plugin": "CCP Pop Source",
   "style": "Fizz Rise",
   "desc": "Walk-in loop: endless carbonation rising through deep, back-lit cola, your Main colour glowing up from below. Far bubbles are soft, near ones sharp. Pulses gently on the beat.",
   "controls": [
@@ -1287,7 +1287,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Source",
+  "plugin": "CCP Pop Source",
   "style": "Pressure Build",
   "desc": "Countdown and build-up: push Build from 0 to 100% as the moment approaches. More and faster fizz, rings rushing to the centre, a glow turning white-hot, a little shake, and a flash at the very top.",
   "controls": [
@@ -1302,7 +1302,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Source",
+  "plugin": "CCP Pop Source",
   "style": "Pop Burst",
   "desc": "The reveal: a pop of light, a shockwave ring and a spray of cola droplets and fizz from one point. Fire it by hand with the Burst slider (or a fader / timeline), or let it fire every 1 to 8 bars.",
   "controls": [
@@ -1317,7 +1317,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Source",
+  "plugin": "CCP Pop Source",
   "style": "Fizz Tunnel",
   "desc": "For the drop: flying down a swirling cola vortex with bubbles rushing past the camera. Every beat kicks the speed forward.",
   "controls": [
@@ -1332,7 +1332,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Source",
+  "plugin": "CCP Pop Source",
   "style": "Pride Lights",
   "desc": "Stadium celebration: sweeping light beams from below in green-white-green (or your colours), with haze, falling sparkles and rising fizz. Flashes on the beat.",
   "controls": [
@@ -1347,7 +1347,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Fizz Over",
   "desc": "Carbonation over any clip: real-looking bubbles rise across your picture and bend it like little lenses, with bright rims and a brand glow from below.",
   "controls": [
@@ -1362,7 +1362,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Ice Cold",
   "desc": "The ice-cold bottle look: condensation drops on glass in front of the clip, each one a tiny lens, a few trickling down, frosted mist at the edges and a cold grade.",
   "controls": [
@@ -1377,7 +1377,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Can Shine",
   "desc": "Product shine: a bright glint sweeps across the bright parts of the picture (your product shot or artwork) on the beat, with little star flares where it passes.",
   "controls": [
@@ -1392,7 +1392,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Pop Punch",
   "desc": "Hype hits on the beat: a zoom punch, a burst of bubbles from the centre, a flash of your Main colour and a touch of RGB split. Every beat, every 2 beats or every bar.",
   "controls": [
@@ -1407,7 +1407,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Brand Tone",
   "desc": "Puts any footage on-brand: shadows go deep cola, mid-tones take your Main colour and highlights your Accent, with soft brand-coloured bokeh drifting up and a fine fizz grain.",
   "controls": [
@@ -1422,7 +1422,7 @@
   ]
  },
  {
-  "plugin": "IM Pop FX",
+  "plugin": "CCP Pop FX",
   "style": "Pour Fill",
   "desc": "The picture fills up like a glass being poured: a cola level rises with a foam head, bubbles and a little slosh on the beat. Drive Level by hand, or let it fill every 2 to 8 bars.",
   "controls": [
@@ -1437,7 +1437,7 @@
   ]
  },
  {
-  "plugin": "IM Fizz Burst",
+  "plugin": "CCP Fizz Burst",
   "style": "Fizz Burst",
   "desc": "Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.",
   "controls": [
@@ -1450,7 +1450,7 @@
   ]
  },
  {
-  "plugin": "IM Bubble Pop",
+  "plugin": "CCP Bubble Pop",
   "style": "Bubble Pop",
   "desc": "Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.",
   "controls": [
@@ -1463,7 +1463,7 @@
   ]
  },
  {
-  "plugin": "IM Cola Pour",
+  "plugin": "CCP Cola Pour",
   "style": "Cola Pour",
   "desc": "Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.",
   "controls": [
@@ -1476,7 +1476,7 @@
   ]
  },
  {
-  "plugin": "IM Frost Wipe",
+  "plugin": "CCP Frost Wipe",
   "style": "Frost Wipe",
   "desc": "Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.",
   "controls": [
@@ -1489,8 +1489,8 @@
   ]
  },
  {
-  "plugin": "IM Fizz Dissolve",
-  "style": "Fizz Dissolve",
+  "plugin": "CCP Fizz Away",
+  "style": "Fizz Away",
   "desc": "Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.",
   "controls": [
    "Bubble size",
@@ -1502,7 +1502,7 @@
   ]
  },
  {
-  "plugin": "IM Twist Off",
+  "plugin": "CCP Twist Off",
   "style": "Twist Off",
   "desc": "Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.",
   "controls": [
@@ -1515,7 +1515,7 @@
   ]
  },
  {
-  "plugin": "IM Pop Shock",
+  "plugin": "CCP Pop Shock",
   "style": "Pop Shock",
   "desc": "Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.",
   "controls": [

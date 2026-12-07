@@ -9,6 +9,7 @@ Arena's BPM.
 - **Every style and control:** [docs/CONTROLS.md](docs/CONTROLS.md)
 - **Borders on your real slices (step by step):** [docs/SLICES.md](docs/SLICES.md)
 - **Cut your content to rounded borders (IM Round Cut blend mode):** [docs/ROUND-CUT.md](docs/ROUND-CUT.md)
+- **The easy guide (every tool, simple words):** [docs/EASY-GUIDE.md](docs/EASY-GUIDE.md), or open `IMMINENCE-Guide.html` from the zip in your browser
 - **Pop Cola launch pack (brand colours, run of show):** [docs/POP-COLA.md](docs/POP-COLA.md)
 - **Rehearsal checklist and measured results (memory, switching):** [docs/REHEARSAL.md](docs/REHEARSAL.md)
 - **How to use the transitions (step by step):** [docs/TRANSITIONS.md](docs/TRANSITIONS.md)
@@ -25,8 +26,8 @@ Arena's BPM.
 |---|---|---|
 | **IM Color Engine** | Effect: measures every frame, then fixes and pushes colour, detail and motion | Auto Master, Ultra Detail, Chroma Max, HDR Fusion, Motion Boost, Neon Amplify |
 | **IM Enhance** | Effect: cinematic colour looks for anything that plays | Pro Clean, Cinema Print, Teal & Orange, Concert Vivid, Neon Night, Golden Hour, Bleach Bypass, HDR Pop, Noir |
-| **IM Pop FX** | Effect: drinks-launch looks in your brand colours | Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill |
-| **IM Pop Source** | Source: drinks-launch looks as their own clip | Fizz Rise, Pressure Build, Pop Burst, Fizz Tunnel, Pride Lights |
+| **CCP Pop FX** | Effect: drinks-launch looks in your brand colours | Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill |
+| **CCP Pop Source** | Source: drinks-launch looks as their own clip | Fizz Rise, Pressure Build, Pop Burst, Fizz Tunnel, Pride Lights |
 | **IM Slice Trace** | Effect: liquid light borders for each LED slice | Liquid, Mercury, Neon Liquid, Surge, Braid, Spill |
 | **IM Halo** | Effect: premium frames for keynotes and concerts | Glass Frame, Aurora, Corners |
 | **IM Borders** | Effect: classic borders | Chrome Ribbon, Bulb Marquee |
@@ -47,8 +48,8 @@ Arena's BPM.
 | **IM Melt** | Effect: liquid feedback | Paint, Drip, Marble, Inferno |
 | **IM Time** | Effect: time tricks | Slit Scan, RGB Time Split, Time Tiles |
 | **IM Round Cut** | Blend mode: put it on your border layer; everything below is cut to the same rounded shape | one |
-| **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel**, **IM Fizz Burst** | Transitions | one each |
-| **IM Bubble Pop**, **IM Cola Pour**, **IM Frost Wipe**, **IM Fizz Dissolve**, **IM Twist Off**, **IM Pop Shock** | Transitions: the Pop Cola launch set, in your brand colours | one each |
+| **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel**, **CCP Fizz Burst** | Transitions | one each |
+| **CCP Bubble Pop**, **CCP Cola Pour**, **CCP Frost Wipe**, **CCP Fizz Away**, **CCP Twist Off**, **CCP Pop Shock** | Transitions: the Pop Cola launch set, in your brand colours | one each |
 
 ---
 
@@ -62,7 +63,7 @@ Arena's BPM.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.
-6. **Open Arena.** Type **IM** in the search box of the Effects, Sources or transition lists to see them all.
+6. **Open Arena.** Type **CCP** (the Pop Cola pack) or **IM** (everything else) in the search box of the Effects or Sources list to see them all.
 
 **Updating:** download the new zip and copy the new `.dll` files over the old ones (close Arena first).
 

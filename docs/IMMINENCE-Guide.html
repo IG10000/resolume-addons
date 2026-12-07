@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMMINENCE Easy Guide</title>
+<style>
+:root{
+  --bg:#0b0d12; --bg2:#10131a; --card:#151922; --card2:#1b2030; --line:#262c3b;
+  --text:#eef1f7; --muted:#9aa3b5; --soft:#c9cfdb;
+  --brand1:#ff3d8b; --brand2:#33d6ff; --cola:#e0242f; --cola2:#ff6b5e;
+  --fx:#33d6ff; --src:#ffb547; --tr:#ff5fa8; --bl:#5be3a0;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f6f7fb; --bg2:#eef0f6; --card:#ffffff; --card2:#f3f5fa; --line:#dfe3ec;
+    --text:#141824; --muted:#5b6478; --soft:#2c3344;
+    --fx:#0a8fb8; --src:#b86e00; --tr:#c2187a; --bl:#13915a;
+    --shadow:0 8px 24px rgba(20,24,36,.08);
+  }
+}
+:root[data-theme="light"]{ --bg:#f6f7fb; --bg2:#eef0f6; --card:#ffffff; --card2:#f3f5fa; --line:#dfe3ec; --text:#141824; --muted:#5b6478; --soft:#2c3344; --fx:#0a8fb8; --src:#b86e00; --tr:#c2187a; --bl:#13915a; --shadow:0 8px 24px rgba(20,24,36,.08); }
+:root[data-theme="dark"]{ --bg:#0b0d12; --bg2:#10131a; --card:#151922; --card2:#1b2030; --line:#262c3b; --text:#eef1f7; --muted:#9aa3b5; --soft:#c9cfdb; }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brand2)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);
+  background:radial-gradient(900px 400px at 85% -10%,rgba(255,61,139,.22),transparent 60%),
+             radial-gradient(800px 380px at 0% 0%,rgba(51,214,255,.18),transparent 60%),var(--bg2)}
+.hero .wrap{padding-top:56px;padding-bottom:44px}
+.logo{font-weight:800;letter-spacing:.32em;font-size:14px;color:var(--muted)}
+.logo b{background:linear-gradient(90deg,var(--brand1),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:14px 0 12px;letter-spacing:-.02em}
+.lead{font-size:clamp(17px,2.2vw,20px);color:var(--soft);max-width:680px;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;box-shadow:var(--shadow)}
+.stat b{font-size:22px;display:block;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+nav.top a{white-space:nowrap;text-decoration:none;color:var(--soft);font-size:14px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid transparent}
+nav.top a:hover{border-color:var(--line);background:var(--card)}
+nav.top a.ccp{color:#fff;background:var(--cola)}
+section{padding:54px 0 10px}
+h2{font-size:clamp(26px,3.4vw,34px);margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:19px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 26px;max-width:720px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:14px;font-weight:800;color:#0b0d12;background:linear-gradient(135deg,var(--brand1),var(--brand2));margin-right:10px;vertical-align:3px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.card p{margin:6px 0 0;color:var(--soft)}
+ol.steps{margin:10px 0 0;padding-left:20px;color:var(--soft)}
+ol.steps li{margin:5px 0}
+code,.path{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:.92em;background:var(--card2);border:1px solid var(--line);padding:1px 7px;border-radius:7px;color:var(--text)}
+.kind{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:999px;border:1px solid currentColor}
+.kind.fx{color:var(--fx)} .kind.src{color:var(--src)} .kind.tr{color:var(--tr)} .kind.bl{color:var(--bl)}
+.kindcard{border-top:4px solid var(--c)}
+.kindcard.fx{--c:var(--fx)} .kindcard.src{--c:var(--src)} .kindcard.tr{--c:var(--tr)} .kindcard.bl{--c:var(--bl)}
+.kindcard h3{margin-top:12px}
+.tip{display:flex;gap:12px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px;color:var(--soft)}
+.tip b{color:var(--text)}
+.tip .i{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#0b0d12;background:var(--brand2)}
+/* CCP band */
+.ccpband{background:radial-gradient(700px 300px at 100% 0%,rgba(224,36,47,.28),transparent 60%),radial-gradient(600px 260px at 0% 100%,rgba(255,107,94,.14),transparent 60%),var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:54px;padding-bottom:54px}
+.ccpband section{padding-top:54px}
+.ccptag{display:inline-block;font-weight:800;letter-spacing:.12em;font-size:13px;color:#fff;background:var(--cola);padding:4px 12px;border-radius:999px}
+.swatches{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.sw{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px 8px 8px}
+.sw i{width:28px;height:28px;border-radius:8px;border:1px solid var(--line)}
+/* search + tool cards */
+.searchbar{position:relative;margin:4px 0 18px}
+.searchbar input{width:100%;font:inherit;font-size:18px;color:var(--text);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 18px 14px 50px;outline:none;box-shadow:var(--shadow)}
+.searchbar input:focus{border-color:var(--brand2)}
+.searchbar svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);opacity:.6}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.filters button{font:inherit;font-size:14px;font-weight:600;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.filters button.on{color:#0b0d12;background:var(--text);border-color:var(--text)}
+.tools{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.tool.ccp{border-color:color-mix(in srgb,var(--cola) 55%,var(--line))}
+.tool .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tool h4{margin:0;font-size:18px}
+.tool p{margin:0;color:var(--soft)}
+.tool .where{font-size:14px;color:var(--muted)}
+.tool .where b{color:var(--text)}
+.looks{display:flex;flex-wrap:wrap;gap:6px}
+.looks span{font-size:13px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--soft)}
+.empty{display:none;color:var(--muted);padding:20px 0}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--card2)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:700;white-space:nowrap}
+.tablewrap{overflow-x:auto;border-radius:16px}
+.faq{display:grid;gap:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+summary{cursor:pointer;font-weight:700}
+details p{margin:8px 0 2px;color:var(--soft)}
+footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 40px;color:var(--muted);font-size:14px}
+.themebtn{position:absolute;right:20px;top:20px;font:inherit;font-size:13px;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+@media (max-width:600px){.wrap{padding:0 16px} .hero .wrap{padding-top:64px} .themebtn{right:16px;top:14px} td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <button class="themebtn" id="themeBtn" type="button">Light / Dark</button>
+  <div class="wrap">
+    <div class="logo"><b>IMMINENCE</b> &nbsp;VJ PACK FOR RESOLUME ARENA 7</div>
+    <h1>The easy guide</h1>
+    <p class="lead">What every tool does, where to find it in Arena, and how to use it. Short words, simple steps.</p>
+    <div class="stats">
+      <div class="stat"><b>42</b><span>tools in total</span></div>
+      <div class="stat"><b>9</b><span>Pop Cola tools (CCP)</span></div>
+      <div class="stat"><b>18</b><span>transitions</span></div>
+      <div class="stat"><b>126</b><span>looks</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="top"><div class="wrap">
+  <a href="#start">1. Put it in Arena</a>
+  <a href="#find">2. Find it</a>
+  <a href="#use">3. Use it</a>
+  <a class="ccp" href="#ccp">Pop Cola (CCP)</a>
+  <a href="#all">Find any tool</a>
+  <a href="#transitions">Transitions</a>
+  <a href="#help">Help</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="start">
+  <h2><span class="num">1</span>Put the tools in Arena</h2>
+  <p class="sub">You only do this one time on each computer.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Copy the files</h3>
+      <ol class="steps">
+        <li>Close Arena.</li>
+        <li>Open the <b>IMMINENCE</b> folder from the zip.</li>
+        <li>Copy <b>all the files that end in <code>.dll</code></b>.</li>
+        <li>Paste them into <span class="path">Documents\Resolume Arena\Extra Effects</span><br>(No folder? Make one with that name.)</li>
+        <li>Open Arena again.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Unlock (removes the mark)</h3>
+      <ol class="steps">
+        <li>Add any IMMINENCE tool to a clip.</li>
+        <li>Scroll to the bottom of its controls.</li>
+        <li>Find <b>Unlock code</b>, type your code and press <b>Enter</b>.</li>
+      </ol>
+      <p>Now <b>every</b> IMMINENCE tool on this computer is unlocked, even after a restart. Without the code, the picture has a faint <b>IMMINENCE</b> mark.</p>
+    </div>
+  </div>
+  <div class="tip"><span class="i">!</span><div><b>Windows blocked the files?</b> Right-click the zip, click <b>Properties</b>, tick <b>Unblock</b>, click <b>OK</b>, then unzip again.</div></div>
+</section>
+
+<section id="find">
+  <h2><span class="num">2</span>Find them</h2>
+  <p class="sub">Every name starts with <b>CCP</b> (the Pop Cola pack) or <b>IM</b> (everything else). Type that in Arena's search box and they all show up together.</p>
+  <div class="grid g4">
+    <div class="card kindcard fx">
+      <span class="kind fx">Effect</span>
+      <h3>Goes on a clip</h3>
+      <p>Changes how your clip looks.</p>
+      <ol class="steps">
+        <li><b>Browser</b> (right side) → <b>Effects</b> tab.</li>
+        <li>Type <b>CCP</b> or <b>IM</b> in the search box.</li>
+        <li><b>Drag</b> it onto a clip, a layer or the whole composition.</li>
+      </ol>
+    </div>
+    <div class="card kindcard src">
+      <span class="kind src">Source</span>
+      <h3>Is its own clip</h3>
+      <p>Makes a picture by itself. No video needed.</p>
+      <ol class="steps">
+        <li><b>Browser</b> → <b>Sources</b> tab.</li>
+        <li>Type <b>CCP</b> or <b>IM</b>.</li>
+        <li><b>Drag</b> it into an empty box in the clip grid. Click it to play.</li>
+      </ol>
+    </div>
+    <div class="card kindcard tr">
+      <span class="kind tr">Transition</span>
+      <h3>Plays between clips</h3>
+      <p>Goes from the old clip to the new clip one time.</p>
+      <ol class="steps">
+        <li>Click the <b>layer name</b> (like Layer 1).</li>
+        <li>In <b>Transition</b>, set the time (1 to 2 seconds).</li>
+        <li>Set its <b>Blend Mode</b> to the one you want.</li>
+        <li>Click a new clip in that layer.</li>
+      </ol>
+    </div>
+    <div class="card kindcard bl">
+      <span class="kind bl">Blend mode</span>
+      <h3>Mixes a layer</h3>
+      <p>Only one: <b>IM Round Cut</b>.</p>
+      <ol class="steps">
+        <li>Put your border on the <b>top layer</b>.</li>
+        <li>Set that layer's <b>Blend Mode</b> to <b>IM Round Cut</b>.</li>
+        <li>Everything under it gets the same round shape.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="use">
+  <h2><span class="num">3</span>Use them</h2>
+  <p class="sub">These controls work the same way on every tool.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Style</h3><p>Many tools have more than one look. Pick the look in the <b>Style</b> list at the top. The controls under it change to match.</p></div>
+    <div class="card"><h3>Mix <span class="kind fx" style="margin-left:6px">Effects</span></h3><p><b>0%</b> = your clip, not changed. <b>100%</b> = the full effect.</p></div>
+    <div class="card"><h3>Background <span class="kind src" style="margin-left:6px">Sources</span></h3><p><b>See-through</b> lets the layers under it show. <b>Black</b> fills the screen.</p></div>
+    <div class="card"><h3>Beat punch</h3><p>How hard it moves to the beat. <b>0%</b> = calm. Everything follows Arena's <b>BPM</b>.</p></div>
+    <div class="card"><h3>Quality</h3><p>If the show gets slow on a big screen, set it to <b>Medium</b>.</p></div>
+    <div class="card"><h3>Transitions move by themselves</h3><p>Arena plays them from start to end over the time you set. You don't push anything.</p></div>
+  </div>
+</section>
+
+</main>
+
+<div class="ccpband" id="ccp">
+<div class="wrap">
+<section style="padding-bottom:0">
+  <span class="ccptag">CCP · POP COLA LAUNCH PACK</span>
+  <h2 style="margin-top:14px">9 tools made for the launch</h2>
+  <p class="sub">Fizz, bubbles, ice-cold drops, the pour and the pop, all in the brand colours. No logos and no lettering are drawn. Type <b>CCP</b> to find them all.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Step 1: set the brand colours</h3>
+      <p>Every CCP tool has a <b>Brand colours</b> group with two colour pickers. Set them to the client's brand guide.</p>
+      <div class="swatches">
+        <div class="sw"><i style="background:#d7141e"></i><div><b>Main colour</b><br><span style="color:var(--muted);font-size:14px">Starts as a cola red</span></div></div>
+        <div class="sw"><i style="background:#ffffff"></i><div><b>Accent colour</b><br><span style="color:var(--muted);font-size:14px">Starts as white</span></div></div>
+      </div>
+      <p style="margin-top:12px;font-size:14px;color:var(--muted)">The starting red is only a good cola red, not the client's real colour. Check it.</p>
+    </div>
+    <div class="card">
+      <h3>Step 2: pick a Palette</h3>
+      <p><b>Brand colours (pickers)</b> uses your two colours (normal). Or pick <b>Green-white-green</b> for a national pride moment, or <b>Orange</b>, <b>Apple</b>, <b>Berries</b>, <b>Gold and red</b> for a flavour moment.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:34px">A simple show plan</h3>
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tr><th>Moment</th><th>Use this</th><th>How</th></tr>
+    <tr><td>People walking in</td><td>CCP Pop Source → Fizz Rise</td><td>Calm, endless bubbles. Leave it playing.</td></tr>
+    <tr><td>Countdown</td><td>CCP Pop Source → Pressure Build</td><td>Move <b>Build</b> from 0% to 100% as the count goes down.</td></tr>
+    <tr><td>The big reveal</td><td>CCP Pop Source → Pop Burst</td><td>Move <b>Burst</b> from 0% to 100%. Set <b>Centre X / Y</b> to where the product shows.</td></tr>
+    <tr><td>Product on screen</td><td>CCP Pop FX → Can Shine or Ice Cold</td><td>Put it on the product clip.</td></tr>
+    <tr><td>Speeches</td><td>CCP Pop FX → Fizz Over or Brand Tone</td><td>Keep it low so faces stay clear.</td></tr>
+    <tr><td>Music and dancing</td><td>CCP Pop Source → Fizz Tunnel, CCP Pop FX → Pop Punch</td><td>They hit on the beat.</td></tr>
+    <tr><td>Cheering, pride</td><td>CCP Pop Source → Pride Lights</td><td>Stadium beams in green-white-green.</td></tr>
+    <tr><td>Between clips</td><td>The 7 CCP transitions</td><td>Set one as the layer's transition (see below).</td></tr>
+  </table></div>
+</section>
+</div>
+</div>
+
+<main class="wrap">
+
+<section id="all">
+  <h2>Find any tool</h2>
+  <p class="sub">Type what you want, like <b>fizz</b>, <b>border</b>, <b>camera</b>, <b>words</b> or <b>colour</b>. Or tap a button.</p>
+  <div class="searchbar">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search 42 tools…" autocomplete="off" aria-label="Search tools">
+  </div>
+  <div class="filters" id="filters">
+    <button class="on" data-f="all">All</button>
+    <button data-f="ccp">Pop Cola (CCP)</button>
+    <button data-f="fx">Effects</button>
+    <button data-f="src">Sources</button>
+    <button data-f="tr">Transitions</button>
+    <button data-f="bl">Blend mode</button>
+  </div>
+  <div class="tools" id="tools"></div>
+  <p class="empty" id="empty">Nothing found. Try a shorter word.</p>
+</section>
+
+<section id="transitions">
+  <h2>All 18 transitions</h2>
+  <p class="sub">Set any of these as the layer's transition: click the layer name → <b>Transition</b> → set the time → set the <b>Blend Mode</b>.</p>
+  <div class="tablewrap"><table id="trtable">
+    <tr><th>Name</th><th>What you see</th><th>Good for</th></tr>
+  </table></div>
+</section>
+
+<section id="help">
+  <h2>If something goes wrong</h2>
+  <p class="sub">Quick fixes for the common problems.</p>
+  <div class="faq">
+    <details><summary>I can't find a tool.</summary><p>Type <b>CCP</b> or <b>IM</b> in the Browser search box, and check you are on the right tab (<b>Effects</b> or <b>Sources</b>). Transitions are in the layer's <b>Transition</b> settings, not in the Browser.</p></details>
+    <details><summary>I see "IMMINENCE" on the picture.</summary><p>Type your unlock code in <b>Unlock code</b> at the bottom of any IMMINENCE tool and press Enter.</p></details>
+    <details><summary>The show is slow.</summary><p>Set <b>Quality</b> to <b>Medium</b> on the heavy tools (Color Engine, Enhance, Aura, Live FX).</p></details>
+    <details><summary>The transition does nothing.</summary><p>Check the Transition time is more than 0 seconds, and that you click a new clip in the <b>same layer</b>.</p></details>
+    <details><summary>The CCP colours are wrong.</summary><p>Set <b>Main colour</b> and <b>Accent colour</b> in the <b>Brand colours</b> group, and set <b>Palette</b> to <b>Brand colours (pickers)</b>.</p></details>
+    <details><summary>The borders don't match my LED slices.</summary><p>Save your Advanced Output as a preset in Arena. The border tools then list your slices by name in the <b>Slices</b> group, and you can switch each one on or off.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  <b>IMMINENCE</b> VJ pack for Resolume Arena 7 (Windows). Every control of every tool is listed in <b>CONTROLS.md</b> on the project page.
+</div></footer>
+
+<script>
+const T = [
+  // CCP
+  {n:'CCP Pop Source',k:'src',c:1,d:'A full-screen cola picture made by the computer. Bubbles, glow and bursts in the brand colours.',l:['Fizz Rise','Pressure Build','Pop Burst','Fizz Tunnel','Pride Lights'],u:'Walk-in, countdown, the reveal, drops, cheering.',t:'fizz bubbles cola brand launch countdown reveal tunnel pride'},
+  {n:'CCP Pop FX',k:'fx',c:1,d:'Puts the cola look on your own clips: bubbles, cold drops, a shiny sweep, beat hits, brand colours or a pour.',l:['Fizz Over','Ice Cold','Can Shine','Pop Punch','Brand Tone','Pour Fill'],u:'The product shot, speeches, dancing.',t:'fizz bubbles cola brand product shine ice cold colour pour punch'},
+  {n:'CCP Fizz Burst',k:'tr',c:1,d:'A wall of foam rises and brings the new clip up the screen.',u:'Calm, smooth changes.',t:'fizz foam bubbles cola'},
+  {n:'CCP Bubble Pop',k:'tr',c:1,d:'Big bubbles show the new clip inside them, then pop one by one.',u:'Fun, happy moments.',t:'bubbles pop cola'},
+  {n:'CCP Cola Pour',k:'tr',c:1,d:'Cola pours in and fills the screen, then clears to the new clip.',u:'Going to the product.',t:'pour fill liquid cola'},
+  {n:'CCP Frost Wipe',k:'tr',c:1,d:'The old clip gets frosty like a cold glass, then one wipe clears it to the new clip.',u:'"Ice cold" moments.',t:'frost ice cold wipe cola'},
+  {n:'CCP Fizz Away',k:'tr',c:1,d:'The old clip breaks into little bubbles that float away. Turn on Random order to break up in random spots.',u:'Soft, pretty changes.',t:'fizz bubbles dissolve cola'},
+  {n:'CCP Twist Off',k:'tr',c:1,d:'The old clip twists away like a bottle cap, and the new clip twists in. Turn left flips the way it turns.',u:'"Open it!" moments.',t:'twist bottle cap spin cola'},
+  {n:'CCP Pop Shock',k:'tr',c:1,d:'A ring blasts out from one point and brings the new clip. Set Centre X and Centre Y.',u:'Drops and reveals.',t:'shock wave ring blast pop cola'},
+  // colour
+  {n:'IM Color Engine',k:'fx',d:'Makes the picture look its best, by itself or for one job.',l:['Auto Master','Ultra Detail','Chroma Max','HDR Fusion','Motion Boost','Neon Amplify'],u:'Any video on the LED screens.',t:'colour color picture sharp detail hdr auto'},
+  {n:'IM Enhance',k:'fx',d:'Film-style colour looks.',l:['Pro Clean','Cinema Print','Teal & Orange','Concert Vivid','Neon Night','Golden Hour','Bleach Bypass','HDR Pop','Noir'],u:'Making footage look like a movie.',t:'colour color grade film cinema look'},
+  // borders
+  {n:'IM Slice Trace',k:'fx',d:'Light flows around each of your real LED slices like liquid.',l:['Liquid','Mercury','Neon Liquid','Surge','Braid','Spill'],u:'Outlining your screens.',t:'border slice frame outline liquid'},
+  {n:'IM Slice Src',k:'src',d:'The same as Slice Trace, as its own see-through clip for a top layer.',l:['Liquid','Mercury','Neon Liquid','Surge','Braid','Spill'],u:'Outlining your screens over anything.',t:'border slice frame outline liquid'},
+  {n:'IM Halo',k:'fx',d:'Soft, clean frames around your slices.',l:['Glass Frame','Aurora','Corners'],u:'Classy framing.',t:'border slice frame halo'},
+  {n:'IM Halo Src',k:'src',d:'The same as Halo, as its own see-through clip.',l:['Glass Frame','Aurora','Corners'],u:'Classy framing over anything.',t:'border slice frame halo'},
+  {n:'IM Borders',k:'fx',d:'Bold frames: shiny metal or theatre light bulbs.',l:['Chrome Ribbon','Bulb Marquee'],u:'Big show framing.',t:'border slice frame chrome bulb'},
+  {n:'IM Borders Src',k:'src',d:'The same as Borders, as its own see-through clip.',l:['Chrome Ribbon','Bulb Marquee'],u:'Big show framing over anything.',t:'border slice frame chrome bulb'},
+  {n:'IM Round Cut',k:'bl',d:'Cuts all the layers under it to the same round shape as your border.',u:'Clean rounded screen edges.',t:'blend border round cut mask corner'},
+  // people
+  {n:'IM Aura',k:'fx',d:'A glow around the person on camera.',l:['Edge Flow','Flame','Aura Photo','Electric','Embers','Rings','Neon Stroke','Ghost Trail','Radiance'],u:'Artists and hosts on camera.',t:'camera person people glow live'},
+  {n:'IM Live Looks',k:'fx',d:'Looks for a live camera.',l:['Cinema','Dream Bloom','VHS Camcorder','Pop Duotone','Thermal'],u:'Camera feeds.',t:'camera live look'},
+  {n:'IM Live FX',k:'fx',d:'Big tricks for a live camera.',l:['Hologram','Point Cloud','Clone Wall'],u:'Wow moments with the camera.',t:'camera live hologram'},
+  // light water paint
+  {n:'IM Caustics',k:'fx',d:'Pool-water light dancing on the picture.',l:['Classic','God Rays','Prism','Raindrops'],u:'Calm, dreamy moments.',t:'water light pool rain'},
+  {n:'IM Caustics Src',k:'src',d:'The same as Caustics, as its own see-through clip.',l:['Classic','God Rays','Prism','Raindrops'],u:'Water light over anything.',t:'water light pool rain'},
+  {n:'IM Ink',k:'fx',d:'The clip comes and goes in ink, smoke, fire or paint.',l:['Ink Bloom','Smoke','Burn','Watercolour'],u:'Artistic reveals.',t:'ink smoke fire burn paint'},
+  {n:'IM Melt',k:'fx',d:'The picture melts and swirls like wet paint.',l:['Paint','Drip','Marble','Inferno'],u:'Trippy music moments.',t:'melt paint swirl trails'},
+  // words
+  {n:'IM Type',k:'fx',d:'Moving words on your clip. Type your word in Word and pick a Font.',l:['Carousel','Wave','Cylinder','Slam','Echo Stack'],u:'Names, hype words.',t:'words text type letters'},
+  {n:'IM Type Source',k:'src',d:'Moving words as their own clip. Type your word in Word and pick a Font.',l:['Carousel','Wave','Cylinder','Slam','Echo Stack'],u:'Names, hype words.',t:'words text type letters'},
+  {n:'IM Reveal',k:'fx',d:'Shows the clip in a fun way: inside a giant word, on flipping tiles, or breaking into dust.',l:['Type Cutout','Flip Grid','Disintegrate'],u:'Reveals on the beat.',t:'reveal words tiles dust'},
+  // trails time art
+  {n:'IM Echo',k:'fx',d:'Trails that repeat, zoom and spin.',l:['Tunnel','Kaleido','Vortex','Stutter'],u:'Music drops.',t:'trails echo feedback tunnel'},
+  {n:'IM Time',k:'fx',d:'Mixes moments from the last second.',l:['Slit Scan','RGB Time Split','Time Tiles'],u:'Dancers and movement.',t:'time trails glitch'},
+  {n:'IM Stylize',k:'fx',d:'Turns the clip into art.',l:['LED Wall','Contour','Edge Neon','ASCII','Rutt-Etra','Op-Art'],u:'Cool art looks.',t:'art style neon led'},
+  // other transitions
+  {n:'IM Liquid Wipe',k:'tr',d:'A wave of liquid washes the new clip in.',u:'Smooth changes.',t:'liquid wipe'},
+  {n:'IM Flash Burn',k:'tr',d:'A bright flash, and the new clip comes out of the light.',u:'Big reveals.',t:'flash light'},
+  {n:'IM Whip Zoom',k:'tr',d:'The old clip zooms away fast, and the new one zooms out.',u:'Fast, punchy drops.',t:'zoom fast'},
+  {n:'IM Slice Slide',k:'tr',d:'Strips slide away and show the new clip.',u:'Clean, modern changes.',t:'slide strips'},
+  {n:'IM Smoke Reveal',k:'tr',d:'The old clip turns to smoke, and the new one forms from it.',u:'Soft, moody changes.',t:'smoke'},
+  {n:'IM Pixel Stream',k:'tr',d:'The old clip streaks away in lines of pixels.',u:'Digital, techy moments.',t:'pixel glitch'},
+  {n:'IM Halo Iris',k:'tr',d:'A ring of light opens from the middle with the new clip inside.',u:'Elegant reveals.',t:'ring circle light'},
+  {n:'IM Cube Turn',k:'tr',d:'The picture turns like a 3D box.',u:'Changing scenes.',t:'cube 3d turn'},
+  {n:'IM Glow Dissolve',k:'tr',d:'The new clip burns through from the brightest parts.',u:'Smooth, glowing changes.',t:'glow dissolve'},
+  {n:'IM Spectrum',k:'tr',d:'Red, green and blue split apart and come back on the new clip.',u:'Punchy music changes.',t:'rgb colour split'},
+  {n:'IM Carousel',k:'tr',d:'The new clip slides in beside the old one, like a turning stage.',u:'Showing many clips.',t:'carousel slide 3d'}
+];
+const KN={fx:'Effect',src:'Source',tr:'Transition',bl:'Blend mode'};
+const WH={fx:'Browser → <b>Effects</b> → search → drag onto a clip',src:'Browser → <b>Sources</b> → search → drag into an empty box',tr:'Layer → <b>Transition</b> → <b>Blend Mode</b>',bl:'Layer → <b>Blend Mode</b>'};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const box=document.getElementById('tools');
+box.innerHTML=T.map((x,i)=>`<article class="tool${x.c?' ccp':''}" data-i="${i}">
+  <div class="top"><h4>${esc(x.n)}</h4><span class="kind ${x.k}">${KN[x.k]}</span></div>
+  <p>${esc(x.d)}</p>
+  ${x.l?`<div class="looks">${x.l.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}
+  <div class="where"><b>Good for:</b> ${esc(x.u)}</div>
+  <div class="where"><b>Where:</b> ${WH[x.k]}</div>
+</article>`).join('');
+const tt=document.getElementById('trtable');
+T.filter(x=>x.k==='tr').forEach(x=>{const r=tt.insertRow();r.innerHTML=`<td>${esc(x.n)}</td><td>${esc(x.d)}</td><td>${esc(x.u)}</td>`;});
+let F='all';
+function apply(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  let n=0;
+  box.querySelectorAll('.tool').forEach(el=>{
+    const x=T[+el.dataset.i];
+    const hay=(x.n+' '+x.d+' '+(x.l||[]).join(' ')+' '+x.u+' '+x.t+' '+KN[x.k]).toLowerCase();
+    const okF=F==='all'||(F==='ccp'?x.c:x.k===F);
+    const ok=okF&&(!q||q.split(/\s+/).every(w=>hay.includes(w)));
+    el.style.display=ok?'':'none'; if(ok)n++;
+  });
+  document.getElementById('empty').style.display=n?'none':'block';
+}
+document.getElementById('q').addEventListener('input',apply);
+document.getElementById('filters').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  F=b.dataset.f; document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b)); apply();
+});
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement;
+  const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme=dark?'light':'dark';
+  try{localStorage.setItem('im-theme',r.dataset.theme)}catch(e){}
+});
+try{const t=localStorage.getItem('im-theme'); if(t)document.documentElement.dataset.theme=t;}catch(e){}
+</script>
+</body>
+</html>

@@ -90,4 +90,4 @@ static const ImParamDef kPar_TrColaPour_tr_pour[] = {
 static const ImStyleDef kStyles_TrColaPour[] = {
   { "Cola Pour", "Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.", kSrc_TrColaPour_tr_pour, kPar_TrColaPour_tr_pour, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTD", "IM Cola Pour", "IMMINENCE transition: a cola stream pours in and the level rises to the new clip.", IM_KIND_MIXER, kStyles_TrColaPour, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTD", "CCP Cola Pour", "IMMINENCE transition: a cola stream pours in and the level rises to the new clip.", IM_KIND_MIXER, kStyles_TrColaPour, 1, IM_F_BRAND, 0 };

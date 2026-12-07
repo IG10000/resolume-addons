@@ -97,4 +97,4 @@ static const ImParamDef kPar_TrBubblePop_tr_bubblepop[] = {
 static const ImStyleDef kStyles_TrBubblePop[] = {
   { "Bubble Pop", "Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.", kSrc_TrBubblePop_tr_bubblepop, kPar_TrBubblePop_tr_bubblepop, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTC", "IM Bubble Pop", "IMMINENCE transition: giant bubbles show the new clip inside, then pop.", IM_KIND_MIXER, kStyles_TrBubblePop, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTC", "CCP Bubble Pop", "IMMINENCE transition: giant bubbles show the new clip inside, then pop.", IM_KIND_MIXER, kStyles_TrBubblePop, 1, IM_F_BRAND, 0 };

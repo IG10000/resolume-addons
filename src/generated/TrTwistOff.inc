@@ -89,4 +89,4 @@ static const ImParamDef kPar_TrTwistOff_tr_twist[] = {
 static const ImStyleDef kStyles_TrTwistOff[] = {
   { "Twist Off", "Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.", kSrc_TrTwistOff_tr_twist, kPar_TrTwistOff_tr_twist, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTG", "IM Twist Off", "IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.", IM_KIND_MIXER, kStyles_TrTwistOff, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTG", "CCP Twist Off", "IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.", IM_KIND_MIXER, kStyles_TrTwistOff, 1, IM_F_BRAND, 0 };

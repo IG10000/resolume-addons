@@ -88,4 +88,4 @@ static const ImParamDef kPar_TrFrostWipe_tr_frost[] = {
 static const ImStyleDef kStyles_TrFrostWipe[] = {
   { "Frost Wipe", "Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.", kSrc_TrFrostWipe_tr_frost, kPar_TrFrostWipe_tr_frost, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTE", "IM Frost Wipe", "IMMINENCE transition: the old clip mists over like a cold glass, a wipe clears it to the new one.", IM_KIND_MIXER, kStyles_TrFrostWipe, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTE", "CCP Frost Wipe", "IMMINENCE transition: the old clip mists over like a cold glass, a wipe clears it to the new one.", IM_KIND_MIXER, kStyles_TrFrostWipe, 1, IM_F_BRAND, 0 };

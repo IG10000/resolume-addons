@@ -83,4 +83,4 @@ static const ImParamDef kPar_TrFizzBurst_tr_fizz[] = {
 static const ImStyleDef kStyles_TrFizzBurst[] = {
   { "Fizz Burst", "Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.", kSrc_TrFizzBurst_tr_fizz, kPar_TrFizzBurst_tr_fizz, 6, IM_SECOND, nullptr, 0, nullptr, nullptr, 0 }
 };
-static const ImFamilyDef kFamily = { "IMTB", "IM Fizz Burst", "IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.", IM_KIND_MIXER, kStyles_TrFizzBurst, 1, IM_F_BRAND, 0 };
+static const ImFamilyDef kFamily = { "IMTB", "CCP Fizz Burst", "IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.", IM_KIND_MIXER, kStyles_TrFizzBurst, 1, IM_F_BRAND, 0 };

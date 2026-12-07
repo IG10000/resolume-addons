@@ -6,18 +6,18 @@ sharp at any canvas size: 1920 × 1080, 4K, 8K or a 6420 × 1682 LED wall.
 
 | In Arena | What it is | Looks |
 |---|---|---|
-| **IM Pop Source** | Source: its own clip, see-through or on black | Fizz Rise, Pressure Build, Pop Burst, Fizz Tunnel, Pride Lights |
-| **IM Pop FX** | Effect: on your clips, camera or the client's artwork | Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill |
-| **IM Fizz Burst** | Transition | A rising front of foam carries the new clip in |
-| **IM Bubble Pop** | Transition | Giant bubbles show the new clip, then pop |
-| **IM Cola Pour** | Transition | The cola pours in and the level rises to the new clip |
-| **IM Frost Wipe** | Transition | The old clip frosts over, one wipe clears it |
-| **IM Fizz Dissolve** | Transition | The old clip breaks into rising bubbles |
-| **IM Twist Off** | Transition | Twists away like a bottle cap, the new clip untwists in |
-| **IM Pop Shock** | Transition | A shockwave ring brings in the new clip |
+| **CCP Pop Source** | Source: its own clip, see-through or on black | Fizz Rise, Pressure Build, Pop Burst, Fizz Tunnel, Pride Lights |
+| **CCP Pop FX** | Effect: on your clips, camera or the client's artwork | Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill |
+| **CCP Fizz Burst** | Transition | A rising front of foam carries the new clip in |
+| **CCP Bubble Pop** | Transition | Giant bubbles show the new clip, then pop |
+| **CCP Cola Pour** | Transition | The cola pours in and the level rises to the new clip |
+| **CCP Frost Wipe** | Transition | The old clip frosts over, one wipe clears it |
+| **CCP Fizz Away** | Transition | The old clip breaks into rising bubbles |
+| **CCP Twist Off** | Transition | Twists away like a bottle cap, the new clip untwists in |
+| **CCP Pop Shock** | Transition | A shockwave ring brings in the new clip |
 
 **No logos, no lettering.** The pack does not draw any brand's logo, script or ribbon shapes. Put the client's own
-logo or product clip in a layer and use IM Pop FX on it (Can Shine, Ice Cold, Pour Fill), or put IM Pop Source in a
+logo or product clip in a layer and use CCP Pop FX on it (Can Shine, Ice Cold, Pour Fill), or put CCP Pop Source in a
 layer behind it.
 
 ---
@@ -46,17 +46,17 @@ Each look also has a **Palette** control:
 
 | Moment | Use | How |
 |---|---|---|
-| **Doors open, walk-in** | IM Pop Source → **Fizz Rise** | A calm, endless loop. Background **Black** for full screen, or **See-through** over other content. |
-| **Countdown / build-up** | IM Pop Source → **Pressure Build** | Push **Build** from 0% to 100% over the countdown: more and faster fizz, rings rushing in, a glow going white-hot, a flash at the very top. Put Build on a MIDI fader, or let Arena ramp it (see 3). |
-| **The reveal** | IM Pop Source → **Pop Burst** | **Fire: By hand**. Drag **Burst** from 0% to 100% (or let Arena play it, see 3). Set **Centre X / Centre Y** to where the product or logo appears. Put the product clip in the layer above, or reveal it with **IM Fizz Burst**. |
-| **Product on screen** | IM Pop FX → **Can Shine** or **Ice Cold** on the product clip | Can Shine sweeps a glint across the bright parts every bar. Ice Cold adds condensation drops and frosted edges. |
-| **"Fill it up" moment** | IM Pop FX → **Pour Fill** on a clip | **Mode: By hand** and drive **Level**, or **Fill every 4 bars** to loop. Above the level the picture goes dark, below it is seen through cola with bubbles. |
-| **Speeches, presenter camera** | IM Pop FX → **Fizz Over** (Density low) or **Brand Tone** (Amount low) | Keep it subtle so faces stay clear. |
-| **Performances, drops** | IM Pop Source → **Fizz Tunnel**; IM Pop FX → **Pop Punch** | Pop Punch hits on every beat, 2 beats or bar. |
-| **Celebration, national pride** | IM Pop Source → **Pride Lights** | Stadium beams in green-white-green with sparkles and fizz. |
-| **Between clips** | The 7 Pop transitions | Pick one in the layer's or deck's transition list and set the transition time (for example 1 to 2 seconds). Suggested: **Fizz Burst** or **Fizz Dissolve** for calm moments, **Cola Pour** into the product, **Frost Wipe** into "ice cold" content, **Bubble Pop** or **Pop Shock** on a drop or reveal, **Twist Off** for "open it" moments. |
+| **Doors open, walk-in** | CCP Pop Source → **Fizz Rise** | A calm, endless loop. Background **Black** for full screen, or **See-through** over other content. |
+| **Countdown / build-up** | CCP Pop Source → **Pressure Build** | Push **Build** from 0% to 100% over the countdown: more and faster fizz, rings rushing in, a glow going white-hot, a flash at the very top. Put Build on a MIDI fader, or let Arena ramp it (see 3). |
+| **The reveal** | CCP Pop Source → **Pop Burst** | **Fire: By hand**. Drag **Burst** from 0% to 100% (or let Arena play it, see 3). Set **Centre X / Centre Y** to where the product or logo appears. Put the product clip in the layer above, or reveal it with **CCP Fizz Burst**. |
+| **Product on screen** | CCP Pop FX → **Can Shine** or **Ice Cold** on the product clip | Can Shine sweeps a glint across the bright parts every bar. Ice Cold adds condensation drops and frosted edges. |
+| **"Fill it up" moment** | CCP Pop FX → **Pour Fill** on a clip | **Mode: By hand** and drive **Level**, or **Fill every 4 bars** to loop. Above the level the picture goes dark, below it is seen through cola with bubbles. |
+| **Speeches, presenter camera** | CCP Pop FX → **Fizz Over** (Density low) or **Brand Tone** (Amount low) | Keep it subtle so faces stay clear. |
+| **Performances, drops** | CCP Pop Source → **Fizz Tunnel**; CCP Pop FX → **Pop Punch** | Pop Punch hits on every beat, 2 beats or bar. |
+| **Celebration, national pride** | CCP Pop Source → **Pride Lights** | Stadium beams in green-white-green with sparkles and fizz. |
+| **Between clips** | The 7 Pop transitions | Pick one in the layer's or deck's transition list and set the transition time (for example 1 to 2 seconds). Suggested: **Fizz Burst** or **Fizz Away** for calm moments, **Cola Pour** into the product, **Frost Wipe** into "ice cold" content, **Bubble Pop** or **Pop Shock** on a drop or reveal, **Twist Off** for "open it" moments. |
 
-**Any footage on-brand:** IM Pop FX → **Brand Tone** turns stock footage into the brand colours (shadows deep cola,
+**Any footage on-brand:** CCP Pop FX → **Brand Tone** turns stock footage into the brand colours (shadows deep cola,
 mid-tones Main colour, highlights Accent).
 
 ---
@@ -83,7 +83,7 @@ Or let them run by themselves: Pop Burst **Fire: Every bar … Every 8 bars**, P
   transition's settings.
 
 - **Beat:** everything follows Arena's BPM. **Beat punch** (Output group) sets how hard the beat hits; 0% = calm.
-- **See-through:** IM Pop Source with Background **See-through** only covers where it draws light, so it sits over
+- **See-through:** CCP Pop Source with Background **See-through** only covers where it draws light, so it sits over
   other layers like a light overlay.
 - **Big canvases:** on a very large canvas, if the frame rate drops, set **Quality** to Medium.
 - **Try first in the browser:** the test page has a **Pop Cola** group with all 18 looks and two brand colour boxes

@@ -6,29 +6,32 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 
 42 plugins:
 
-- **Effects:** IM Color Engine, IM Enhance, IM Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
+- **Effects:** IM Color Engine, IM Enhance, CCP Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
-- **Sources:** IM Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
+- **Sources:** CCP Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
   (border and overlay looks as their own see-through clips)
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
-  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, IM Fizz Burst,
-  IM Bubble Pop, IM Cola Pour, IM Frost Wipe, IM Fizz Dissolve, IM Twist Off, IM Pop Shock
+  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, CCP Fizz Burst,
+  CCP Bubble Pop, CCP Cola Pour, CCP Frost Wipe, CCP Fizz Away, CCP Twist Off, CCP Pop Shock
 - **Blend mode:** IM Round Cut
 
-**New: the Pop Cola launch pack** (9 plugins, 18 looks), built from the drink itself (fizz, ice-cold condensation, the
-pour, the pop) in your brand colours, with no logos or lettering:
+**New: easy guides in the zip.** Open **IMMINENCE-Guide.html** in your web browser: every tool in simple words, where
+to find it in Arena, and a search box. **EASY-GUIDE.txt** is the same guide as plain text.
 
-- **IM Pop Source:** Fizz Rise (walk-in), Pressure Build (countdown, push Build to 100%), Pop Burst (the reveal, by
+**New: the Pop Cola launch pack** (9 plugins, 18 looks), built from the drink itself (fizz, ice-cold condensation, the
+pour, the pop) in your brand colours, with no logos or lettering. All their names start with **CCP**, so type CCP in Arena's search box to find them:
+
+- **CCP Pop Source:** Fizz Rise (walk-in), Pressure Build (countdown, push Build to 100%), Pop Burst (the reveal, by
   hand or every 1 to 8 bars), Fizz Tunnel (drops), Pride Lights (green-white-green stadium beams).
-- **IM Pop FX** on any clip: Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill.
+- **CCP Pop FX** on any clip: Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill.
 - **7 transitions,** each one a drink moment, all in your brand colours:
-  - **IM Fizz Burst:** a rising front of foam carries the new clip up the screen.
-  - **IM Bubble Pop:** giant bubbles show the new clip inside them, then pop one after another.
-  - **IM Cola Pour:** a stream pours in and the level rises with a foam head; the new clip clears through the cola.
-  - **IM Frost Wipe:** the old clip mists over like an ice-cold glass, then one wipe clears it to the new clip.
-  - **IM Fizz Dissolve:** the old clip breaks into bubbles that rise away, uncovering the new clip.
-  - **IM Twist Off:** the old clip twists into the centre like a bottle cap, the new one untwists out.
-  - **IM Pop Shock:** a shockwave ring bends the picture and brings in the new clip (set the centre).
+  - **CCP Fizz Burst:** a rising front of foam carries the new clip up the screen.
+  - **CCP Bubble Pop:** giant bubbles show the new clip inside them, then pop one after another.
+  - **CCP Cola Pour:** a stream pours in and the level rises with a foam head; the new clip clears through the cola.
+  - **CCP Frost Wipe:** the old clip mists over like an ice-cold glass, then one wipe clears it to the new clip.
+  - **CCP Fizz Away:** the old clip breaks into bubbles that rise away, uncovering the new clip.
+  - **CCP Twist Off:** the old clip twists into the centre like a bottle cap, the new one untwists out.
+  - **CCP Pop Shock:** a shockwave ring bends the picture and brings in the new clip (set the centre).
 - **Brand colours:** two Arena colour pickers (Main, Accent) on every Pop plugin, plus palettes (green-white-green,
   orange, apple, berries, gold and red). Run of show and how to fire the reveal:
   [docs/POP-COLA.md](https://github.com/IG10000/resolume-addons/blob/main/docs/POP-COLA.md).
