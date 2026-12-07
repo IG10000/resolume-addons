@@ -16,19 +16,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -42,7 +43,6 @@ vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
 vec3 fx(vec2 uv){
   popPal(uP7);
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP5;
-  float t=uTime*mix(.12,1.1,uP2);
   // back-lit cola: dark at the top, warm amber where the light comes in at the bottom
   float lift=exp(-uv.y*2.2);
   float sway=fbm(vec2(p.x*1.4,uv.y*1.2-uTime*.04));
@@ -55,7 +55,7 @@ vec3 fx(vec2 uv){
     float fi=float(i);if(fi>=nL)break;
     float z=fi/max(nL-1.,1.);                       // 0 = far, 1 = near
     float sc=mix(28.,7.,z)/mix(.6,1.6,uP1);
-    vec4 b=bubbles(p+vec2(fi*.37,0.),sc,t*mix(.5,1.3,z)*sc/5.,mix(.25,.9,uP0)*mix(.6,1.,z),fi*3.1,mix(3.,0.,z));
+    vec4 b=bubbles(p+vec2(fi*.37,0.),sc,mix(.12,1.1,uP2)*mix(.5,1.3,z)*sc/5.,mix(.25,.9,uP0)*mix(.6,1.,z),fi*3.1,mix(3.,0.,z));
     col=col*(1.-b.y*.2)+lt*b.x*mix(.3,1.,z)*(1.+k*.8)+PA*b.y*.06*uP4;
   }
   return col;
@@ -89,19 +89,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -126,7 +127,7 @@ vec3 fx(vec2 uv){
     if(w<=0.)continue;
     float sc=mix(22.,12.,fi/3.);
     vec2 q=p*vec2(1.,mix(1.,.35,fi/3.));            // fast layers stretch into streaks
-    vec4 b=bubbles(q+vec2(fi*.29,0.),sc,uTime*exp2(fi)*.5*sc/5.,mix(.15,.7,uP1)*mix(.5,1.,B)*mix(1.,.6,fi/3.),fi*7.3,fi*.6);
+    vec4 b=bubbles(q+vec2(fi*.29,0.),sc,exp2(fi)*.5*sc/5.,mix(.15,.7,uP1)*mix(.5,1.,B)*mix(1.,.6,fi/3.),fi*7.3,fi*.6);
     col+=mix(PB,hot,B)*b.x*w*(.55+.45*B)*mix(1.,.6,fi/3.)*(1.+k);
   }
   // pressure rings rushing in to the centre on the beat
@@ -166,19 +167,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -232,7 +234,7 @@ vec3 fx(vec2 uv){
     }
   }
   // fizz left behind inside the ring
-  vec4 b=bubbles(p,20.,uTime*2.,.6,9.,0.);
+  vec4 b=bubbles(p,20.,2.,.6,9.,0.);
   col+=hot*b.x*smoothstep(rr,rr*.6,r)*(1.-pr)*.9;
   return col;
 })IMSH",
@@ -265,19 +267,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -292,10 +295,12 @@ vec3 fx(vec2 uv){
   popPal(uP7);
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float r=length(p)+1e-4;float a=atan(p.y,p.x);
-  float z=uTime*mix(.2,1.4,uP0)+uP3*.8*(floor(uBeats)+smoothstep(0.,.35,fract(uBeats)));
+  float kb=uP3*.8;
+  float z=mod(tmod(mix(.2,1.4,uP0),256.)+mod(kb*floor(uBeats),256.)+kb*smoothstep(0.,.35,fract(uBeats)),256.);
   float w=.32/r+z;
   float tw=a+w*uP6*1.2;
-  float sw=fbm(vec2(cos(tw),sin(tw))*1.7+vec2(w*1.1,-w*.6));
+  float wa=w*TAU/256.;
+  float sw=fbm(vec2(cos(tw),sin(tw))*1.7+vec2(cos(wa),sin(wa))*45.);
   vec3 col=src(uv).rgb*.3+mix(COLA0,COLA1*1.6,sw)*smoothstep(.0,.45,r)*(.5+uP4);
   col+=PA*pow(sw,3.)*uP2*2.*smoothstep(.05,.5,r)*(1.+k*.7);
   // bubbles rushing towards the camera
@@ -303,10 +308,11 @@ vec3 fx(vec2 uv){
   float wc=floor(w*2.);
   for(int q=0;q<9;q++){
     float sc2=sec+float(q/3-1);
-    vec2 id=vec2(mod(sc2,N),wc+float(q-(q/3)*3-1));
+    float cy=wc+float(q-(q/3)*3-1);
+    vec2 id=vec2(mod(sc2,N),mod(cy,512.));
     if(h21(id)>mix(.25,.95,uP1))continue;
     float ang=(sc2+.5+(h21(id+1.)-.5)*.6)/N*TAU-PI;
-    float rc=.32/max((id.y+.5+(h21(id+2.)-.5)*.6)/2.-z,1e-3);
+    float rc=.32/max((cy+.5+(h21(id+2.)-.5)*.6)/2.-z,1e-3);
     if(rc<=0.||rc>3.)continue;
     vec2 pos=rc*vec2(cos(ang),sin(ang));
     float br=rc*.07*mix(.5,1.2,h21(id+3.));
@@ -346,19 +352,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -395,7 +402,7 @@ vec3 fx(vec2 uv){
   float tw=.5+.5*sin(uTime*6.+h21(id)*40.);
   float st=(exp(-abs(dv.x)/.0012)*exp(-abs(dv.y)/.012)+exp(-abs(dv.y)/.0012)*exp(-abs(dv.x)/.012))*step(.72,h21(id+5.));
   col+=(h21(id+9.)>.5?PA:PB)*st*tw*uP4*1.5;
-  vec4 b=bubbles(p,14.,uTime*.9*14./5.,.5,4.,.5);
+  vec4 b=bubbles(p,14.,.9*14./5.,.5,4.,.5);
   col+=mix(PB,vec3(1.),.5)*b.x*uP5;
   return col;
 })IMSH",

@@ -1,6 +1,6 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-36 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
+42 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
 content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects, transitions and a brand-colour drinks launch pack. Every effect follows
 Arena's BPM.
@@ -48,6 +48,7 @@ Arena's BPM.
 | **IM Time** | Effect: time tricks | Slit Scan, RGB Time Split, Time Tiles |
 | **IM Round Cut** | Blend mode: put it on your border layer; everything below is cut to the same rounded shape | one |
 | **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel**, **IM Fizz Burst** | Transitions | one each |
+| **IM Bubble Pop**, **IM Cola Pour**, **IM Frost Wipe**, **IM Fizz Dissolve**, **IM Twist Off**, **IM Pop Shock** | Transitions: the Pop Cola launch set, in your brand colours | one each |
 
 ---
 
@@ -57,7 +58,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 36 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 42 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.

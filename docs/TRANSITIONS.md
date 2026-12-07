@@ -95,6 +95,12 @@ fixed quickly. Menu names can be worded slightly differently between Arena versi
 |---|---|
 | **IM Carousel** | The old clip slides out while the new one slides in beside it, like a cinematic carousel with depth, tilt and a floor reflection |
 | **IM Fizz Burst** | A rising front of foam and bubbles carries the new clip up the screen, with a glowing edge in your brand colour (Brand colours group, see [POP-COLA.md](POP-COLA.md)) |
+| **IM Bubble Pop** | Giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring |
+| **IM Cola Pour** | A glossy stream pours in from the top, the level rises with a foam head and a slosh, and the new clip clears through the cola |
+| **IM Frost Wipe** | The old clip mists over like an ice-cold glass, then one clean wipe with a wet, shiny edge clears it to the new clip |
+| **IM Fizz Dissolve** | The old clip breaks into little pieces from the bottom up that rise away as bubbles, uncovering the new clip (**Random order** for a scattered dissolve) |
+| **IM Twist Off** | The old clip swirls into the centre like a bottle cap with a burst of your Main colour, and the new clip untwists out (**Turn left** flips the direction) |
+| **IM Pop Shock** | A shockwave bursts from one point (**Centre X / Centre Y**), bends the picture with a colour fringe and sprays droplets; the new clip is inside the ring |
 | **IM Liquid Wipe** | A smooth liquid front with a glossy rim washes the new clip in |
 | **IM Flash Burn** | The old clip blows out into a bright flash, and the new clip comes out of the light |
 | **IM Whip Zoom** | The old clip rockets into the screen, and the new one whips back out |

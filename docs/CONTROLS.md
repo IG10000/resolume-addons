@@ -390,6 +390,48 @@ a rising front of foam and bubbles carries the new clip in.
 - **Controls**: Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.  
   _Controls:_ Foam, Bubble size, Front glow, Wobble, Flash, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
 
+## IM Bubble Pop
+
+giant bubbles show the new clip inside, then pop.
+
+- **Controls**: Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.  
+  _Controls:_ Bubble size, Lens, Pop flash, Rim light, Wobble, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Cola Pour
+
+a cola stream pours in and the level rises to the new clip.
+
+- **Controls**: Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.  
+  _Controls:_ Stream width, Cola tint, Foam, Slosh, Bubbles, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Frost Wipe
+
+the old clip mists over like a cold glass, a wipe clears it to the new one.
+
+- **Controls**: Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.  
+  _Controls:_ Frost, Wipe angle, Streaks, Edge shine, Coldness, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Fizz Dissolve
+
+the old clip breaks into rising bubbles.
+
+- **Controls**: Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.  
+  _Controls:_ Bubble size, Rise speed, Edge glow, Random order (on/off), Sparkle, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Twist Off
+
+the old clip twists away like a bottle cap, the new one untwists in.
+
+- **Controls**: Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.  
+  _Controls:_ Twist, Zoom, Turn left (on/off), Centre flash, Blur, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Pop Shock
+
+a shockwave ring bends the picture and brings in the new clip.
+
+- **Controls**: Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.  
+  _Controls:_ Centre X, Centre Y, Ring glow, Refraction, Spray, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
 ## IM Color Engine
 
 the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.

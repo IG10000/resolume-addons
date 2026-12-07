@@ -1,6 +1,6 @@
 # The Pop Cola launch pack (step by step)
 
-Three plugins made for a soft-drink launch: everything is built from the drink itself (fizz, bubbles, ice-cold
+Nine plugins made for a soft-drink launch: everything is built from the drink itself (fizz, bubbles, ice-cold
 condensation, the pour, the "pop"), in **your brand colours**. They are drawn live by the graphics card, so they are
 sharp at any canvas size: 1920 × 1080, 4K, 8K or a 6420 × 1682 LED wall.
 
@@ -8,7 +8,13 @@ sharp at any canvas size: 1920 × 1080, 4K, 8K or a 6420 × 1682 LED wall.
 |---|---|---|
 | **IM Pop Source** | Source: its own clip, see-through or on black | Fizz Rise, Pressure Build, Pop Burst, Fizz Tunnel, Pride Lights |
 | **IM Pop FX** | Effect: on your clips, camera or the client's artwork | Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill |
-| **IM Fizz Burst** | Transition | Fizz Burst |
+| **IM Fizz Burst** | Transition | A rising front of foam carries the new clip in |
+| **IM Bubble Pop** | Transition | Giant bubbles show the new clip, then pop |
+| **IM Cola Pour** | Transition | The cola pours in and the level rises to the new clip |
+| **IM Frost Wipe** | Transition | The old clip frosts over, one wipe clears it |
+| **IM Fizz Dissolve** | Transition | The old clip breaks into rising bubbles |
+| **IM Twist Off** | Transition | Twists away like a bottle cap, the new clip untwists in |
+| **IM Pop Shock** | Transition | A shockwave ring brings in the new clip |
 
 **No logos, no lettering.** The pack does not draw any brand's logo, script or ribbon shapes. Put the client's own
 logo or product clip in a layer and use IM Pop FX on it (Can Shine, Ice Cold, Pour Fill), or put IM Pop Source in a
@@ -48,7 +54,7 @@ Each look also has a **Palette** control:
 | **Speeches, presenter camera** | IM Pop FX → **Fizz Over** (Density low) or **Brand Tone** (Amount low) | Keep it subtle so faces stay clear. |
 | **Performances, drops** | IM Pop Source → **Fizz Tunnel**; IM Pop FX → **Pop Punch** | Pop Punch hits on every beat, 2 beats or bar. |
 | **Celebration, national pride** | IM Pop Source → **Pride Lights** | Stadium beams in green-white-green with sparkles and fizz. |
-| **Between clips** | Transition → **IM Fizz Burst** | A rising front of foam carries the new clip in. |
+| **Between clips** | The 7 Pop transitions | Pick one in the layer's or deck's transition list and set the transition time (for example 1 to 2 seconds). Suggested: **Fizz Burst** or **Fizz Dissolve** for calm moments, **Cola Pour** into the product, **Frost Wipe** into "ice cold" content, **Bubble Pop** or **Pop Shock** on a drop or reveal, **Twist Off** for "open it" moments. |
 
 **Any footage on-brand:** IM Pop FX → **Brand Tone** turns stock footage into the brand colours (shadows deep cola,
 mid-tones Main colour, highlights Accent).
@@ -72,11 +78,15 @@ Or let them run by themselves: Pop Burst **Fire: Every bar … Every 8 bars**, P
 
 ## 4. Good to know
 
+- **Transitions:** Arena moves them by itself over the transition time you set. Their **Brand colours** group and
+  **Palette** work like on the other Pop plugins. Their own controls (Bubble size, Foam, Frost and so on) are in the
+  transition's settings.
+
 - **Beat:** everything follows Arena's BPM. **Beat punch** (Output group) sets how hard the beat hits; 0% = calm.
 - **See-through:** IM Pop Source with Background **See-through** only covers where it draws light, so it sits over
   other layers like a light overlay.
 - **Big canvases:** on a very large canvas, if the frame rate drops, set **Quality** to Medium.
-- **Try first in the browser:** the test page has a **Pop Cola** group with all 12 looks and two brand colour boxes
+- **Try first in the browser:** the test page has a **Pop Cola** group with all 18 looks and two brand colour boxes
   (Main, Accent) under the picture.
 
 ## Controls

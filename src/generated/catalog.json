@@ -1450,6 +1450,84 @@
   ]
  },
  {
+  "plugin": "IM Bubble Pop",
+  "style": "Bubble Pop",
+  "desc": "Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.",
+  "controls": [
+   "Bubble size",
+   "Lens",
+   "Pop flash",
+   "Rim light",
+   "Wobble",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Cola Pour",
+  "style": "Cola Pour",
+  "desc": "Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.",
+  "controls": [
+   "Stream width",
+   "Cola tint",
+   "Foam",
+   "Slosh",
+   "Bubbles",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Frost Wipe",
+  "style": "Frost Wipe",
+  "desc": "Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.",
+  "controls": [
+   "Frost",
+   "Wipe angle",
+   "Streaks",
+   "Edge shine",
+   "Coldness",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Fizz Dissolve",
+  "style": "Fizz Dissolve",
+  "desc": "Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.",
+  "controls": [
+   "Bubble size",
+   "Rise speed",
+   "Edge glow",
+   "Random order",
+   "Sparkle",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Twist Off",
+  "style": "Twist Off",
+  "desc": "Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.",
+  "controls": [
+   "Twist",
+   "Zoom",
+   "Turn left",
+   "Centre flash",
+   "Blur",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Pop Shock",
+  "style": "Pop Shock",
+  "desc": "Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.",
+  "controls": [
+   "Centre X",
+   "Centre Y",
+   "Ring glow",
+   "Refraction",
+   "Spray",
+   "Palette"
+  ]
+ },
+ {
   "plugin": "IM Color Engine",
   "style": "Auto Master",
   "desc": "Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.",

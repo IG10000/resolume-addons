@@ -34,6 +34,12 @@ set(IM_PLUGINS
   PopSource
   PopFX
   TrFizzBurst
+  TrBubblePop
+  TrColaPour
+  TrFrostWipe
+  TrFizzDissolve
+  TrTwistOff
+  TrPopShock
   ColorEngine
   Enhance
 )

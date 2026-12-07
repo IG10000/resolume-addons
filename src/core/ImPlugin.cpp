@@ -915,6 +915,10 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 	// picture starts fresh anyway (RebaseClocks), which keeps the float values small and precise.
 	glUniform1f( p.Loc( "uTime" ), (float)( testOldWrap ? std::fmod( seconds, 3600.0 ) : seconds ) );
 	glUniform1f( p.Loc( "uBeats" ), (float)( testOldWrap ? std::fmod( beats, 4096.0 ) : beats ) );
+	// the same time in two exact parts (a multiple of 1024 s, and the rest) for motion that must stay precise for hours
+	double hi = std::floor( seconds / 1024.0 ) * 1024.0;
+	glUniform1f( p.Loc( "uTimeHi" ), (float)hi );
+	glUniform1f( p.Loc( "uTimeLo" ), (float)( seconds - hi ) );
 	glUniform1f( p.Loc( "uBeat" ), (float)( beats - std::floor( beats ) ) );
 	glUniform1f( p.Loc( "uClipAspect" ), 16.0f / 9.0f );
 	glUniform1f( p.Loc( "uBeatAmt" ), beatParam >= 0 ? params[ beatParam ].value : 1.0f );

@@ -24,19 +24,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -57,7 +58,7 @@ vec3 fx(vec2 uv){
   vec2 off=vec2(0.);float lt=0.;
   for(int i=0;i<2;i++){
     float fi=float(i);float sc=mix(24.,11.,fi)/mix(.6,1.5,uP3);
-    vec4 b=bubbles(p+vec2(fi*.5,0.),sc,uTime*1.6*sc/5.,.9,fi*4.+11.,0.);
+    vec4 b=bubbles(p+vec2(fi*.5,0.),sc,1.6*sc/5.,.9,fi*4.+11.,0.);
     off+=b.zw/sc;lt+=b.x;
   }
   float px=1.5/uRes.y;

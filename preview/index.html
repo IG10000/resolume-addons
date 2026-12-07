@@ -307,6 +307,9 @@ uniform float uSliceN;
 uniform float uThickLog;
 uniform vec3 uTintInv;
 uniform vec3 uBrandA; uniform vec3 uBrandB;
+// uTime split into a whole part (a multiple of 1024 s) and the rest, for motion that must stay exact hours into a show
+uniform float uTimeHi; uniform float uTimeLo;
+float tmod(float rate,float P){return mod(mod(rate*uTimeHi,P)+rate*uTimeLo,P);}
 uniform float uSliceMask;
 float thick(){return exp2(uThickLog);}
 vec4 slT(int x,int r){return texelFetch(uSlices,ivec2(x,r),0);}
@@ -677,19 +680,20 @@ void popPal(float v){
   else if(k==5.){PA=vec3(1.,.7,.18);PB=vec3(.9,.06,.1);}
 }
 const vec3 COLA0=vec3(.030,.009,.004),COLA1=vec3(.30,.10,.025);
-// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; t: rise in cells; dens: share of cells
-// with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim + highlights), y = coverage,
-// zw = lens normal * coverage (cell units).
-vec4 bubbles(vec2 p,float sc,float t,float dens,float seed,float soft){
+// One layer of rising bubbles. p: screen units (height 1); sc: cells per unit; rate: rise in cells per second;
+// dens: share of cells with a bubble; soft: extra edge blur in pixels (far layers). Returns x = light (rim +
+// highlights), y = coverage, zw = lens normal * coverage (cell units). The pattern repeats every 256 cells up a column,
+// so the rise is wrapped exactly there (tmod): the motion stays exact however long the show runs.
+vec4 bubbles(vec2 p,float sc,float rate,float dens,float seed,float soft){
   vec2 q=p*sc;
   float col=floor(q.x);
   float hc=h11(col*1.37+seed*17.3);
-  q.y-=t*mix(.7,1.35,hc)+hc*9.;
-  vec2 id=vec2(col,floor(q.y));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
+  q.y-=tmod(rate*mix(.7,1.35,hc),256.)+hc*9.;
+  vec2 id=vec2(col,mod(floor(q.y),256.));vec2 f=fract(q)-.5;vec2 s=id+seed*31.7;
   if(h21(s)>dens)return vec4(0.);
   float r=mix(.09,.3,h21(s+5.3));
   vec2 c=(h22(s+9.1)-.5)*2.*max(.44-r,0.);
-  c.x+=sin(t*2.6+h21(s+2.)*40.)*.04;
+  c.x+=sin(tmod(2.6/TAU,1.)*TAU+h21(s+2.)*40.)*.04;
   vec2 d=f-c;float l=length(d);
   float px=sc*(1.5+soft)/uRes.y;
   float body=smoothstep(r+px,r-px,l);
@@ -2964,7 +2968,6 @@ vec3 fx(vec2 uv){
 vec3 fx(vec2 uv){
   popPal(uP7);
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP5;
-  float t=uTime*mix(.12,1.1,uP2);
   // back-lit cola: dark at the top, warm amber where the light comes in at the bottom
   float lift=exp(-uv.y*2.2);
   float sway=fbm(vec2(p.x*1.4,uv.y*1.2-uTime*.04));
@@ -2977,7 +2980,7 @@ vec3 fx(vec2 uv){
     float fi=float(i);if(fi>=nL)break;
     float z=fi/max(nL-1.,1.);                       // 0 = far, 1 = near
     float sc=mix(28.,7.,z)/mix(.6,1.6,uP1);
-    vec4 b=bubbles(p+vec2(fi*.37,0.),sc,t*mix(.5,1.3,z)*sc/5.,mix(.25,.9,uP0)*mix(.6,1.,z),fi*3.1,mix(3.,0.,z));
+    vec4 b=bubbles(p+vec2(fi*.37,0.),sc,mix(.12,1.1,uP2)*mix(.5,1.3,z)*sc/5.,mix(.25,.9,uP0)*mix(.6,1.,z),fi*3.1,mix(3.,0.,z));
     col=col*(1.-b.y*.2)+lt*b.x*mix(.3,1.,z)*(1.+k*.8)+PA*b.y*.06*uP4;
   }
   return col;
@@ -3000,7 +3003,7 @@ vec3 fx(vec2 uv){
     if(w<=0.)continue;
     float sc=mix(22.,12.,fi/3.);
     vec2 q=p*vec2(1.,mix(1.,.35,fi/3.));            // fast layers stretch into streaks
-    vec4 b=bubbles(q+vec2(fi*.29,0.),sc,uTime*exp2(fi)*.5*sc/5.,mix(.15,.7,uP1)*mix(.5,1.,B)*mix(1.,.6,fi/3.),fi*7.3,fi*.6);
+    vec4 b=bubbles(q+vec2(fi*.29,0.),sc,exp2(fi)*.5*sc/5.,mix(.15,.7,uP1)*mix(.5,1.,B)*mix(1.,.6,fi/3.),fi*7.3,fi*.6);
     col+=mix(PB,hot,B)*b.x*w*(.55+.45*B)*mix(1.,.6,fi/3.)*(1.+k);
   }
   // pressure rings rushing in to the centre on the beat
@@ -3060,7 +3063,7 @@ vec3 fx(vec2 uv){
     }
   }
   // fizz left behind inside the ring
-  vec4 b=bubbles(p,20.,uTime*2.,.6,9.,0.);
+  vec4 b=bubbles(p,20.,2.,.6,9.,0.);
   col+=hot*b.x*smoothstep(rr,rr*.6,r)*(1.-pr)*.9;
   return col;
 }`},
@@ -3072,10 +3075,12 @@ vec3 fx(vec2 uv){
   popPal(uP7);
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float r=length(p)+1e-4;float a=atan(p.y,p.x);
-  float z=uTime*mix(.2,1.4,uP0)+uP3*.8*(floor(uBeats)+smoothstep(0.,.35,fract(uBeats)));
+  float kb=uP3*.8;
+  float z=mod(tmod(mix(.2,1.4,uP0),256.)+mod(kb*floor(uBeats),256.)+kb*smoothstep(0.,.35,fract(uBeats)),256.);
   float w=.32/r+z;
   float tw=a+w*uP6*1.2;
-  float sw=fbm(vec2(cos(tw),sin(tw))*1.7+vec2(w*1.1,-w*.6));
+  float wa=w*TAU/256.;
+  float sw=fbm(vec2(cos(tw),sin(tw))*1.7+vec2(cos(wa),sin(wa))*45.);
   vec3 col=src(uv).rgb*.3+mix(COLA0,COLA1*1.6,sw)*smoothstep(.0,.45,r)*(.5+uP4);
   col+=PA*pow(sw,3.)*uP2*2.*smoothstep(.05,.5,r)*(1.+k*.7);
   // bubbles rushing towards the camera
@@ -3083,10 +3088,11 @@ vec3 fx(vec2 uv){
   float wc=floor(w*2.);
   for(int q=0;q<9;q++){
     float sc2=sec+float(q/3-1);
-    vec2 id=vec2(mod(sc2,N),wc+float(q-(q/3)*3-1));
+    float cy=wc+float(q-(q/3)*3-1);
+    vec2 id=vec2(mod(sc2,N),mod(cy,512.));
     if(h21(id)>mix(.25,.95,uP1))continue;
     float ang=(sc2+.5+(h21(id+1.)-.5)*.6)/N*TAU-PI;
-    float rc=.32/max((id.y+.5+(h21(id+2.)-.5)*.6)/2.-z,1e-3);
+    float rc=.32/max((cy+.5+(h21(id+2.)-.5)*.6)/2.-z,1e-3);
     if(rc<=0.||rc>3.)continue;
     vec2 pos=rc*vec2(cos(ang),sin(ang));
     float br=rc*.07*mix(.5,1.2,h21(id+3.));
@@ -3129,7 +3135,7 @@ vec3 fx(vec2 uv){
   float tw=.5+.5*sin(uTime*6.+h21(id)*40.);
   float st=(exp(-abs(dv.x)/.0012)*exp(-abs(dv.y)/.012)+exp(-abs(dv.y)/.0012)*exp(-abs(dv.x)/.012))*step(.72,h21(id+5.));
   col+=(h21(id+9.)>.5?PA:PB)*st*tw*uP4*1.5;
-  vec4 b=bubbles(p,14.,uTime*.9*14./5.,.5,4.,.5);
+  vec4 b=bubbles(p,14.,.9*14./5.,.5,4.,.5);
   col+=mix(PB,vec3(1.),.5)*b.x*uP5;
   return col;
 }`},
@@ -3140,12 +3146,11 @@ vec3 fx(vec2 uv){
 vec3 fx(vec2 uv){
   popPal(uP7);
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP6;
-  float t=uTime*mix(.15,1.2,uP2);
   vec2 off=vec2(0.);float lt=0.,cov=0.;
   for(int i=0;i<3;i++){
     float fi=float(i);float z=fi/2.;
     float sc=mix(20.,7.,z)/mix(.6,1.6,uP1);
-    vec4 b=bubbles(p+vec2(fi*.41,0.),sc,t*mix(.6,1.3,z)*sc/5.,mix(.15,.75,uP0)*mix(.7,1.,z),fi*5.3+1.,mix(1.5,0.,z));
+    vec4 b=bubbles(p+vec2(fi*.41,0.),sc,mix(.15,1.2,uP2)*mix(.6,1.3,z)*sc/5.,mix(.15,.75,uP0)*mix(.7,1.,z),fi*5.3+1.,mix(1.5,0.,z));
     off+=b.zw/sc*mix(.5,1.,z);lt+=b.x*mix(.45,1.,z);cov=max(cov,b.y);
   }
   vec3 c=src(uv-off/A*mix(0.,1.,uP3)).rgb;
@@ -3313,7 +3318,7 @@ vec3 fx(vec2 uv){
   vec4 s=src(uv);float px=1.5/uRes.y;
   float liq=smoothstep(px,-px,d);
   vec3 below=mix(s.rgb,s.rgb*vec3(1.,.6,.36)*.9+COLA1*.35,uP2);
-  vec4 b=bubbles(p,18.,uTime*.8*18./5.,.55,2.,.4);
+  vec4 b=bubbles(p,18.,.8*18./5.,.55,2.,.4);
   below+=mix(vec3(1.,.85,.6),PB,.4)*b.x*uP4;
   vec3 col=mix(s.rgb*(1.-uP6),below,liq);
   float fh=mix(.0,.05,uP3)*(.4+.6*fbm(vec2(p.x*30.,uTime*.6)));
@@ -3336,7 +3341,7 @@ vec3 fx(vec2 uv){
   vec2 off=vec2(0.);float lt=0.;
   for(int i=0;i<2;i++){
     float fi=float(i);float sc=mix(24.,11.,fi)/mix(.6,1.5,uP3);
-    vec4 b=bubbles(p+vec2(fi*.5,0.),sc,uTime*1.6*sc/5.,.9,fi*4.+11.,0.);
+    vec4 b=bubbles(p+vec2(fi*.5,0.),sc,1.6*sc/5.,.9,fi*4.+11.,0.);
     off+=b.zw/sc;lt+=b.x;
   }
   float px=1.5/uRes.y;
@@ -3346,6 +3351,223 @@ vec3 fx(vec2 uv){
   col+=PA*exp(-abs(d)/.025)*uP4*.8+vec3(1.)*exp(-abs(d)/.003)*.5*uP4;
   col+=PB*uP6*exp(-pow((pr-.5)/.12,2.))*.3;
   return col;
+}`},
+{ id:'tr-bubblepop', name:'Bubble Pop', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: giant bubbles grow over the old clip, each a lens showing the new clip inside, then pop one after another with a flash ring until the new clip fills the screen.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Bubble size',.5],['Lens',.5],['Pop flash',.6],['Rim light',.6],['Wobble',.5],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float sc=mix(6.,2.2,uP2);
+  vec2 q=p*sc;vec2 id0=floor(q);
+  float px=sc*1.5/uRes.y;
+  float inB=0.,rim=0.,hl=0.,ring=0.;vec2 lens=vec2(0.);
+  for(int j=0;j<9;j++){
+    vec2 id=id0+vec2(float(j-(j/3)*3-1),float(j/3-1));
+    vec2 c=id+.5+(h22(id+3.)-.5)*.3;
+    float ts=h21(id+7.)*.55;                 // when this bubble starts to grow
+    vec2 d=q-c+vec2(sin(tmod(.32,1.)*TAU+h21(id)*9.),cos(tmod(.27,1.)*TAU+h21(id)*7.))*.03*uP6;
+    float l=length(d);
+    float pt=ts+.3;                          // when it pops
+    if(pr<pt){
+      float R=smoothstep(ts,pt,pr)*.62;
+      float cov=smoothstep(R+px,R-px,l);
+      if(cov>0.){
+        float e=clamp(l/max(R,1e-4),0.,1.);
+        inB=max(inB,cov);lens+=d*cov;
+        rim=max(rim,cov*pow(e,5.));
+        hl=max(hl,cov*smoothstep(.3*R+px,0.,length(d-vec2(-.33,.38)*R)));
+      }
+    }else{
+      float age=pr-pt;float Rp=.62+age*2.5;
+      inB=max(inB,smoothstep(Rp+px,Rp-px,l));
+      ring=max(ring,exp(-pow((l-Rp)/(.025+age*.12),2.))*exp(-age*22.));
+    }
+  }
+  vec3 a=TA(uv).rgb,b=TB(uv-lens/sc/A*mix(0.,.45,uP3)).rgb;
+  vec3 col=mix(a,b,inB);
+  col+=mix(PB,vec3(1.),.5)*(rim*.9+hl)*mix(.3,1.3,uP5);
+  col+=mix(PB,PA,.4)*ring*mix(.3,1.8,uP4);
+  return mix(col,TB(uv).rgb,smoothstep(.97,1.,pr));
+}`},
+{ id:'tr-pour', name:'Cola Pour', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: a glossy stream pours in from the top, the level rises fast with a foam head and a slosh, and the new clip is seen through the cola until it clears.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Stream width',.5],['Cola tint',.6],['Foam',.6],['Slosh',.5],['Bubbles',.6],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float px=1.5/uRes.y;
+  vec3 a=TA(uv).rgb;
+  float lv=smoothstep(.1,.9,pr)*1.15-.06;
+  float sl=mix(.3,1.,uP5)*(1.-smoothstep(.85,1.,pr));
+  float wv=(sin(p.x*7.+tmod(3./TAU,1.)*TAU)*.5+sin(p.x*15.-tmod(4.2/TAU,1.)*TAU)*.3)*.012*sl;
+  wv+=.05*sl*exp(-p.x*p.x*30.)*smoothstep(.04,.15,pr)*(1.-smoothstep(.55,.85,pr));   // the bulge where it lands
+  float sy=lv+wv;float d=uv.y-sy;
+  float liq=smoothstep(px,-px,d);
+  // the stream: falls from the top, thins and stops near the end
+  float sw=mix(.012,.07,uP2)*(1.-smoothstep(.6,.85,pr))*(1.+.12*sin(uv.y*40.-tmod(20./TAU,1.)*TAU));
+  float sx=abs(p.x+sin(uv.y*6.+tmod(5./TAU,1.)*TAU)*.005);
+  float st=smoothstep(sw+px,sw-px,sx)*step(sy,uv.y)*step(1.-pr*9.,uv.y);
+  float tint=mix(0.,.85,uP3)*(1.-smoothstep(.75,1.,pr));
+  vec3 b=TB(uv).rgb;
+  vec3 bl=mix(b,b*vec3(1.,.62,.38)*.9+COLA1*.4,tint);
+  vec4 bb=bubbles(p,16.,.9*16./5.,.55,5.,.3);
+  bl+=mix(vec3(1.,.85,.6),PB,.4)*bb.x*uP6*liq*(1.-smoothstep(.85,1.,pr));
+  vec3 col=mix(a,bl,max(liq,st));
+  col+=mix(PB,vec3(1.),.6)*st*exp(-pow((sx-sw*.55)/(sw*.18+1e-4),2.))*.6;
+  float fh=mix(0.,.045,uP4)*(.45+.55*fbm(vec2(p.x*28.,uTime*.6)))*(1.-smoothstep(.85,1.,pr));
+  float foam=smoothstep(-.006,0.,d)*smoothstep(fh+px,fh-px,d)*step(.002,fh);
+  col=mix(col,mix(vec3(.95,.9,.82),PB,.25)*(.75+.25*vnoise(p*120.)),foam);
+  col+=mix(PB,vec3(1.),.5)*exp(-abs(d)/.002)*.5*(1.-smoothstep(.9,1.,pr));
+  return mix(col,b,smoothstep(.97,1.,pr));
+}`},
+{ id:'tr-frost', name:'Frost Wipe', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: the old clip mists over like an ice-cold glass, creeping in from the edges, then one clean wipe clears the glass to the new clip with a wet, shiny edge.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Frost',.7],['Wipe angle',.55],['Streaks',.5],['Edge shine',.6],['Coldness',.5],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float px=1.5/uRes.y;
+  // 1. the glass mists over from the edges
+  float e=max(abs(uv.x-.5)*2.,abs(uv.y-.5)*2.);
+  float fz=clamp(smoothstep(0.,.45,pr)*1.7-(1.-e)*.9+(fbm(p*5.)-.5)*.5,0.,1.);
+  fz=smoothstep(0.,.7,fz)*mix(.5,1.,uP2);
+  vec3 a=TA(uv).rgb;vec3 ab=TAl(uv,mix(1.,5.,fz)).rgb;
+  vec3 ice=mix(vec3(.82,.92,1.),PB,.15);
+  vec3 frost=mix(ab,ice*(.3+.7*luma(ab))+.06,.45)+ice*pow(vnoise(p*140.),16.)*.35;
+  vec3 fa=mix(a,frost,fz);
+  // 2. one wipe clears it
+  float ang=(uP3-.5)*PI;vec2 dir=vec2(cos(ang),sin(ang));
+  float ext=dot(abs(dir),A*.5)+.12;
+  float wp=mix(-ext,ext,ease3(smoothstep(.38,.97,pr)));
+  float across=dot(p,vec2(-dir.y,dir.x));
+  float edge=dot(p,dir)-wp+(vnoise(vec2(across*45.,1.))-.5)*.035*uP4+(vnoise(vec2(across*6.,3.))-.5)*.05;
+  float clear=smoothstep(px*2.,-px*2.,edge);
+  vec3 b=TB(uv).rgb;
+  b*=1.-.22*exp(-max(-edge,0.)/.03)*clear;                    // the glass is still wet just behind the wipe
+  vec3 col=mix(fa,b,clear);
+  col+=ice*exp(-abs(edge)/.004)*uP5*1.2*step(.38,pr)*(1.-smoothstep(.97,1.,pr));
+  col=mix(col,col*vec3(.88,.97,1.1),uP6*fz*(1.-clear));
+  return col;
+}`},
+{ id:'tr-fizzdis', name:'Fizz Dissolve', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: the old clip breaks into carbonation, little pieces letting go from the bottom up and rising away as bubbles that carry its colours, uncovering the new clip.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Bubble size',.7],['Rise speed',.5],['Edge glow',.6],['Random order',0],['Sparkle',.5],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+float relT(vec2 id,float sc,vec2 A){
+  float cy=(id.y+.5)/sc/A.y+.5;                    // the cell's height on screen, 0 bottom .. 1 top
+  float h=h21(id+1.7);
+  return mix(clamp(cy,0.,1.)*.66+h*.1,h*.76,step(.5,uP5));
+}
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();vec2 A=aspect();vec2 p=(uv-.5)*A;
+  float sc=mix(70.,22.,uP2);float px=sc*1.5/uRes.y;
+  vec2 q=p*sc;vec2 id=floor(q);
+  vec3 b=TB(uv).rgb;
+  float my=relT(id,sc,A);
+  // the piece of the old clip rounds into a bubble just before it lets go
+  float lc=length(fract(q)-.5-(h22(id+4.)-.5)*.16);
+  float keep=lc<mix(.32,.8,clamp((my-pr)/.14,0.,1.))?1.:0.;
+  float dot_=smoothstep(.42,.25,lc);
+  vec3 col=mix(b,TA(uv).rgb,step(pr,my)*keep);
+  float glow=step(my,pr)*exp(-(pr-my)*30.);
+  float L=mix(10.,25.,uP3);float life=5.5/L;
+  for(int k=0;k<6;k++){
+    vec2 cid=id-vec2(0.,float(k));
+    float age=pr-relT(cid,sc,A);
+    if(age<=0.||age>life)continue;
+    float h=h21(cid+3.);
+    vec2 c=cid+.5+vec2((h-.5)*.35+sin(age*25.+h*9.)*.08,age*L);
+    float r=mix(.28,.46,h)*(1.-age/life*.45);
+    float l=length(q-c);
+    float cov=smoothstep(r+px,r-px,l)*(1.-smoothstep(life*.55,life,age));
+    if(cov<=0.)continue;
+    vec3 ac=TAl(((cid+.5)/sc)/A+.5,2.).rgb;
+    float e=clamp(l/r,0.,1.);
+    vec3 bub=ac*(.75+.35*(1.-e))+mix(PB,vec3(1.),.5)*(pow(e,5.)*.8+smoothstep(.35*r+px,0.,length(q-c-vec2(-.3,.35)*r)));
+    col=mix(col,bub,cov);
+  }
+  col+=PA*glow*dot_*mix(0.,1.3,uP4);
+  col+=vec3(1.)*glow*dot_*step(.93,h21(id+floor(tmod(12.,4096.))))*uP6*2.;
+  return mix(col,b,smoothstep(.97,1.,pr));
+}`},
+{ id:'tr-twist', name:'Twist Off', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: like twisting off a bottle cap. The old clip swirls into the centre with a burst of your Main colour, and the new clip untwists out of it.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Twist',.5],['Zoom',.4],['Turn left',0],['Centre flash',.6],['Blur',.5],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+vec2 twistUV(vec2 uv,float amt,float zm){
+  vec2 A=aspect();vec2 p=(uv-.5)*A/zm;
+  float r=length(p);float R=length(A)*.5;
+  float f=1.-smoothstep(0.,R,r);
+  p=rot(amt*f*f)*p;
+  return p/A+.5;
+}
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();
+  float sgn=uP4>.5?-1.:1.;
+  float s=mix(2.,10.,uP2);
+  float ea=ease3(clamp(pr*2.,0.,1.)),eb=ease3(clamp(2.-pr*2.,0.,1.));
+  float za=1.+ea*mix(0.,.7,uP3),zb=1.+eb*mix(0.,.7,uP3);
+  vec3 a=vec3(0.),b=vec3(0.);
+  for(int i=0;i<5;i++){
+    float k=1.-float(i)*.035*uP6;
+    a+=TA(twistUV(uv,sgn*s*ea*k,za)).rgb;
+    b+=TB(twistUV(uv,-sgn*s*eb*k,zb)).rgb;
+  }
+  a/=5.;b/=5.;
+  vec3 col=mix(a,b,smoothstep(.42,.58,pr));
+  vec2 p=(uv-.5)*aspect();float r=length(p);
+  float fl=exp(-pow((pr-.5)/.09,2.));
+  col+=(PA*exp(-r*2.5)*1.3+mix(PB,vec3(1.),.5)*exp(-r*12.)*.8)*fl*uP5;
+  return col;
+}`},
+{ id:'tr-popshock', name:'Pop Shock', cat:'Pop Cola', isNew:true, trans:true,
+  desc:'Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.',
+  params:[['Duration (beats)',.5],['Hold (beats)',.5],['Centre X',.5],['Centre Y',.5],['Ring glow',.6],['Refraction',.5],['Spray',.6],['Palette',.04]],
+  glsl: TRANS_LIB + POP_LIB + `
+vec3 fx(vec2 uv){
+  popPal(uP7);
+  float pr=tprog();vec2 A=aspect();vec2 c=(vec2(uP2,uP3)-.5)*A;vec2 p=(uv-.5)*A-c;
+  float r=length(p);
+  float far=length(abs(c)+A*.5)+.08;
+  float e=1.-pow(1.-pr,2.2);
+  float R=e*far;float dr=r-R;
+  float px=1.5/uRes.y;
+  vec2 n=p/max(r,1e-4);
+  float wave=exp(-pow(dr/(.02+.07*pr),2.));
+  vec2 off=n*wave*mix(0.,.05,uP5)/A;
+  float inB=smoothstep(px,-px,dr);
+  vec3 a=vec3(TA(uv+off*1.25).r,TA(uv+off).g,TA(uv+off*.75).b);
+  vec3 b=vec3(TB(uv-off*.75).r,TB(uv-off).g,TB(uv-off*1.25).b);
+  vec3 col=mix(a,b,inB);
+  vec3 hot=mix(PB,vec3(1.),.5);
+  col+=mix(hot,PA,.45)*wave*mix(.3,1.6,uP4)*(1.-pr*.7);
+  col+=PA*exp(-max(-dr,0.)/.1)*inB*(1.-pr)*.6*uP4;
+  col+=hot*exp(-pr*16.)*exp(-r*2.5);
+  // droplets thrown out just ahead of the ring
+  float an=atan(p.y,p.x);
+  for(int j=0;j<2;j++){
+    float N=j==0?64.:37.;
+    float cell=floor((an/TAU+.5)*N);
+    for(int s=-1;s<=1;s++){
+      float cc=cell+float(s);vec2 hs=vec2(mod(cc,N),float(j)*13.+5.);
+      if(h21(hs)>mix(.2,.9,uP6))continue;
+      float ac=(cc+.5+(h21(hs+1.)-.5)*.7)/N*TAU-PI;
+      vec2 dir=vec2(cos(ac),sin(ac));
+      vec2 pos=dir*R*mix(1.02,1.25,h21(hs+2.));
+      vec2 dv=p-pos;
+      float along=dot(dv,dir),acr=dot(dv,vec2(-dir.y,dir.x));
+      float sz=mix(.003,.01,h21(hs+3.))*(1.-pr*.5);
+      float dd=length(vec2(along/(1.+4.*(1.-pr)),acr));
+      col+=mix(vec3(1.,.8,.55),hot,.5)*smoothstep(sz,sz*.3,dd)*(1.-pr)*1.3;
+    }
+  }
+  return mix(col,TB(uv).rgb,smoothstep(.97,1.,pr));
 }`},
 { id:'tr-liquid', name:'Liquid Wipe', cat:'Transitions', isNew:false, trans:true,
   desc:'B floods in behind an organic liquid front with a glowing rim that bends both pictures as it passes. Set any angle.',
@@ -3903,7 +4125,7 @@ function sh(type, srcText){
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
   return s;
 }
-const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes','uHN','uBrandA','uBrandB'];
+const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes','uHN','uBrandA','uBrandB','uTimeHi','uTimeLo'];
 const cache = new Map();
 function program(key, body, main){
   if (cache.has(key)) return cache.get(key);
@@ -4371,6 +4593,7 @@ function draw(prog, target, srcT, prevT, params, opt){
   gl.uniform3f(L.uBrandA, ...brand.a); gl.uniform3f(L.uBrandB, ...brand.b);
   gl.uniform1f(L.uRefH, refHeight());
   gl.uniform1f(L.uTime, state.clock);
+  { const hi = Math.floor(state.clock / 1024) * 1024; gl.uniform1f(L.uTimeHi, hi); gl.uniform1f(L.uTimeLo, state.clock - hi); }
   gl.uniform1f(L.uBeat, ((b % 1) + 1) % 1);
   gl.uniform1f(L.uBeats, b);
   gl.uniform1f(L.uClipAspect, clipAspect);

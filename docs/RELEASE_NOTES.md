@@ -4,23 +4,31 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-36 plugins:
+42 plugins:
 
 - **Effects:** IM Color Engine, IM Enhance, IM Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
 - **Sources:** IM Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
   (border and overlay looks as their own see-through clips)
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
-  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, IM Fizz Burst
+  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, IM Fizz Burst,
+  IM Bubble Pop, IM Cola Pour, IM Frost Wipe, IM Fizz Dissolve, IM Twist Off, IM Pop Shock
 - **Blend mode:** IM Round Cut
 
-**New: the Pop Cola launch pack** (3 plugins, 12 looks), built from the drink itself (fizz, ice-cold condensation, the
+**New: the Pop Cola launch pack** (9 plugins, 18 looks), built from the drink itself (fizz, ice-cold condensation, the
 pour, the pop) in your brand colours, with no logos or lettering:
 
 - **IM Pop Source:** Fizz Rise (walk-in), Pressure Build (countdown, push Build to 100%), Pop Burst (the reveal, by
   hand or every 1 to 8 bars), Fizz Tunnel (drops), Pride Lights (green-white-green stadium beams).
 - **IM Pop FX** on any clip: Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill.
-- **IM Fizz Burst** transition.
+- **7 transitions,** each one a drink moment, all in your brand colours:
+  - **IM Fizz Burst:** a rising front of foam carries the new clip up the screen.
+  - **IM Bubble Pop:** giant bubbles show the new clip inside them, then pop one after another.
+  - **IM Cola Pour:** a stream pours in and the level rises with a foam head; the new clip clears through the cola.
+  - **IM Frost Wipe:** the old clip mists over like an ice-cold glass, then one wipe clears it to the new clip.
+  - **IM Fizz Dissolve:** the old clip breaks into bubbles that rise away, uncovering the new clip.
+  - **IM Twist Off:** the old clip twists into the centre like a bottle cap, the new one untwists out.
+  - **IM Pop Shock:** a shockwave ring bends the picture and brings in the new clip (set the centre).
 - **Brand colours:** two Arena colour pickers (Main, Accent) on every Pop plugin, plus palettes (green-white-green,
   orange, apple, berries, gold and red). Run of show and how to fire the reveal:
   [docs/POP-COLA.md](https://github.com/IG10000/resolume-addons/blob/main/docs/POP-COLA.md).
@@ -28,7 +36,8 @@ pour, the pop) in your brand colours, with no logos or lettering:
 **Fixed: motion jumps in long shows.** The plugins' clocks used to restart every hour, and their beat count every
 4096 beats (about every 33 minutes at 124 BPM). At each restart, effects that move with time or the beat could jump
 for one frame. Both clocks now run on for the whole show. They only restart at a moment nobody can see (a style
-change, or the effect coming back after being off), which keeps them precise. A new long-show soak test checks this
+change, or the effect coming back after being off), which keeps them precise. The bubble looks were also made steady for very long shows (no shimmer even 12 hours
+in). A new long-show soak test checks this
 for every style (see [docs/REHEARSAL.md](https://github.com/IG10000/resolume-addons/blob/main/docs/REHEARSAL.md)).
 
 Earlier in 1.0.9:

@@ -114,16 +114,19 @@ uniform float uSliceN;
 uniform float uThickLog;
 uniform vec3 uTintInv;
 uniform vec3 uBrandA; uniform vec3 uBrandB;
+// uTime split into a whole part (a multiple of 1024 s) and the rest, for motion that must stay exact hours into a show
+uniform float uTimeHi; uniform float uTimeLo;
+float tmod(float rate,float P){return mod(mod(rate*uTimeHi,P)+rate*uTimeLo,P);}
 uniform float uSliceMask;
 float thick(){return exp2(uThickLog);}
 vec4 slT(int x,int r){return texelFetch(uSlices,ivec2(x,r),0);}
 // smallest side of slice i (picture units): insets and widths are capped by it so small slices still work
 float slSize(int i){vec4 b=slT(1,i);vec2 e=(b.zw-b.xy)*aspect();return min(e.x,e.y);}
 bool slOn(int i){vec4 h=slT(0,i);return h.w>.5&&h.x>2.5;}
-bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
-// signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
 )IMSH",
-  R"IMSH(float slDist(int i,vec2 p,out float s,out float L){
+  R"IMSH(bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
+// signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
+float slDist(int i,vec2 p,out float s,out float L){
   vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
   vec4 a=slT(2,i);vec2 pa=(a.xy-.5)*A;
   float best=1e9,sb=0.;bool inside=false;

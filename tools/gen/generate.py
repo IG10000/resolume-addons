@@ -107,6 +107,12 @@ FAMILIES = [
      [('pop-over', 'Fizz Over'), ('pop-ice', 'Ice Cold'), ('pop-shine', 'Can Shine'), ('pop-punch', 'Pop Punch'),
       ('pop-tone', 'Brand Tone'), ('pop-pour', 'Pour Fill')]),
     ('TrFizzBurst', 'IMTB', 'IM Fizz Burst', 'mixer', 'IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.', [('tr-fizz', 'Fizz Burst')]),
+    ('TrBubblePop', 'IMTC', 'IM Bubble Pop', 'mixer', 'IMMINENCE transition: giant bubbles show the new clip inside, then pop.', [('tr-bubblepop', 'Bubble Pop')]),
+    ('TrColaPour', 'IMTD', 'IM Cola Pour', 'mixer', 'IMMINENCE transition: a cola stream pours in and the level rises to the new clip.', [('tr-pour', 'Cola Pour')]),
+    ('TrFrostWipe', 'IMTE', 'IM Frost Wipe', 'mixer', 'IMMINENCE transition: the old clip mists over like a cold glass, a wipe clears it to the new one.', [('tr-frost', 'Frost Wipe')]),
+    ('TrFizzDissolve', 'IMTF', 'IM Fizz Dissolve', 'mixer', 'IMMINENCE transition: the old clip breaks into rising bubbles.', [('tr-fizzdis', 'Fizz Dissolve')]),
+    ('TrTwistOff', 'IMTG', 'IM Twist Off', 'mixer', 'IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.', [('tr-twist', 'Twist Off')]),
+    ('TrPopShock', 'IMTH', 'IM Pop Shock', 'mixer', 'IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.', [('tr-popshock', 'Pop Shock')]),
     # colour: measure every frame, then fix and push it
     ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
      'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
@@ -128,7 +134,7 @@ for f in ['TypeSource', 'CausticsSrc']:
 FEATURES['ColorEngine'] = 'IM_F_LINEAR | IM_F_KEEPALPHA | IM_F_METER'
 FEATURES['Enhance'] = 'IM_F_LINEAR | IM_F_KEEPALPHA'
 FEATURES['RoundCut'] = 'IM_F_SLICES | IM_F_FXALPHA'
-for f in ['PopSource', 'PopFX', 'TrFizzBurst']:
+for f in ['PopSource', 'PopFX', 'TrFizzBurst', 'TrBubblePop', 'TrColaPour', 'TrFrostWipe', 'TrFizzDissolve', 'TrTwistOff', 'TrPopShock']:
     FEATURES[f] = 'IM_F_BRAND'
 # history depth per family (frames); styles that read old frames get this many. Default 48.
 HISTORY = {'ColorEngine': 16}
@@ -246,7 +252,7 @@ tog('tr-carousel', 3, 'Slide to the right')
 # Pop Cola pack
 POP_PAL = steps(['Brand colours (pickers)', 'Green-white-green', 'Orange', 'Apple', 'Berries', 'Gold and red'], 5.99)
 for e in ['pop-fizz', 'pop-build', 'pop-burst', 'pop-tunnel', 'pop-pride', 'pop-over', 'pop-ice', 'pop-shine', 'pop-punch',
-          'pop-tone', 'pop-pour', 'tr-fizz']:
+          'pop-tone', 'pop-pour', 'tr-fizz', 'tr-bubblepop', 'tr-pour', 'tr-frost', 'tr-fizzdis', 'tr-twist', 'tr-popshock']:
     opt(e, 7, 'Palette', POP_PAL, 1 if e == 'pop-pride' else 0)
 opt('pop-fizz', 6, 'Depth layers', ints(2, 5), 2)
 opt('pop-burst', 0, 'Fire', steps(['By hand (Burst slider)', 'Every bar', 'Every 2 bars', 'Every 4 bars', 'Every 8 bars'], 4.99), 0)
@@ -255,7 +261,10 @@ opt('pop-shine', 0, 'Cycle', steps(['Every beat', 'Every 2 beats', 'Every bar', 
 opt('pop-shine', 5, 'Shine on', steps(['Bright parts', 'Whole picture'], 1.99), 0)
 opt('pop-punch', 0, 'Every', steps(['Beat', '2 beats', 'Bar'], 2.99), 0)
 opt('pop-pour', 0, 'Mode', steps(['By hand (Level slider)', 'Fill every 2 bars', 'Fill every 4 bars', 'Fill every 8 bars'], 3.99), 0)
-hide('tr-fizz', 0); hide('tr-fizz', 1)
+for t_ in ['tr-fizz', 'tr-bubblepop', 'tr-pour', 'tr-frost', 'tr-fizzdis', 'tr-twist', 'tr-popshock']:
+    hide(t_, 0); hide(t_, 1)          # Duration / Hold only drive the preview's auto-play
+tog('tr-fizzdis', 5, 'Random order')
+tog('tr-twist', 4, 'Turn left')
 
 # IM Round Cut (blend mode)
 opt('blend-roundcut', 0, 'Match border', steps(['Slice Trace', 'Halo Glass Frame', 'Halo Aurora', 'Halo Corners', 'Chrome Ribbon', 'Bulb Marquee'], 5.99), 0)
