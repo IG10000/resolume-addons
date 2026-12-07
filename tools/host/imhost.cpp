@@ -384,6 +384,16 @@ int main( int argc, char** argv )
 		if( getenv( "IMHOST_TIMES" ) )
 			printf( "frame %d: %.1f ms\n", f, std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - tp0 ).count() );
 		if( r != FF_SUCCESS ) { fprintf( stderr, "process failed at frame %d\n", f ); return 3; }
+		// Soak test: any GL error is reported; IMHOST_RSS prints the process memory (on the software renderer this
+		// includes every texture), so a leak shows up as growth.
+		for( GLenum e = glGetError(); e != GL_NO_ERROR; e = glGetError() )
+			fprintf( stderr, "GLERROR frame %d: 0x%x\n", f, e );
+		if( getenv( "IMHOST_RSS" ) && ( f % 25 == 0 || f == frames - 1 ) )
+		{
+			long pages = 0, rss = 0;
+			if( FILE* fp = fopen( "/proc/self/statm", "r" ) ) { if( fscanf( fp, "%ld %ld", &pages, &rss ) != 2 ) rss = 0; fclose( fp ); }
+			printf( "rss %d: %ld KB\n", f, rss * 4 );
+		}
 		if( f == 0 || f == frames - 1 )
 			stateOk &= CheckState( host.fbo, f == 0 ? "first frame" : "last frame" );
 

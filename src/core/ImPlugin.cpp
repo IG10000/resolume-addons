@@ -34,11 +34,40 @@ GLint ImPlugin::Program::Loc( const char* name )
 	return l;
 }
 
+// Arena's colour picker (hue, saturation, brightness, all 0..1) to RGB.
+static void HsbToRgb( float h, float sat, float v, float* rgb )
+{
+	for( int c = 0; c < 3; ++c )
+	{
+		float k  = std::fmod( h * 6.0f + ( c == 0 ? 0.0f : c == 1 ? 4.0f : 2.0f ), 6.0f );
+		float hc = std::max( 0.0f, std::min( 1.0f, std::fabs( k - 3.0f ) - 1.0f ) );
+		rgb[ c ] = v * ( 1.0f - sat + sat * hc );
+	}
+}
+
 ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 	CFFGLPlugin( false ),
 	family( fam )
 {
 	startTime = lastFrame = std::chrono::steady_clock::now();
+	// Test hook (tools/host/soak.py): start the clocks as if the show had been running for hours, step them by a fixed
+	// frame time, and never restart them. Unused in Arena.
+	if( const char* tc = std::getenv( "IMMINENCE_TEST_CLOCK" ) )
+	{
+		double s0 = 0.0, bars0 = 0.0;
+		if( std::sscanf( tc, "%lf,%lf", &s0, &bars0 ) >= 1 )
+		{
+			seconds   = s0;
+			barCount  = bars0;
+			beats     = bars0 * 4.0;
+			testClock = true;
+		}
+	}
+	// IMMINENCE_TEST_OLDWRAP: the clocks restart every hour / 4096 beats like v1.0.9, so the soak test can show it
+	// would have caught that.
+	testOldWrap = std::getenv( "IMMINENCE_TEST_OLDWRAP" ) != nullptr;
+	if( const char* td = std::getenv( "IMMINENCE_TEST_DT" ) )
+		testDT = std::atof( td );
 	for( int k = 0; k < imslice::kRows; ++k )
 		sliceParam[ k ] = -1;
 	histLayers = family.historyFrames > 0 ? family.historyFrames : kHistFrames;
@@ -99,6 +128,17 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 		AddHostParam( { R_COLOR_S } );
 		AddHostParam( { R_COLOR_B } );
 	}
+	if( family.features & IM_F_BRAND )
+		for( int k = 0; k < 2; ++k )
+			for( Role r : { R_BRAND_H, R_BRAND_S, R_BRAND_B } )
+			{
+				HostParam hp;
+				hp.role  = r;
+				hp.slice = k;
+				int idx  = AddHostParam( hp );
+				if( k == 0 && r == R_BRAND_H )
+					brandParam = idx;
+			}
 	if( family.features & IM_F_THICK )
 		thickParam = AddHostParam( { R_THICK } );
 	if( family.kind != IM_KIND_MIXER )
@@ -237,6 +277,21 @@ int ImPlugin::AddHostParam( HostParam p )
 		SetParamInfo( i, "Brightness", FF_TYPE_BRIGHTNESS, 1.0f );
 		p.value = 1.0f;
 		break;
+	case R_BRAND_H:
+	case R_BRAND_S:
+	case R_BRAND_B:
+	{
+		// Main: a cola red, Accent: white. Arena shows each Hue/Saturation/Brightness trio as one colour picker.
+		static const float kDef[ 2 ][ 3 ] = { { 0.991f, 0.91f, 0.84f }, { 0.0f, 0.0f, 1.0f } };
+		const char* who = p.slice == 0 ? "Main colour" : "Accent colour";
+		int c           = p.role == R_BRAND_H ? 0 : p.role == R_BRAND_S ? 1 : 2;
+		std::string name = std::string( who ) + ( c == 0 ? "" : c == 1 ? " sat" : " bright" );
+		FFUInt32 type    = c == 0 ? FF_TYPE_HUE : c == 1 ? FF_TYPE_SATURATION : FF_TYPE_BRIGHTNESS;
+		p.value          = kDef[ p.slice ][ c ];
+		SetParamInfo( i, name.c_str(), type, p.value );
+		SetParamGroup( i, "Brand colours" );
+		break;
+	}
 	case R_THICK:
 		SetParamInfo( i, "Thickness", FF_TYPE_STANDARD, 0.5f );
 		p.value = 0.5f;
@@ -856,8 +911,10 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 	float tempo = bpm > 1.0f ? bpm : 120.0f;
 	glUniform2f( p.Loc( "uRes" ), (float)rw, (float)rh );
 	glUniform2f( p.Loc( "uSrcRes" ), (float)srcW, (float)srcH );
-	glUniform1f( p.Loc( "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
-	glUniform1f( p.Loc( "uBeats" ), (float)std::fmod( beats, 4096.0 ) );
+	// Both clocks run on without ever wrapping, so motion never jumps in a long show. They only restart at a moment the
+	// picture starts fresh anyway (RebaseClocks), which keeps the float values small and precise.
+	glUniform1f( p.Loc( "uTime" ), (float)( testOldWrap ? std::fmod( seconds, 3600.0 ) : seconds ) );
+	glUniform1f( p.Loc( "uBeats" ), (float)( testOldWrap ? std::fmod( beats, 4096.0 ) : beats ) );
 	glUniform1f( p.Loc( "uBeat" ), (float)( beats - std::floor( beats ) ) );
 	glUniform1f( p.Loc( "uClipAspect" ), 16.0f / 9.0f );
 	glUniform1f( p.Loc( "uBeatAmt" ), beatParam >= 0 ? params[ beatParam ].value : 1.0f );
@@ -901,15 +958,16 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 	float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
 	if( colorParam >= 0 )
 	{
-		float h = params[ colorParam ].value, sat = params[ colorParam + 1 ].value, v = params[ colorParam + 2 ].value;
-		for( int c = 0; c < 3; ++c )
-		{
-			float k  = std::fmod( h * 6.0f + ( c == 0 ? 0.0f : c == 1 ? 4.0f : 2.0f ), 6.0f );
-			float hc = std::max( 0.0f, std::min( 1.0f, std::fabs( k - 3.0f ) - 1.0f ) );
-			tint[ c ] = v * ( 1.0f - sat + sat * hc );
-		}
+		HsbToRgb( params[ colorParam ].value, params[ colorParam + 1 ].value, params[ colorParam + 2 ].value, tint );
 	}
 	glUniform3f( p.Loc( "uTintInv" ), 1.0f - tint[ 0 ], 1.0f - tint[ 1 ], 1.0f - tint[ 2 ] );
+	if( brandParam >= 0 )
+		for( int k = 0; k < 2; ++k )
+		{
+			float rgb[ 3 ];
+			HsbToRgb( params[ brandParam + 3 * k ].value, params[ brandParam + 3 * k + 1 ].value, params[ brandParam + 3 * k + 2 ].value, rgb );
+			glUniform3f( p.Loc( k == 0 ? "uBrandA" : "uBrandB" ), rgb[ 0 ], rgb[ 1 ], rgb[ 2 ] );
+		}
 }
 
 // Runs the style's passes in order. Sizes: 1/n of the working size (Quality) or fixed. Feedback passes keep last frame.
@@ -1055,6 +1113,8 @@ void ImPlugin::UpdateClock()
 	double dt = std::chrono::duration< double >( now - lastFrame ).count();
 	lastFrame = now;
 	dt        = std::max( 0.0, std::min( 0.25, dt ) );
+	if( testDT > 0.0 )
+		dt = testDT;
 	frameDT   = (float)dt;
 	seconds += dt;
 	if( dt > 1e-4 )
@@ -1070,6 +1130,23 @@ void ImPlugin::UpdateClock()
 		beats = barCount * 4.0 + barPhase * 4.0;
 	else
 		beats += dt * tempo / 60.0;
+}
+
+// Called only when the picture starts fresh (new style, new size, or back after being off), so nobody can see the
+// clocks restart. Time drops back below an hour; the beat count drops by whole blocks of 1024 bars, so the bar and
+// every beat cycle up to 4096 beats stay in step with Arena.
+void ImPlugin::RebaseClocks()
+{
+	if( testClock )
+		return;
+	if( seconds >= 3600.0 )
+		seconds = std::fmod( seconds, 3600.0 );
+	if( barCount >= 1024.0 )
+	{
+		double k = std::floor( barCount / 1024.0 ) * 1024.0;
+		barCount -= k;
+		beats -= k * 4.0;
+	}
 }
 
 void ImPlugin::RestoreState( GLuint hostFbo )
@@ -1266,6 +1343,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		ClearPasses();
 		srcCleared  = false;
 		freshFrames = 0;
+		RebaseClocks();
 	}
 	lastStyle = style;
 
@@ -1355,7 +1433,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glUniform1f( glGetUniformLocation( compProg, "uOpaque" ), backgroundParam >= 0 && params[ backgroundParam ].value > 0.5f ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uFxAlpha" ), ( family.features & IM_F_FXALPHA ) ? 1.0f : 0.0f );
 	glUniform1f( glGetUniformLocation( compProg, "uKeepAlpha" ), ( family.features & IM_F_KEEPALPHA ) && !( glowFillParam >= 0 && params[ glowFillParam ].value > 0.5f ) ? 1.0f : 0.0f );
-	glUniform1f( glGetUniformLocation( compProg, "uTime" ), (float)std::fmod( seconds, 3600.0 ) );
+	glUniform1f( glGetUniformLocation( compProg, "uTime" ), (float)seconds );
 	glUniform2f( glGetUniformLocation( compProg, "uRes" ), (float)W, (float)H );
 	quad.Draw();
 

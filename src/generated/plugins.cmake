@@ -31,6 +31,9 @@ set(IM_PLUGINS
   TrSpectrum
   TrCarousel
   RoundCut
+  PopSource
+  PopFX
+  TrFizzBurst
   ColorEngine
   Enhance
 )

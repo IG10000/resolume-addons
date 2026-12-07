@@ -97,6 +97,16 @@ FAMILIES = [
     ('TrCarousel', 'IMTA', 'IM Carousel', 'mixer', 'IMMINENCE transition: the new clip slides in beside the old one, like a cinematic carousel.', [('tr-carousel', 'Carousel')]),
     # blend mode: set it as the Blend Mode of your border layer (at the top)
     ('RoundCut', 'IMRC', 'IM Round Cut', 'mixer', 'IMMINENCE blend mode: cuts everything below to the same rounded shape as your border, with the border on top.', [('blend-roundcut', 'Round Cut')]),
+    # Pop Cola launch pack: brand-coloured fizz, ice, shine and burst looks with two brand colour pickers
+    ('PopSource', 'IMPS', 'IM Pop Source', 'source',
+     'IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.',
+     [('pop-fizz', 'Fizz Rise'), ('pop-build', 'Pressure Build'), ('pop-burst', 'Pop Burst'), ('pop-tunnel', 'Fizz Tunnel'),
+      ('pop-pride', 'Pride Lights')]),
+    ('PopFX', 'IMPF', 'IM Pop FX', 'effect',
+     'IMMINENCE: brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.',
+     [('pop-over', 'Fizz Over'), ('pop-ice', 'Ice Cold'), ('pop-shine', 'Can Shine'), ('pop-punch', 'Pop Punch'),
+      ('pop-tone', 'Brand Tone'), ('pop-pour', 'Pour Fill')]),
+    ('TrFizzBurst', 'IMTB', 'IM Fizz Burst', 'mixer', 'IMMINENCE transition: a rising front of foam and bubbles carries the new clip in.', [('tr-fizz', 'Fizz Burst')]),
     # colour: measure every frame, then fix and push it
     ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
      'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
@@ -118,6 +128,8 @@ for f in ['TypeSource', 'CausticsSrc']:
 FEATURES['ColorEngine'] = 'IM_F_LINEAR | IM_F_KEEPALPHA | IM_F_METER'
 FEATURES['Enhance'] = 'IM_F_LINEAR | IM_F_KEEPALPHA'
 FEATURES['RoundCut'] = 'IM_F_SLICES | IM_F_FXALPHA'
+for f in ['PopSource', 'PopFX', 'TrFizzBurst']:
+    FEATURES[f] = 'IM_F_BRAND'
 # history depth per family (frames); styles that read old frames get this many. Default 48.
 HISTORY = {'ColorEngine': 16}
 
@@ -230,6 +242,20 @@ tog('tr-stream', 5, 'Right to left')
 tog('tr-cube', 3, 'Turn left')
 tog('tr-luma', 4, 'Darks first')
 tog('tr-carousel', 3, 'Slide to the right')
+
+# Pop Cola pack
+POP_PAL = steps(['Brand colours (pickers)', 'Green-white-green', 'Orange', 'Apple', 'Berries', 'Gold and red'], 5.99)
+for e in ['pop-fizz', 'pop-build', 'pop-burst', 'pop-tunnel', 'pop-pride', 'pop-over', 'pop-ice', 'pop-shine', 'pop-punch',
+          'pop-tone', 'pop-pour', 'tr-fizz']:
+    opt(e, 7, 'Palette', POP_PAL, 1 if e == 'pop-pride' else 0)
+opt('pop-fizz', 6, 'Depth layers', ints(2, 5), 2)
+opt('pop-burst', 0, 'Fire', steps(['By hand (Burst slider)', 'Every bar', 'Every 2 bars', 'Every 4 bars', 'Every 8 bars'], 4.99), 0)
+opt('pop-pride', 0, 'Beams', ints(3, 12), 4)
+opt('pop-shine', 0, 'Cycle', steps(['Every beat', 'Every 2 beats', 'Every bar', 'Every 2 bars', 'Every 4 bars'], 4.99), 2)
+opt('pop-shine', 5, 'Shine on', steps(['Bright parts', 'Whole picture'], 1.99), 0)
+opt('pop-punch', 0, 'Every', steps(['Beat', '2 beats', 'Bar'], 2.99), 0)
+opt('pop-pour', 0, 'Mode', steps(['By hand (Level slider)', 'Fill every 2 bars', 'Fill every 4 bars', 'Fill every 8 bars'], 3.99), 0)
+hide('tr-fizz', 0); hide('tr-fizz', 1)
 
 # IM Round Cut (blend mode)
 opt('blend-roundcut', 0, 'Match border', steps(['Slice Trace', 'Halo Glass Frame', 'Halo Aurora', 'Halo Corners', 'Chrome Ribbon', 'Bulb Marquee'], 5.99), 0)

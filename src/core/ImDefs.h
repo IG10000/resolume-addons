@@ -37,7 +37,8 @@ enum ImFamilyFeatures
 	IM_F_LINEAR = 1 << 4,// input converted to linear light (exact sRGB curve) in a 16-bit texture, styles at full size
 	IM_F_KEEPALPHA = 1 << 5,// keeps the input's own alpha (colour correction); "Glow fills transparent areas" switch
 	IM_F_METER  = 1 << 6,// uses the slice layout only to choose what the meter measures
-	IM_F_FXALPHA = 1 << 7// blend modes: the style computes the final premultiplied colour and alpha itself
+	IM_F_FXALPHA = 1 << 7,// blend modes: the style computes the final premultiplied colour and alpha itself
+	IM_F_BRAND  = 1 << 8 // two brand colour pickers (Main, Accent) handed to the shader as uBrandA / uBrandB
 };
 
 enum ImStyleFlags

@@ -113,6 +113,7 @@ uniform float uLayout;
 uniform float uSliceN;
 uniform float uThickLog;
 uniform vec3 uTintInv;
+uniform vec3 uBrandA; uniform vec3 uBrandB;
 uniform float uSliceMask;
 float thick(){return exp2(uThickLog);}
 vec4 slT(int x,int r){return texelFetch(uSlices,ivec2(x,r),0);}
@@ -121,9 +122,9 @@ float slSize(int i){vec4 b=slT(1,i);vec2 e=(b.zw-b.xy)*aspect();return min(e.x,e
 bool slOn(int i){vec4 h=slT(0,i);return h.w>.5&&h.x>2.5;}
 bool slBox(int i,vec2 p,float m){vec4 b=slT(1,i);vec2 A=aspect();vec2 lo=(b.xy-.5)*A-m,hi=(b.zw-.5)*A+m;return p.x>lo.x&&p.y>lo.y&&p.x<hi.x&&p.y<hi.y;}
 // signed distance to slice i's outline (negative inside) and where along the outline the nearest point is (0..1)
-float slDist(int i,vec2 p,out float s,out float L){
 )IMSH",
-  R"IMSH(  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
+  R"IMSH(float slDist(int i,vec2 p,out float s,out float L){
+  vec4 h=slT(0,i);int n=int(h.x+.5);L=h.y;vec2 A=aspect();
   vec4 a=slT(2,i);vec2 pa=(a.xy-.5)*A;
   float best=1e9,sb=0.;bool inside=false;
   for(int j=0;j<64;j++){

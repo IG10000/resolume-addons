@@ -47,6 +47,9 @@ private:
 		R_COLOR_H,
 		R_COLOR_S,
 		R_COLOR_B,
+		R_BRAND_H,// brand colour pickers; HostParam.slice = 0 (Main) or 1 (Accent)
+		R_BRAND_S,
+		R_BRAND_B,
 		R_THICK,
 		R_GLOWFILL// colour plugins: let glows spread onto transparent areas
 	};
@@ -108,6 +111,7 @@ private:
 	void UpdateTextTextures( unsigned flags );
 	void PushHistory( bool linear );
 	void UpdateClock();
+	void RebaseClocks();
 	void Draw( GLuint program );
 	void RestoreState( GLuint hostFbo );
 	int LayoutMode() const;
@@ -121,7 +125,7 @@ private:
 	int styleParam = -1, wordParam = -1, fontParam = -1, beatParam = -1, mixParam = -1, qualityParam = -1;
 	int backgroundParam = -1;
 	int unlockParam = -1, progressParam = -1;
-	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, thickParam = -1, glowFillParam = -1;
+	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, brandParam = -1, thickParam = -1, glowFillParam = -1;
 	int sliceParam[ imslice::kRows ];
 	bool needsText = false;
 
@@ -157,6 +161,9 @@ private:
 	double beats = 0.0;
 	float lastBarPhase = 0.0f;
 	double barCount = 0.0;
+	bool testClock  = false;// IMMINENCE_TEST_CLOCK set: clocks start late and never restart (soak test)
+	bool testOldWrap = false;// IMMINENCE_TEST_OLDWRAP: restart the clocks like v1.0.9 (soak test proof)
+	double testDT   = 0.0;  // IMMINENCE_TEST_DT: fixed frame time for tests
 	float fps = 60.0f;
 	bool unlockedShown = false;
 

@@ -4,15 +4,34 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-33 plugins:
+36 plugins:
 
-- **Effects:** IM Color Engine, IM Enhance, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
+- **Effects:** IM Color Engine, IM Enhance, IM Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
-- **Sources:** IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
+- **Sources:** IM Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
   (border and overlay looks as their own see-through clips)
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
-  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel
+  IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, IM Fizz Burst
 - **Blend mode:** IM Round Cut
+
+**New: the Pop Cola launch pack** (3 plugins, 12 looks), built from the drink itself (fizz, ice-cold condensation, the
+pour, the pop) in your brand colours, with no logos or lettering:
+
+- **IM Pop Source:** Fizz Rise (walk-in), Pressure Build (countdown, push Build to 100%), Pop Burst (the reveal, by
+  hand or every 1 to 8 bars), Fizz Tunnel (drops), Pride Lights (green-white-green stadium beams).
+- **IM Pop FX** on any clip: Fizz Over, Ice Cold, Can Shine, Pop Punch, Brand Tone, Pour Fill.
+- **IM Fizz Burst** transition.
+- **Brand colours:** two Arena colour pickers (Main, Accent) on every Pop plugin, plus palettes (green-white-green,
+  orange, apple, berries, gold and red). Run of show and how to fire the reveal:
+  [docs/POP-COLA.md](https://github.com/IG10000/resolume-addons/blob/main/docs/POP-COLA.md).
+
+**Fixed: motion jumps in long shows.** The plugins' clocks used to restart every hour, and their beat count every
+4096 beats (about every 33 minutes at 124 BPM). At each restart, effects that move with time or the beat could jump
+for one frame. Both clocks now run on for the whole show. They only restart at a moment nobody can see (a style
+change, or the effect coming back after being off), which keeps them precise. A new long-show soak test checks this
+for every style (see [docs/REHEARSAL.md](https://github.com/IG10000/resolume-addons/blob/main/docs/REHEARSAL.md)).
+
+Earlier in 1.0.9:
 
 **New: IM Round Cut** (blend mode). Put it on your border layer and everything on the layers below is cut to the same
 rounded shape as the border: your real slices or the frame, outside black or see-through, the border on top. Pick your

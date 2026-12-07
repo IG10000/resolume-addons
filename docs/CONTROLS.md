@@ -351,6 +351,45 @@ IMMINENCE blend mode: cuts everything below to the same rounded shape as your bo
 - **Controls**: A blend mode for your border layer: everything on the layers below is cut to the same rounded shape as your border (your real slices, or the frame), outside goes black or see-through, and the border sits on top. Pick your border in Match border and type the same Inset and Roundness numbers you see on it. Layer opacity fades the cut and the border together.  
   _Controls:_ Match border (Slice Trace / Halo Glass Frame / Halo Aurora / Halo Corners / Chrome Ribbon / Bulb Marquee), Inset (Glass Frame: Width), Roundness, Slices (1 / 2 / 3 / 4 / 5), Centre slice width, Edge softness, Outside (Black / See-through), This layer on top (on/off)
 
+## IM Pop Source
+
+IMMINENCE source: cola, fizz and burst looks in your brand colours: walk-in, build-up, reveal, drop and celebration.
+
+- **Fizz Rise**: Walk-in loop: endless carbonation rising through deep, back-lit cola, your Main colour glowing up from below. Far bubbles are soft, near ones sharp. Pulses gently on the beat.  
+  _Controls:_ Density, Bubble size, Rise speed, Cola backdrop, Brand glow, Beat pulse, Depth layers (2 / 3 / 4 / 5), Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Pressure Build**: Countdown and build-up: push Build from 0 to 100% as the moment approaches. More and faster fizz, rings rushing to the centre, a glow turning white-hot, a little shake, and a flash at the very top.  
+  _Controls:_ Build, Density, Rings, Shake, Centre glow, Beat pulse, Flash at the top, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Pop Burst**: The reveal: a pop of light, a shockwave ring and a spray of cola droplets and fizz from one point. Fire it by hand with the Burst slider (or a fader / timeline), or let it fire every 1 to 8 bars.  
+  _Controls:_ Fire (By hand (Burst slider) / Every bar / Every 2 bars / Every 4 bars / Every 8 bars), Burst, Centre X, Centre Y, Size, Spray, Flash, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Fizz Tunnel**: For the drop: flying down a swirling cola vortex with bubbles rushing past the camera. Every beat kicks the speed forward.  
+  _Controls:_ Speed, Bubbles, Swirl, Beat punch, Brightness, Centre glow, Twist, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Pride Lights**: Stadium celebration: sweeping light beams from below in green-white-green (or your colours), with haze, falling sparkles and rising fizz. Flashes on the beat.  
+  _Controls:_ Beams (3 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 11 / 12), Sweep speed, Beat flash, Haze, Sparkles, Bubbles, Brightness, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Pop FX
+
+brand-coloured cola looks on any clip: fizz, condensation, product shine, beat punch, brand tone and pour.
+
+- **Fizz Over**: Carbonation over any clip: real-looking bubbles rise across your picture and bend it like little lenses, with bright rims and a brand glow from below.  
+  _Controls:_ Density, Bubble size, Rise speed, Refraction, Highlights, Bottom glow, Beat pulse, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Ice Cold**: The ice-cold bottle look: condensation drops on glass in front of the clip, each one a tiny lens, a few trickling down, frosted mist at the edges and a cold grade.  
+  _Controls:_ Drops, Drop size, Trickles, Frost edges, Coldness, Beat frost, Glints, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Can Shine**: Product shine: a bright glint sweeps across the bright parts of the picture (your product shot or artwork) on the beat, with little star flares where it passes.  
+  _Controls:_ Cycle (Every beat / Every 2 beats / Every bar / Every 2 bars / Every 4 bars), Angle, Width, Intensity, Sparkles, Shine on (Bright parts / Whole picture), Warmth, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Pop Punch**: Hype hits on the beat: a zoom punch, a burst of bubbles from the centre, a flash of your Main colour and a touch of RGB split. Every beat, every 2 beats or every bar.  
+  _Controls:_ Every (Beat / 2 beats / Bar), Zoom punch, Bubble burst, Colour flash, RGB split, Vignette, Shake, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Brand Tone**: Puts any footage on-brand: shadows go deep cola, mid-tones take your Main colour and highlights your Accent, with soft brand-coloured bokeh drifting up and a fine fizz grain.  
+  _Controls:_ Amount, Contrast, Keep original, Bokeh, Bokeh size, Grain, Beat pulse, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+- **Pour Fill**: The picture fills up like a glass being poured: a cola level rises with a foam head, bubbles and a little slosh on the beat. Drive Level by hand, or let it fill every 2 to 8 bars.  
+  _Controls:_ Mode (By hand (Level slider) / Fill every 2 bars / Fill every 4 bars / Fill every 8 bars), Level, Cola tint, Foam, Bubbles, Slosh, Above the level, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Fizz Burst
+
+a rising front of foam and bubbles carries the new clip in.
+
+- **Controls**: Transition: a rising front of foam and bubbles carries the new clip up the screen, the old one bending through the bubbles, with a glowing brand-coloured edge.  
+  _Controls:_ Foam, Bubble size, Front glow, Wobble, Flash, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
 ## IM Color Engine
 
 the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.
