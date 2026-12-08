@@ -30,7 +30,7 @@ If it picks the wrong file, set **Slice layout** to **From file** and choose you
 - **Details** (small, under the size): where the slice takes its picture from (**In**) and where it goes out (**Out**).
 - **The slice number** in a box in its **top left** corner.
 - **A circle** and **lines from corner to corner**.
-- **A thin white line** that sweeps across everything every 5 seconds.
+- **A slanted white line** that starts at the top-left corner of every slice and sweeps across to the far corner every few seconds, like the Resolume test card. All slices move together.
 
 ### Why the size is the "real LED size"
 
@@ -51,7 +51,7 @@ Walk to the screens (or look at the camera) and check:
 | **The panel lines** | Lie exactly on the seams between the real LED panels | Cut through panels: the panel size or the start point is wrong |
 | **The panel numbers** | A1 is top left, then A2, A3 ... to the right | Jumbled: the LED processor mapping is wrong |
 | **The slice number box** | In the top left corner | In another corner: the screen is turned or flipped |
-| **The sweeping line** | Moves smoothly, in one piece | Jumps, stutters or tears: frames are dropped or a screen is late |
+| **The sweeping line** | Moves smoothly, in one piece, at the same moment on every slice | Jumps, stutters or tears: frames are dropped or a screen is late |
 | **The names** | Each screen shows its own name | Wrong name: two outputs are swapped |
 
 **Important:** Inside Resolume the pixel map always looks right, because it is drawn from your slices. Its real job

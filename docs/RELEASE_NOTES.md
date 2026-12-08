@@ -21,7 +21,7 @@ and every slice shows a test picture on the real LED screens:
 - **Pixel Map:** each slice in its own colour, the LED panels in a checkerboard with a number on every panel (row letter
   and column, like **B12**), the slice name, its **real LED size** (the size that goes out to the screen, not the size it
   takes from the composition), where it comes from and goes to, its number in the top left corner, a circle, corner-to-corner
-  lines and a line that sweeps across every 5 seconds. Round circle and straight, unbroken lines on the LEDs = right mapping.
+  lines and a slanted line that sweeps corner to corner across every slice. Round circle and straight, unbroken lines on the LEDs = right mapping.
 - **Chaser:** the slices, or the panels inside every slice, light up one after another (on the beat or every few seconds;
   row by row, column by column or snake order) to check which slice is which and how the panels are wired.
 - **Grid Lines:** clean lines on black in a colour and width you pick, for lining up seams.

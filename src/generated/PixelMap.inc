@@ -139,8 +139,15 @@ vec3 pxCorner(PxS s,vec3 c,vec3 box,vec3 ink){
   if(s.q.x>lo.x&&s.q.y>lo.y&&s.q.x<hi.x&&s.q.y<hi.y)c=mix(box,ink,pxTag(-1.,s.num,s.q,(lo+hi)*.5,hh,s.pw));
   return c;
 }
-// a thin line sweeping across the whole picture every 5 seconds: shows tearing or a late screen at once
-float pxSweep(vec2 uv){return clamp(2.-abs(uv.x-tmod(.2,1.))*uRes.x,0.,1.);}
+// a slanted line that starts at the slice's top-left corner and sweeps to the far corner every few seconds,
+// with a short fading tail; every slice moves in step, so tearing or a late screen shows at once
+float pxSweep(PxS s){
+  float L=s.S.x+s.S.y,p=tmod(.2,1.)*(L+L*.12)-L*.06;
+  float d=(s.q.x+s.q.y-p)*.70710678;
+  float w=max(1.5,min(s.S.x,s.S.y)*.006);
+  float tail=d<0.?exp(d/(L*.035))*.35:0.;
+  return max(pxL(abs(d),w,s.pw),tail);
+}
 float pxCover(PxS s){return clamp(s.edge/s.pw+.5,0.,1.);}
 
 vec3 fx(vec2 uv){
@@ -163,7 +170,7 @@ vec3 fx(vec2 uv){
   }
   c=pxCorner(s,c,hsv(s.hue,.55,1.),vec3(0.));
   c=mix(c,vec3(1.),pxL(s.edge,1.5,s.pw));
-  if(uP4>.5)c=mix(c,vec3(1.),pxSweep(uv));
+  if(uP4>.5)c=mix(c,vec3(1.),pxSweep(s));
   return c*uP5*gA;
 })IMSH",
   nullptr };
@@ -318,8 +325,15 @@ vec3 pxCorner(PxS s,vec3 c,vec3 box,vec3 ink){
   if(s.q.x>lo.x&&s.q.y>lo.y&&s.q.x<hi.x&&s.q.y<hi.y)c=mix(box,ink,pxTag(-1.,s.num,s.q,(lo+hi)*.5,hh,s.pw));
   return c;
 }
-// a thin line sweeping across the whole picture every 5 seconds: shows tearing or a late screen at once
-float pxSweep(vec2 uv){return clamp(2.-abs(uv.x-tmod(.2,1.))*uRes.x,0.,1.);}
+// a slanted line that starts at the slice's top-left corner and sweeps to the far corner every few seconds,
+// with a short fading tail; every slice moves in step, so tearing or a late screen shows at once
+float pxSweep(PxS s){
+  float L=s.S.x+s.S.y,p=tmod(.2,1.)*(L+L*.12)-L*.06;
+  float d=(s.q.x+s.q.y-p)*.70710678;
+  float w=max(1.5,min(s.S.x,s.S.y)*.006);
+  float tail=d<0.?exp(d/(L*.035))*.35:0.;
+  return max(pxL(abs(d),w,s.pw),tail);
+}
 float pxCover(PxS s){return clamp(s.edge/s.pw+.5,0.,1.);}
 
 vec3 fx(vec2 uv){
@@ -510,8 +524,15 @@ vec3 pxCorner(PxS s,vec3 c,vec3 box,vec3 ink){
   if(s.q.x>lo.x&&s.q.y>lo.y&&s.q.x<hi.x&&s.q.y<hi.y)c=mix(box,ink,pxTag(-1.,s.num,s.q,(lo+hi)*.5,hh,s.pw));
   return c;
 }
-// a thin line sweeping across the whole picture every 5 seconds: shows tearing or a late screen at once
-float pxSweep(vec2 uv){return clamp(2.-abs(uv.x-tmod(.2,1.))*uRes.x,0.,1.);}
+// a slanted line that starts at the slice's top-left corner and sweeps to the far corner every few seconds,
+// with a short fading tail; every slice moves in step, so tearing or a late screen shows at once
+float pxSweep(PxS s){
+  float L=s.S.x+s.S.y,p=tmod(.2,1.)*(L+L*.12)-L*.06;
+  float d=(s.q.x+s.q.y-p)*.70710678;
+  float w=max(1.5,min(s.S.x,s.S.y)*.006);
+  float tail=d<0.?exp(d/(L*.035))*.35:0.;
+  return max(pxL(abs(d),w,s.pw),tail);
+}
 float pxCover(PxS s){return clamp(s.edge/s.pw+.5,0.,1.);}
 
 vec3 fx(vec2 uv){
@@ -686,8 +707,15 @@ vec3 pxCorner(PxS s,vec3 c,vec3 box,vec3 ink){
   if(s.q.x>lo.x&&s.q.y>lo.y&&s.q.x<hi.x&&s.q.y<hi.y)c=mix(box,ink,pxTag(-1.,s.num,s.q,(lo+hi)*.5,hh,s.pw));
   return c;
 }
-// a thin line sweeping across the whole picture every 5 seconds: shows tearing or a late screen at once
-float pxSweep(vec2 uv){return clamp(2.-abs(uv.x-tmod(.2,1.))*uRes.x,0.,1.);}
+// a slanted line that starts at the slice's top-left corner and sweeps to the far corner every few seconds,
+// with a short fading tail; every slice moves in step, so tearing or a late screen shows at once
+float pxSweep(PxS s){
+  float L=s.S.x+s.S.y,p=tmod(.2,1.)*(L+L*.12)-L*.06;
+  float d=(s.q.x+s.q.y-p)*.70710678;
+  float w=max(1.5,min(s.S.x,s.S.y)*.006);
+  float tail=d<0.?exp(d/(L*.035))*.35:0.;
+  return max(pxL(abs(d),w,s.pw),tail);
+}
 float pxCover(PxS s){return clamp(s.edge/s.pw+.5,0.,1.);}
 
 vec3 pxSolid(int k){
