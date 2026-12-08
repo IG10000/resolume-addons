@@ -178,7 +178,7 @@ layer over anything.
   Play it on the real screens before the show to check nothing is cut off, stretched, swapped or upside down.
   4 looks: **Pixel Map**, **Chaser** (slices or panels light up one by one), **Grid Lines**, **Solid Colour** (for dead pixels).
   Type your panel size in **Panel size (pixels)**. It starts at **128 x 128**.
-  More help: [PIXEL-MAP.md](PIXEL-MAP.md).
+  More help: [PIXEL-MAP.md](PIXEL-MAP.md) (in the zip: PIXEL-MAP-GUIDE.txt).
 
 ### People on camera
 
