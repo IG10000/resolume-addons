@@ -51,7 +51,8 @@ private:
 		R_BRAND_S,
 		R_BRAND_B,
 		R_THICK,
-		R_GLOWFILL// colour plugins: let glows spread onto transparent areas
+		R_GLOWFILL,// colour plugins: let glows spread onto transparent areas
+		R_PANEL// IM Pixel Map: LED panel size in pixels, typed as "128 x 128"
 	};
 	struct HostParam
 	{
@@ -119,6 +120,8 @@ private:
 	void RefreshLayout();
 	void UploadLayout();
 	void ApplyLayoutNames( bool raise );
+	const char** LayoutLabels() const;
+	void UploadPixmap( int w, int h );
 
 	const ImFamilyDef& family;
 	std::vector< HostParam > params;
@@ -127,6 +130,7 @@ private:
 	int unlockParam = -1, progressParam = -1;
 	int layoutModeParam = -1, layoutFileParam = -1, colorParam = -1, brandParam = -1, thickParam = -1, glowFillParam = -1;
 	int sliceParam[ imslice::kRows ];
+	int panelParam = -1;
 	bool needsText = false;
 
 	// GL
@@ -179,6 +183,11 @@ private:
 	float packedRound = -1.0f;
 	std::vector< bool > packedOn;
 	GLuint sliceTex = 0;
+
+	// pixel map
+	GLuint pixTex = 0, fontTex = 0;
+	bool fontReady = false, pixDirty = true;
+	int pixRows = 0, pixPackedW = -1, pixPackedH = -1;
 };
 
 // Defines the plugin class and the FFGL registration for one family table.

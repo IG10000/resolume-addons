@@ -40,6 +40,7 @@ set(IM_PLUGINS
   TrFizzDissolve
   TrTwistOff
   TrPopShock
+  PixelMap
   ColorEngine
   Enhance
 )

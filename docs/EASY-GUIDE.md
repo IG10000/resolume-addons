@@ -7,7 +7,7 @@ It uses short, simple words. You can read it from top to bottom, or jump to the 
 
 ## 1. What is in the box
 
-There are **42 tools**. They come in 4 kinds:
+There are **43 tools**. They come in 4 kinds:
 
 - **Effects** go **on top of a clip**. They change how the clip looks.
 - **Sources** are **their own clip**. They make a picture by themselves. You do not need a video.
@@ -17,7 +17,7 @@ There are **42 tools**. They come in 4 kinds:
 Every tool has a name that starts with **IM** or **CCP**:
 
 - **CCP** = the **Pop Cola launch pack** (9 tools). Type **CCP** to find them all.
-- **IM** = everything else (33 tools). Type **IM** to find them all.
+- **IM** = everything else (34 tools). Type **IM** to find them all.
 
 ---
 
@@ -171,6 +171,15 @@ More help: [SLICES.md](SLICES.md).
 **Effect or Src?** The effect goes on a clip. The **Src** one is its own see-through clip, so you can put it on a top
 layer over anything.
 
+### Check your LED screens
+
+- **IM Pixel Map** (source): draws a test picture in **every slice** of your Advanced Output: its own colour, the LED
+  panels with a number on each one (like **B12**), the slice name, its **real LED size**, a circle and corner lines.
+  Play it on the real screens before the show to check nothing is cut off, stretched, swapped or upside down.
+  4 looks: **Pixel Map**, **Chaser** (slices or panels light up one by one), **Grid Lines**, **Solid Colour** (for dead pixels).
+  Type your panel size in **Panel size (pixels)**. It starts at **128 x 128**.
+  More help: [PIXEL-MAP.md](PIXEL-MAP.md).
+
 ### People on camera
 
 - **IM Aura** (effect): glow around the person on camera. 9 looks: Edge Flow, Flame, Aura Photo, Electric, Embers,
@@ -224,6 +233,8 @@ layer over anything.
 - **I see "IMMINENCE" on the picture.** Type your unlock code (section 4).
 - **The show is slow.** Set **Quality** to **Medium** on the heavy tools.
 - **The transition does nothing.** Check the Transition **time** is more than 0 seconds.
+- **The pixel map shows one big slice called COMPOSITION.** Save your Advanced Output preset, or set **Slice layout**
+  to **From file** and pick it.
 - **The colours are wrong (CCP).** Set **Main colour** and **Accent colour** in the **Brand colours** group, and set
   **Palette** to **Brand colours (pickers)**.
 

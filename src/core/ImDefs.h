@@ -38,7 +38,8 @@ enum ImFamilyFeatures
 	IM_F_KEEPALPHA = 1 << 5,// keeps the input's own alpha (colour correction); "Glow fills transparent areas" switch
 	IM_F_METER  = 1 << 6,// uses the slice layout only to choose what the meter measures
 	IM_F_FXALPHA = 1 << 7,// blend modes: the style computes the final premultiplied colour and alpha itself
-	IM_F_BRAND  = 1 << 8 // two brand colour pickers (Main, Accent) handed to the shader as uBrandA / uBrandB
+	IM_F_BRAND  = 1 << 8,// two brand colour pickers (Main, Accent) handed to the shader as uBrandA / uBrandB
+	IM_F_PIXMAP = 1 << 9 // IM Pixel Map: every slice with its real LED size (uPix), a Panel size text box, full-size render
 };
 
 enum ImStyleFlags
@@ -47,7 +48,8 @@ enum ImStyleFlags
 	IM_HISTORY  = 1 << 1,// reads the 48 frame history buffer (uHist)
 	IM_TEXT     = 1 << 2,// reads the word texture (uText)
 	IM_GLYPH    = 1 << 3,// reads the ASCII glyph atlas (uGlyph)
-	IM_SECOND   = 1 << 4 // reads a second input (transitions)
+	IM_SECOND   = 1 << 4,// reads a second input (transitions)
+	IM_FONT     = 1 << 5 // reads the pixel map's letter sheet (uFont)
 };
 
 // A render pass that runs before a style, every frame (Color Engine / Enhance): bloom levels, the meter, motion...

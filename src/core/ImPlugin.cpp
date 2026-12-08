@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include "ImLicense.h"
 #include "ImShaders.h"
@@ -17,6 +18,29 @@ const char* kBackgroundLabels[] = { "See-through", "Black" };
 const char* kLayoutLabels[]     = { "Equal columns", "Arena's output", "From file" };
 const char* kLayoutLabelsMask[] = { "Whole picture", "Arena's output", "From file" };
 const char* kLayoutLabelsMeter[] = { "None", "Arena's output", "From file" };
+const char* kDefaultPanel        = "128 x 128";
+const int kPixUnit               = 14;// texture units for the pixel map's slice table and letter sheet (14, 15)
+
+// "128 x 128", "128x256", "128*128", "128" ... -> width and height in pixels (2..8192). Anything unreadable: 128 x 128.
+void ParsePanel( const std::string& t, float& w, float& h )
+{
+	std::vector< double > v;
+	for( size_t i = 0; i < t.size() && v.size() < 2; )
+	{
+		if( std::isdigit( (unsigned char)t[ i ] ) || ( t[ i ] == '.' && i + 1 < t.size() && std::isdigit( (unsigned char)t[ i + 1 ] ) ) )
+		{
+			char* end = nullptr;
+			v.push_back( std::strtod( t.c_str() + i, &end ) );
+			i = (size_t)( end - t.c_str() );
+		}
+		else
+			++i;
+	}
+	w = v.empty() ? 128.0f : (float)v[ 0 ];
+	h = v.size() < 2 ? w : (float)v[ 1 ];
+	w = std::max( 2.0f, std::min( 8192.0f, w ) );
+	h = std::max( 2.0f, std::min( 8192.0f, h ) );
+}
 const float kQualityScale[]  = { 1.0f, 0.75f, 0.5f };
 const char* kDefaultWord     = "IMMINENCE";
 const int kHistFrames        = 48;// default history depth (IM Time and others); a family can ask for fewer
@@ -110,11 +134,13 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 		wordParam = AddHostParam( { R_WORD } );
 		fontParam = AddHostParam( { R_FONT } );
 	}
-	if( family.features & ( IM_F_SLICES | IM_F_MASK | IM_F_METER ) )
+	if( family.features & IM_F_PIXMAP )
+		panelParam = AddHostParam( { R_PANEL } );
+	if( family.features & ( IM_F_SLICES | IM_F_MASK | IM_F_METER | IM_F_PIXMAP ) )
 	{
 		layoutModeParam = AddHostParam( { R_LAYOUT_MODE } );
 		layoutFileParam = AddHostParam( { R_LAYOUT_FILE } );
-		for( int k = 0; k < imslice::kRows; ++k )
+		for( int k = 0; k < imslice::kRows && !( family.features & IM_F_PIXMAP ); ++k )
 		{
 			HostParam hp;
 			hp.role          = R_SLICE;
@@ -141,7 +167,7 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 			}
 	if( family.features & IM_F_THICK )
 		thickParam = AddHostParam( { R_THICK } );
-	if( family.kind != IM_KIND_MIXER )
+	if( family.kind != IM_KIND_MIXER && !( family.features & IM_F_PIXMAP ) )
 		beatParam = AddHostParam( { R_BEAT } );
 	if( family.kind == IM_KIND_EFFECT )
 		mixParam = AddHostParam( { R_MIX } );
@@ -226,11 +252,17 @@ int ImPlugin::AddHostParam( HostParam p )
 		p.value = 1.0f;
 		break;
 	case R_BACKGROUND:
-		SetOptionParamInfo( i, "Background", 2, 0.0f );
+		// the pixel map is a test picture: black around the slices unless asked otherwise
+		p.value = ( family.features & IM_F_PIXMAP ) ? 1.0f : 0.0f;
+		SetOptionParamInfo( i, "Background", 2, p.value );
 		for( int k = 0; k < 2; ++k )
 			SetParamElementInfo( i, (unsigned int)k, kBackgroundLabels[ k ], (float)k );
 		SetParamGroup( i, "Output" );
-		p.value = 0.0f;
+		break;
+	case R_PANEL:
+		p.text = kDefaultPanel;
+		SetParamInfo( i, "Panel size (pixels)", FF_TYPE_TEXT, kDefaultPanel );
+		SetParamGroup( i, "Look" );
 		break;
 	case R_QUALITY:
 		SetOptionParamInfo( i, "Quality", 3, 0.0f );
@@ -245,8 +277,8 @@ int ImPlugin::AddHostParam( HostParam p )
 		break;
 	case R_LAYOUT_MODE:
 	{
-		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : ( family.features & IM_F_METER ) ? kLayoutLabelsMeter : kLayoutLabelsMask;
-		p.value             = ( family.features & ( IM_F_SLICES | IM_F_METER ) ) ? 1.0f : 0.0f;
+		const char** labels = LayoutLabels();
+		p.value             = ( family.features & ( IM_F_SLICES | IM_F_METER | IM_F_PIXMAP ) ) ? 1.0f : 0.0f;
 		SetOptionParamInfo( i, "Slice layout", 3, p.value );
 		for( int k = 0; k < 3; ++k )
 			SetParamElementInfo( i, (unsigned int)k, labels[ k ], (float)k );
@@ -306,6 +338,15 @@ int ImPlugin::AddHostParam( HostParam p )
 	return (int)i;
 }
 
+const char** ImPlugin::LayoutLabels() const
+{
+	if( family.features & IM_F_SLICES )
+		return kLayoutLabels;
+	if( family.features & IM_F_METER )
+		return kLayoutLabelsMeter;
+	return kLayoutLabelsMask;
+}
+
 int ImPlugin::StyleIndex() const
 {
 	if( styleParam < 0 )
@@ -330,6 +371,8 @@ void ImPlugin::UpdateVisibility( bool raise )
 			visible = LayoutMode() == 2;
 		else if( p.role == R_SLICE )
 			visible = LayoutActive() && p.slice < (int)layout.slices.size();
+		else if( p.role == R_QUALITY )
+			visible = !( family.features & IM_F_PIXMAP );// always drawn at full size: every LED pixel counts
 		SetParamVisibility( (unsigned int)i, visible, raise );
 	}
 }
@@ -365,6 +408,7 @@ FFResult ImPlugin::SetFloatParameter( unsigned int index, float value )
 	{
 	case R_WORD:
 	case R_UNLOCK:
+	case R_PANEL:
 		return FF_FAIL;
 	case R_STYLE:
 	{
@@ -405,7 +449,7 @@ FFResult ImPlugin::SetTextParameter( unsigned int index, const char* value )
 	if( index >= params.size() )
 		return FF_FAIL;
 	HostParam& p = params[ index ];
-	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE )
+	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE && p.role != R_PANEL )
 		return FF_FAIL;
 	p.text = value ? value : "";
 	if( p.role == R_UNLOCK && !p.text.empty() )
@@ -418,7 +462,7 @@ char* ImPlugin::GetTextParameter( unsigned int index )
 	if( index >= params.size() )
 		return (char*)FF_FAIL;
 	HostParam& p = params[ index ];
-	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE )
+	if( p.role != R_WORD && p.role != R_UNLOCK && p.role != R_LAYOUT_FILE && p.role != R_PANEL )
 		return (char*)FF_FAIL;
 	return const_cast< char* >( p.text.c_str() );
 }
@@ -462,10 +506,11 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 	case R_WORD:
 	case R_UNLOCK:
 	case R_LAYOUT_FILE:
+	case R_PANEL:
 		return (char*)FF_FAIL;
 	case R_LAYOUT_MODE:
 	{
-		const char** labels = ( family.features & IM_F_SLICES ) ? kLayoutLabels : ( family.features & IM_F_METER ) ? kLayoutLabelsMeter : kLayoutLabelsMask;
+		const char** labels = LayoutLabels();
 		std::snprintf( buf, sizeof( buf ), "%s", labels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ] );
 		break;
 	}
@@ -568,8 +613,27 @@ void ImPlugin::RefreshLayout()
 			layoutStatus = err;
 	}
 	layoutDirty = true;
+	pixDirty    = true;
 	ApplyLayoutNames( true );
 	UpdateVisibility( true );
+}
+
+// IM Pixel Map: the table of every slice (or of the whole picture when no layout is loaded), packed again whenever the
+// layout or the picture size changes.
+void ImPlugin::UploadPixmap( int w, int h )
+{
+	if( !pixTex || !( family.features & IM_F_PIXMAP ) )
+		return;
+	if( !pixDirty && w == pixPackedW && h == pixPackedH )
+		return;
+	std::vector< float > data;
+	pixRows = imslice::PackPixmap( LayoutActive() ? &layout : nullptr, w, h, data );
+	glBindTexture( GL_TEXTURE_2D, pixTex );
+	glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, imslice::kPixW, imslice::kPixRows, GL_RGBA, GL_FLOAT, data.data() );
+	glBindTexture( GL_TEXTURE_2D, 0 );
+	pixDirty   = false;
+	pixPackedW = w;
+	pixPackedH = h;
 }
 
 void ImPlugin::UploadLayout()
@@ -754,6 +818,15 @@ void ImPlugin::BindStandardTextures( Program& p, GLuint prevTex )
 		glBindTexture( binds[ u ].target, binds[ u ].tex );
 		glUniform1i( p.Loc( binds[ u ].name ), u );
 	}
+	if( family.features & IM_F_PIXMAP )
+	{
+		glActiveTexture( GL_TEXTURE0 + kPixUnit );
+		glBindTexture( GL_TEXTURE_2D, pixTex ? pixTex : dummy2D );
+		glUniform1i( p.Loc( "uPix" ), kPixUnit );
+		glActiveTexture( GL_TEXTURE0 + kPixUnit + 1 );
+		glBindTexture( GL_TEXTURE_2D, fontTex ? fontTex : dummy2D );
+		glUniform1i( p.Loc( "uFont" ), kPixUnit + 1 );
+	}
 	glActiveTexture( GL_TEXTURE0 );
 }
 
@@ -821,13 +894,15 @@ void ImPlugin::WarmUp( int W, int H )
 	bool linear = ( family.features & IM_F_LINEAR ) != 0;
 	float q     = Quality();
 	int IW = std::max( 8, (int)std::lround( W * q ) ), IH = std::max( 8, (int)std::lround( H * q ) );
-	int RW = linear ? W : IW, RH = linear ? H : IH;
+	bool full = linear || ( family.features & IM_F_PIXMAP );
+	int RW = full ? W : IW, RH = full ? H : IH;
 	GLint prevFbo = 0;
 	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &prevFbo );
 	EnsureTarget( src, RW, RH, linear ? GL_RGBA16F : GL_RGBA8, true, GL_MIRRORED_REPEAT );
 	EnsureTarget( out[ 0 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
 	srcW = RW;
 	srcH = RH;
+	UploadPixmap( RW, RH );
 	// the history buffer too, so the first switch to a style with trails does not allocate 48 frames mid-show, and
 	// every style is drawn with the real texture formats it will see
 	for( int s = 0; s < family.numStyles; ++s )
@@ -958,6 +1033,15 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 	glUniform1f( p.Loc( "uLayout" ), active ? 1.0f : 0.0f );
 	glUniform1f( p.Loc( "uSliceN" ), active ? (float)layout.slices.size() : 0.0f );
 	glUniform1f( p.Loc( "uSliceMask" ), active && ( family.features & IM_F_MASK ) ? 1.0f : 0.0f );
+	if( family.features & IM_F_PIXMAP )
+	{
+		float pw = 128.0f, ph = 128.0f;
+		if( panelParam >= 0 )
+			ParsePanel( params[ panelParam ].text, pw, ph );
+		glUniform1f( p.Loc( "uPixN" ), (float)pixRows );
+		glUniform2f( p.Loc( "uPanel" ), pw, ph );
+		glUniform2f( p.Loc( "uPixComp" ), active ? (float)layout.W : (float)srcW, active ? (float)layout.H : (float)srcH );
+	}
 	glUniform1f( p.Loc( "uThickLog" ), thickParam >= 0 ? ( params[ thickParam ].value - 0.5f ) * 3.0f : 0.0f );
 	float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
 	if( colorParam >= 0 )
@@ -1069,6 +1153,22 @@ void ImPlugin::UpdateTextTextures( unsigned flags )
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 		glBindTexture( GL_TEXTURE_2D, 0 );
 		glyphsReady = true;
+	}
+	if( ( flags & IM_FONT ) && !fontReady )
+	{
+		std::vector< unsigned char > img;
+		imtext::RenderFontAtlas( img );
+		if( !fontTex )
+			glGenTextures( 1, &fontTex );
+		glBindTexture( GL_TEXTURE_2D, fontTex );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_R8, imtext::kFontW, imtext::kFontW, 0, GL_RED, GL_UNSIGNED_BYTE, img.data() );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+		glGenerateMipmap( GL_TEXTURE_2D );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+		fontReady = true;
 	}
 	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
 }
@@ -1205,6 +1305,21 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	layoutDirty = true;
+	if( family.features & IM_F_PIXMAP )
+	{
+		std::vector< float > pz( (size_t)imslice::kPixW * imslice::kPixRows * 4, 0.0f );
+		glGenTextures( 1, &pixTex );
+		glBindTexture( GL_TEXTURE_2D, pixTex );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA32F, imslice::kPixW, imslice::kPixRows, 0, GL_RGBA, GL_FLOAT, pz.data() );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+		pixDirty   = true;
+		pixPackedW = pixPackedH = -1;
+		UpdateTextTextures( IM_FONT );
+	}
 	// Compile every style and pass now, when the plugin loads, and draw each one once into its own targets: drivers
 	// finish preparing a shader on its first real draw, so this is what makes a style switch in the show instant.
 	WarmUp( vp ? (int)vp->width : 0, vp ? (int)vp->height : 0 );
@@ -1235,7 +1350,10 @@ FFResult ImPlugin::DeInitGL()
 	FreeTarget( src2 );
 	FreeTarget( out[ 0 ] );
 	FreeTarget( out[ 1 ] );
-	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray, &sliceTex } )
+	fontReady = false;
+	glyphsReady = false;
+	renderedFont = -1;
+	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray, &sliceTex, &pixTex, &fontTex } )
 		if( *t )
 		{
 			glDeleteTextures( 1, t );
@@ -1293,8 +1411,9 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	// Color Engine / Enhance: the input is converted to linear light in a 16-bit texture and the style itself always
 	// runs at full size (sharpness is never lost); Quality only makes their helper passes smaller.
 	bool linear = ( family.features & IM_F_LINEAR ) != 0;
-	int RW      = linear ? W : IW;
-	int RH      = linear ? H : IH;
+	bool full   = linear || ( family.features & IM_F_PIXMAP );
+	int RW      = full ? W : IW;
+	int RH      = full ? H : IH;
 
 	int style            = StyleIndex();
 	const ImStyleDef& sd = family.styles[ style ];
@@ -1333,6 +1452,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		resized |= EnsureTarget( out[ 1 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
 	srcW = RW;
 	srcH = RH;
+	UploadPixmap( RW, RH );
 
 	// Start fresh when the style changes, the size changes, or Arena did not call us for a while (the effect was
 	// bypassed or its clip stopped): no trail, feedback or meter state from before is reused.
@@ -1372,7 +1492,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	if( flags & IM_HISTORY )
 		PushHistory( linear );
-	if( flags & ( IM_TEXT | IM_GLYPH ) )
+	if( flags & ( IM_TEXT | IM_GLYPH | IM_FONT ) )
 		UpdateTextTextures( flags );
 
 	// 2. the style's passes, then the style itself

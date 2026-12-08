@@ -297,19 +297,30 @@ bool ParseLayout( const std::string& xml, Layout& out, std::string& error )
 					if( n && v && std::strcmp( n, "Enabled" ) == 0 )
 						sl.enabled = std::strcmp( v, "0" ) != 0;
 				}
+			auto points = []( const Node* n, std::vector< double >& out ) {
+				if( n )
+					for( const Node& v : n->kids )
+						if( v.tag == "v" && v.Attr( "x" ) && v.Attr( "y" ) )
+						{
+							out.push_back( std::atof( v.Attr( "x" ) ) );
+							out.push_back( std::atof( v.Attr( "y" ) ) );
+						}
+			};
 			const Node* shape = nullptr;
 			if( const Node* contour = Child( el, "InputContour" ) )
 				shape = Child( *contour, "points" );
+			sl.contour = shape != nullptr;
 			if( !shape )
 				shape = Child( el, "InputRect" );
 			if( !shape )
 				continue;
-			for( const Node& v : shape->kids )
-				if( v.tag == "v" && v.Attr( "x" ) && v.Attr( "y" ) )
-				{
-					sl.xy.push_back( std::atof( v.Attr( "x" ) ) );
-					sl.xy.push_back( std::atof( v.Attr( "y" ) ) );
-				}
+			points( shape, sl.xy );
+			points( Child( el, "InputRect" ), sl.inRect );
+			points( Child( el, "OutputRect" ), sl.outRect );
+			if( sl.inRect.size() != 8 )
+				sl.inRect.clear();
+			if( sl.outRect.size() != 8 )
+				sl.outRect.clear();
 			if( sl.xy.size() >= 6 )
 				all.push_back( std::move( sl ) );
 		}
@@ -329,6 +340,7 @@ bool ParseLayout( const std::string& xml, Layout& out, std::string& error )
 			s.name = s.screen + " - " + s.name;
 	}
 	out.total = (int)all.size();
+	out.all.assign( all.begin(), all.begin() + std::min( (int)all.size(), kPixRows ) );
 	if( (int)all.size() > kRows )
 		all.resize( kRows );
 	out.slices = std::move( all );
@@ -635,5 +647,195 @@ void Pack( const Layout& layout, const std::vector< bool >& on, float round, std
 		for( size_t k = 0; k < o.corners.size(); ++k )
 			row[ ( 66 + k ) * 4 ] = (float)o.corners[ k ];
 	}
+}
+}// namespace imslice
+
+// ------------------------------------------------------------------ pixel map
+namespace imslice
+{
+namespace
+{
+// Upper-case ASCII the pixel map's letter sheet has (space to underscore); anything else becomes '?'.
+std::vector< int > PixChars( const std::string& s )
+{
+	std::vector< int > out;
+	for( size_t i = 0; i < s.size(); ++i )
+	{
+		unsigned char c = (unsigned char)s[ i ];
+		if( c >= 0x80 )
+		{
+			if( ( c & 0xC0 ) == 0x80 )
+				continue;// rest of a UTF-8 letter
+			out.push_back( '?' );
+			continue;
+		}
+		if( c >= 'a' && c <= 'z' )
+			c = (unsigned char)( c - 32 );
+		if( c == '\t' )
+			c = ' ';
+		out.push_back( c >= 32 && c <= 95 ? (int)c : '?' );
+	}
+	return out;
+}
+void PutText( float* row, int first, const std::string& s, float& len )
+{
+	std::vector< int > ch = PixChars( s );
+	if( ch.size() > 32 )
+	{
+		ch.resize( 32 );
+		ch[ 31 ] = '.';
+		ch[ 30 ] = '.';
+	}
+	for( size_t k = 0; k < ch.size(); ++k )
+		row[ first * 4 + (int)k ] = (float)ch[ k ];
+	len = (float)ch.size();
+}
+std::string Num( double v )
+{
+	return std::to_string( (long long)std::llround( v ) );
+}
+}// namespace
+
+int PackPixmap( const Layout* layout, int W, int H, std::vector< float >& data )
+{
+	data.assign( (size_t)kPixW * kPixRows * 4, 0.0f );
+	bool have = layout && layout->W > 0 && layout->H > 0 && !layout->all.empty();
+	double CW = have ? layout->W : std::max( 1, W ), CH = have ? layout->H : std::max( 1, H );
+	int n = have ? std::min( (int)layout->all.size(), kPixRows ) : 1;
+	for( int r = 0; r < n; ++r )
+	{
+		float* row = &data[ (size_t)r * kPixW * 4 ];
+		Slice whole;
+		const Slice& sl = have ? layout->all[ r ] : whole;
+		double in[ 8 ];
+		if( !have )
+		{
+			const double q[ 8 ] = { 0, 0, CW, 0, CW, CH, 0, CH };
+			std::copy( q, q + 8, in );
+		}
+		else if( sl.inRect.size() == 8 )
+			std::copy( sl.inRect.begin(), sl.inRect.end(), in );
+		else
+		{
+			double minx = 1e30, maxx = -1e30, miny = 1e30, maxy = -1e30;
+			for( size_t j = 0; j + 1 < sl.xy.size(); j += 2 )
+			{
+				minx = std::min( minx, sl.xy[ j ] );
+				maxx = std::max( maxx, sl.xy[ j ] );
+				miny = std::min( miny, sl.xy[ j + 1 ] );
+				maxy = std::max( maxy, sl.xy[ j + 1 ] );
+			}
+			const double q[ 8 ] = { minx, miny, maxx, miny, maxx, maxy, minx, maxy };
+			std::copy( q, q + 8, in );
+		}
+		// Arena maps the input corners to the output corners one by one, so turning or mirroring both lists the same way
+		// changes nothing on screen. Pick the order that puts the first corner at the top left of the OUTPUT: text then
+		// reads the right way up on the LEDs and panels are counted from there.
+		double outq[ 8 ];
+		bool hasOut = have && sl.outRect.size() == 8;
+		if( hasOut )
+		{
+			std::copy( sl.outRect.begin(), sl.outRect.end(), outq );
+			int best = 0;
+			double bestScore = -1e30;
+			for( int k = 0; k < 8; ++k )
+			{
+				int i0 = k & 3, dir = k < 4 ? 1 : 3;
+				int i1 = ( i0 + dir ) & 3, i3 = ( i0 + 4 - dir ) & 3;
+				double ax = outq[ 2 * i1 ] - outq[ 2 * i0 ], ay = outq[ 2 * i1 + 1 ] - outq[ 2 * i0 + 1 ];
+				double bx = outq[ 2 * i3 ] - outq[ 2 * i0 ], by = outq[ 2 * i3 + 1 ] - outq[ 2 * i0 + 1 ];
+				double score = ax / std::max( std::hypot( ax, ay ), 1e-9 ) + by / std::max( std::hypot( bx, by ), 1e-9 );
+				if( score > bestScore + 1e-9 )
+				{
+					bestScore = score;
+					best      = k;
+				}
+			}
+			double a[ 8 ], b[ 8 ];
+			int i0 = best & 3, dir = best < 4 ? 1 : 3;
+			for( int j = 0; j < 4; ++j )
+			{
+				int src = ( i0 + j * dir ) & 3;
+				a[ 2 * j ] = in[ 2 * src ];
+				a[ 2 * j + 1 ] = in[ 2 * src + 1 ];
+				b[ 2 * j ] = outq[ 2 * src ];
+				b[ 2 * j + 1 ] = outq[ 2 * src + 1 ];
+			}
+			std::copy( a, a + 8, in );
+			std::copy( b, b + 8, outq );
+		}
+		auto len = []( const double* a, int i, int j ) { return std::hypot( a[ 2 * j ] - a[ 2 * i ], a[ 2 * j + 1 ] - a[ 2 * i + 1 ] ); };
+		double inW = len( in, 0, 1 ), inH = len( in, 0, 3 );
+		double outW = inW, outH = inH, outX = 0, outY = 0;
+		if( hasOut )
+		{
+			outW = len( outq, 0, 1 );
+			outH = len( outq, 0, 3 );
+			outX = outq[ 0 ];
+			outY = outq[ 1 ];
+		}
+		outW = std::max( 1.0, (double)std::llround( outW ) );
+		outH = std::max( 1.0, (double)std::llround( outH ) );
+		// corners in uv (0..1, y up)
+		for( int k = 0; k < 4; ++k )
+		{
+			row[ k * 2 + 0 ] = (float)( in[ 2 * k ] / CW );
+			row[ k * 2 + 1 ] = (float)( 1.0 - in[ 2 * k + 1 ] / CH );
+		}
+		row[ 8 ]  = (float)outW;
+		row[ 9 ]  = (float)outH;
+		row[ 10 ] = (float)std::llround( outX );
+		row[ 11 ] = (float)std::llround( outY );
+		// shape points (a free shape only) and the box around shape and corners
+		double bx0 = 1e30, by0 = 1e30, bx1 = -1e30, by1 = -1e30;
+		auto grow = [ & ]( double x, double y ) {
+			bx0 = std::min( bx0, x / CW );
+			bx1 = std::max( bx1, x / CW );
+			by0 = std::min( by0, 1.0 - y / CH );
+			by1 = std::max( by1, 1.0 - y / CH );
+		};
+		for( int k = 0; k < 4; ++k )
+			grow( in[ 2 * k ], in[ 2 * k + 1 ] );
+		int np = 0;
+		if( have && sl.contour && sl.xy.size() >= 6 )
+		{
+			std::vector< double > P = sl.xy;
+			while( P.size() / 2 > 64 )
+			{
+				std::vector< double > h;
+				for( size_t j = 0; j + 1 < P.size(); j += 4 )
+				{
+					h.push_back( P[ j ] );
+					h.push_back( P[ j + 1 ] );
+				}
+				P = h;
+			}
+			np = (int)P.size() / 2;
+			for( int j = 0; j < np; ++j )
+			{
+				row[ ( 6 + j ) * 4 + 0 ] = (float)( P[ 2 * j ] / CW );
+				row[ ( 6 + j ) * 4 + 1 ] = (float)( 1.0 - P[ 2 * j + 1 ] / CH );
+				grow( P[ 2 * j ], P[ 2 * j + 1 ] );
+			}
+		}
+		row[ 12 ] = (float)bx0;
+		row[ 13 ] = (float)by0;
+		row[ 14 ] = (float)bx1;
+		row[ 15 ] = (float)by1;
+		row[ 16 ] = (float)np;
+		row[ 17 ] = (float)( r * 0.618034 + 0.02 - std::floor( r * 0.618034 + 0.02 ) );
+		row[ 18 ] = (float)( r + 1 );
+		row[ 19 ] = (float)( 0.5 * ( outW / std::max( inW, 1e-6 ) + outH / std::max( inH, 1e-6 ) ) );
+		std::string name = have ? sl.name : std::string( "Composition" );
+		std::string size = Num( outW ) + " x " + Num( outH ) + " px";
+		std::string info = have ? "In " + Num( inW ) + "x" + Num( inH ) + " @ " + Num( in[ 0 ] ) + "," + Num( in[ 1 ] ) +
+									  ( hasOut ? "  Out @ " + Num( outX ) + "," + Num( outY ) : std::string() )
+								: std::string( "No slice layout loaded" );
+		PutText( row, 70, name, row[ 20 ] );
+		PutText( row, 78, size, row[ 21 ] );
+		PutText( row, 86, info, row[ 22 ] );
+		row[ 23 ] = ( !have || sl.enabled ) ? 1.0f : 0.0f;
+	}
+	return n;
 }
 }// namespace imslice

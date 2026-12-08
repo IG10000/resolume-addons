@@ -229,6 +229,26 @@ if docs:
     check('Round Cut with a slice layout: inside a diamond shows, between slices is cut', lay[250, 957, :3].max() > .1 and lay[90, 374, :3].max() * 255 <= .5,
           'diamond centre %.0f / 255, between slices %.0f / 255' % (lay[250, 957, :3].max() * 255, lay[90, 374, :3].max() * 255))
 
+# 10b. IM Pixel Map: with no saved slices it draws the whole picture as one slice; with a saved preset it draws every
+# slice and nothing between them; the Panel size box changes the panel grid
+PM = os.path.join(B, 'IMMINENCE_PixelMap.so')
+pbg, ppanel = index(PM, 'Background'), index(PM, 'Panel size (pixels)')
+run(PM, ['--size', '640x360', '--frames', '3', '--shots', '2', '--set', '%d=0' % pbg, '--alpha'], 'pm_whole')
+whole = img('pm_whole', 2)
+check('Pixel Map without a layout: the whole picture is one slice', whole[..., 3].min() > .99 and whole[180, 320, :3].max() > .05,
+      'alpha min %.2f, centre %.0f / 255' % (whole[..., 3].min(), whole[180, 320, :3].max() * 255))
+if docs:
+    e2 = dict(env); e2['IMMINENCE_DOCS'] = docs
+    shots = {}
+    for tag, extra in [('pm_layout', []), ('pm_layout64', ['--text', '%d=64 x 64' % ppanel])]:
+        r = subprocess.run([HOST, PM, '--out', os.path.join(OUT, tag), '--size', '1920x503', '--frames', '3', '--shots', '2', '--alpha', '--set', '%d=0' % pbg] + extra, capture_output=True, text=True, env=e2)
+        shots[tag] = img(tag, 2)
+    lay = shots['pm_layout']
+    check('Pixel Map with a slice layout: slices drawn, see-through between them', lay[250, 100, 3] > .99 and lay[250, 100, :3].max() > .1 and lay[90, 374, 3] * 255 <= .5,
+          'inside alpha %.2f colour %.0f / 255, between slices alpha %.0f / 255' % (lay[250, 100, 3], lay[250, 100, :3].max() * 255, lay[90, 374, 3] * 255))
+    dpan = np.abs(shots['pm_layout64'][..., :3] - lay[..., :3]).mean() * 255
+    check('Pixel Map: Panel size "64 x 64" changes the panel grid', dpan > 1, 'mean difference %.1f / 255' % dpan)
+
 # 11. Memory and style switching at the real canvas size, 6420 x 1682 (software renderer: times are relative only)
 envm = dict(env); envm['IMMINENCE_MEMLOG'] = '1'; envm['IMHOST_TIMES'] = '1'
 for plugin, n, limit in [(EN, 9, 260), (CE, 6, 320)]:

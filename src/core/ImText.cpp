@@ -246,4 +246,32 @@ bool RenderGlyphAtlas( std::vector< unsigned char >& out )
 	FlipRows( out, kGlyphW, kGlyphH );
 	return true;
 }
+
+bool RenderFontAtlas( std::vector< unsigned char >& out )
+{
+	std::lock_guard< std::mutex > lock( g_mutex );
+	out.assign( (size_t)kFontW * kFontW, 0 );
+	auto font = LoadFont( "consolab.ttf", true );
+	if( !font )
+		return false;
+	const stbtt_fontinfo& info = font->info;
+	int adv, lsb, x0, y0, x1, y1;
+	stbtt_GetCodepointHMetrics( &info, 'M', &adv, &lsb );
+	if( !stbtt_GetCodepointBox( &info, 'H', &x0, &y0, &x1, &y1 ) || y1 <= 0 )
+		y1 = 700;
+	float cell  = (float)kFontCell;
+	float scale = std::min( cell * 0.61f / (float)y1, cell * 0.62f / (float)std::max( adv, 1 ) );
+	for( int c = 32; c < 96; ++c )
+	{
+		int k   = c - 32;
+		int cx  = ( k % 8 ) * kFontCell, cy = ( k / 8 ) * kFontCell;
+		int a, l;
+		stbtt_GetCodepointHMetrics( &info, c, &a, &l );
+		float x        = cx + ( cell - a * scale ) * 0.5f;
+		float baseline = cy + cell * 0.5f + y1 * scale * 0.5f;
+		Blit( out, kFontW, kFontW, info, scale, c, x, baseline );
+	}
+	FlipRows( out, kFontW, kFontW );
+	return true;
+}
 }// namespace imtext

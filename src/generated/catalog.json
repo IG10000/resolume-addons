@@ -1528,6 +1528,59 @@
   ]
  },
  {
+  "plugin": "IM Pixel Map",
+  "style": "Pixel Map",
+  "desc": "A test picture for every slice of your Advanced Output: its own colour, LED panels in a checkerboard with a grid and a number on every panel (row letter + column, like B12), the slice name, its real LED size, a circle and corner-to-corner lines. If the circle is round and every line is straight and unbroken on the real screens, the mapping is right.",
+  "controls": [
+   "Grid starts at",
+   "Panel numbers",
+   "Slice names",
+   "Circle and diagonals",
+   "Moving line",
+   "Brightness",
+   "Colours",
+   "Details"
+  ]
+ },
+ {
+  "plugin": "IM Pixel Map",
+  "style": "Chaser",
+  "desc": "Lights the slices up one after another in order, or the panels inside every slice one by one, in time with the beat or every few seconds. Shows at a glance which slice is which, and the order the panels are wired in.",
+  "controls": [
+   "Chase",
+   "Step every",
+   "Panel order",
+   "Trail",
+   "Grid starts at",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Pixel Map",
+  "style": "Grid Lines",
+  "desc": "Clean lines on black: the panel grid, the slice edges, a circle and corner-to-corner lines, with panel numbers and slice names. Best for lining up seams, projector edges and screen positions.",
+  "controls": [
+   "Grid starts at",
+   "Line colour",
+   "Line width",
+   "Panel numbers",
+   "Slice names",
+   "Circle and diagonals"
+  ]
+ },
+ {
+  "plugin": "IM Pixel Map",
+  "style": "Solid Colour",
+  "desc": "Fills every slice with one pure colour: red, green, blue, white, grey, black, cyan, magenta or yellow, or cycles through them. Walk the screens and look for dead, stuck or dim pixels and panels that do not match.",
+  "controls": [
+   "Colour",
+   "Level",
+   "Cycle every",
+   "Slice names",
+   "Outline"
+  ]
+ },
+ {
   "plugin": "IM Color Engine",
   "style": "Auto Master",
   "desc": "Set and forget. Meters the picture in real light (only where it counts: not the black between your LED surfaces, or only inside your slices), adapts smoothly like an eye, holds through flashes and blackouts, then corrects exposure and white balance, rebuilds detail and pushes colour to the edge of what the screen can show.",

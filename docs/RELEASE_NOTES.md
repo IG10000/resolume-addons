@@ -4,16 +4,31 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-42 plugins:
+43 plugins:
 
 - **Effects:** IM Color Engine, IM Enhance, CCP Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
-- **Sources:** CCP Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
+- **Sources:** IM Pixel Map, CCP Pop Source, IM Type Source, IM Slice Src, IM Halo Src, IM Borders Src, IM Caustics Src
   (border and overlay looks as their own see-through clips)
 - **Transitions:** IM Liquid Wipe, IM Flash Burn, IM Whip Zoom, IM Slice Slide, IM Smoke Reveal, IM Pixel Stream,
   IM Halo Iris, IM Cube Turn, IM Glow Dissolve, IM Spectrum, IM Carousel, CCP Fizz Burst,
   CCP Bubble Pop, CCP Cola Pour, CCP Frost Wipe, CCP Fizz Away, CCP Twist Off, CCP Pop Shock
 - **Blend mode:** IM Round Cut
+
+**New: IM Pixel Map** (a source with 4 looks). Save your Advanced Output preset, drop IM Pixel Map on your top layer,
+and every slice shows a test picture on the real LED screens:
+
+- **Pixel Map:** each slice in its own colour, the LED panels in a checkerboard with a number on every panel (row letter
+  and column, like **B12**), the slice name, its **real LED size** (the size that goes out to the screen, not the size it
+  takes from the composition), where it comes from and goes to, its number in the top left corner, a circle, corner-to-corner
+  lines and a line that sweeps across every 5 seconds. Round circle and straight, unbroken lines on the LEDs = right mapping.
+- **Chaser:** the slices, or the panels inside every slice, light up one after another (on the beat or every few seconds;
+  row by row, column by column or snake order) to check which slice is which and how the panels are wired.
+- **Grid Lines:** clean lines on black in a colour and width you pick, for lining up seams.
+- **Solid Colour:** red, green, blue, white, grey, black, cyan, magenta, yellow or a cycle, for dead and stuck pixels.
+- **Panel size (pixels):** type it, like `128 x 128` (the start value) or `128 x 256`. Panels can be counted from each
+  slice's corner or from the output's 0,0. Text always reads the right way up on the LEDs, even when a slice is turned.
+  Works with turned slices and free-shape slices; up to 64 slices. Guide: [docs/PIXEL-MAP.md](https://github.com/IG10000/resolume-addons/blob/main/docs/PIXEL-MAP.md).
 
 **New: easy guides in the zip.** Open **IMMINENCE-Guide.html** in your web browser: every tool in simple words, where
 to find it in Arena, and a search box. **EASY-GUIDE.txt** is the same guide as plain text.

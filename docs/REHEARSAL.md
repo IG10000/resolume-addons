@@ -42,7 +42,7 @@ before the show, not on cue**.
 
 A ratio near 1 means no stall. In v1.0.7 a switch could take 30× a normal frame.
 
-### Acceptance tests: 60 of 60 pass
+### Acceptance tests: 63 of 63 pass (now with IM Pixel Map: whole picture, slice layout, panel size)
 
 [`tools/host/acceptance.py`](../tools/host/acceptance.py), including the new ones:
 

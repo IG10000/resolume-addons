@@ -113,6 +113,10 @@ FAMILIES = [
     ('TrFizzDissolve', 'IMTF', 'CCP Fizz Away', 'mixer', 'IMMINENCE transition: the old clip breaks into rising bubbles.', [('tr-fizzdis', 'Fizz Away')]),
     ('TrTwistOff', 'IMTG', 'CCP Twist Off', 'mixer', 'IMMINENCE transition: the old clip twists away like a bottle cap, the new one untwists in.', [('tr-twist', 'Twist Off')]),
     ('TrPopShock', 'IMTH', 'CCP Pop Shock', 'mixer', 'IMMINENCE transition: a shockwave ring bends the picture and brings in the new clip.', [('tr-popshock', 'Pop Shock')]),
+    # LED test pictures built from the real Advanced Output slices
+    ('PixelMap', 'IMPM', 'IM Pixel Map', 'source',
+     'IMMINENCE source: a test picture for every slice of your Advanced Output, with its real LED size, the panel grid, panel numbers, names, a chaser, grid lines and solid colours.',
+     [('pix-map', 'Pixel Map'), ('pix-chase', 'Chaser'), ('pix-grid', 'Grid Lines'), ('pix-solid', 'Solid Colour')]),
     # colour: measure every frame, then fix and push it
     ('ColorEngine', 'IMCE', 'IM Color Engine', 'effect',
      'IMMINENCE: the Colour & Detail Engine. Measures every frame, then corrects and pushes colour, detail and motion.',
@@ -136,6 +140,7 @@ FEATURES['Enhance'] = 'IM_F_LINEAR | IM_F_KEEPALPHA'
 FEATURES['RoundCut'] = 'IM_F_SLICES | IM_F_FXALPHA'
 for f in ['PopSource', 'PopFX', 'TrFizzBurst', 'TrBubblePop', 'TrColaPour', 'TrFrostWipe', 'TrFizzDissolve', 'TrTwistOff', 'TrPopShock']:
     FEATURES[f] = 'IM_F_BRAND'
+FEATURES['PixelMap'] = 'IM_F_PIXMAP | IM_F_FXALPHA'
 # history depth per family (frames); styles that read old frames get this many. Default 48.
 HISTORY = {'ColorEngine': 16}
 
@@ -266,6 +271,24 @@ for t_ in ['tr-fizz', 'tr-bubblepop', 'tr-pour', 'tr-frost', 'tr-fizzdis', 'tr-t
 tog('tr-fizzdis', 5, 'Random order')
 tog('tr-twist', 4, 'Turn left')
 
+# IM Pixel Map
+GRID_FROM = steps(['Slice corner', 'Output 0,0'], 1.99)
+opt('pix-map', 0, 'Grid starts at', GRID_FROM, 0)
+tog('pix-map', 1, 'Panel numbers'); tog('pix-map', 2, 'Slice names'); tog('pix-map', 3, 'Circle and diagonals')
+tog('pix-map', 4, 'Moving line'); tog('pix-map', 7, 'Details')
+opt('pix-map', 6, 'Colours', steps(['One colour per slice', 'Grey'], 1.99), 0)
+opt('pix-chase', 0, 'Chase', steps(['Slices', 'Panels'], 1.99), 0)
+opt('pix-chase', 1, 'Step every', steps(['1/4 beat', '1/2 beat', '1 beat', '2 beats', '1 bar', '1/2 second', '1 second', '2 seconds'], 7.99), 2)
+opt('pix-chase', 2, 'Panel order', steps(['Row by row', 'Column by column', 'Snake rows', 'Snake columns'], 3.99), 0)
+opt('pix-chase', 4, 'Grid starts at', GRID_FROM, 0)
+opt('pix-grid', 0, 'Grid starts at', GRID_FROM, 0)
+opt('pix-grid', 1, 'Line colour', steps(['White', 'Red', 'Green', 'Blue', 'Yellow', 'Cyan', 'Magenta'], 6.99), 0)
+opt('pix-grid', 2, 'Line width', steps(['1 pixel', '2 pixels', '3 pixels', '4 pixels'], 3.99), 0)
+tog('pix-grid', 3, 'Panel numbers'); tog('pix-grid', 4, 'Slice names'); tog('pix-grid', 5, 'Circle and diagonals')
+opt('pix-solid', 0, 'Colour', steps(['Red', 'Green', 'Blue', 'White', 'Grey 50%', 'Black', 'Cyan', 'Magenta', 'Yellow', 'Cycle through all'], 9.99), 0)
+opt('pix-solid', 2, 'Cycle every', steps(['1 second', '2 seconds', '5 seconds', '1 beat', '1 bar'], 4.99), 1)
+tog('pix-solid', 3, 'Slice names'); tog('pix-solid', 4, 'Outline')
+
 # IM Round Cut (blend mode)
 opt('blend-roundcut', 0, 'Match border', steps(['Slice Trace', 'Halo Glass Frame', 'Halo Aurora', 'Halo Corners', 'Chrome Ribbon', 'Bulb Marquee'], 5.99), 0)
 lab('blend-roundcut', 1, 'Inset (Glass Frame: Width)')
@@ -318,6 +341,7 @@ def flags_for(body):
     if 'hist(' in body or 'hist4(' in body or 'uHist' in body: f.append('IM_HISTORY')
     if 'uText' in body: f.append('IM_TEXT')
     if 'uGlyph' in body: f.append('IM_GLYPH')
+    if 'uFont' in body: f.append('IM_FONT')
     if 'uSrc2' in body or 'TB(' in body: f.append('IM_SECOND')
     return ' | '.join(f) if f else '0'
 
@@ -468,7 +492,9 @@ with open(os.path.join(DOCS, 'CONTROLS.md'), 'w') as f:
             'one on/off switch per slice, a **Hue / Saturation / Brightness** colour picker and **Thickness**. IM Type Source and '
             'IM Caustics Src have **Slice layout**, the slice switches and the colour picker. See [SLICES.md](SLICES.md).\n\n'
             'The Pop Cola plugins (all names start with **CCP**) also have a **Brand colours** group: **Main colour** and '
-            '**Accent colour** pickers. See [POP-COLA.md](POP-COLA.md).\n')
+            '**Accent colour** pickers. See [POP-COLA.md](POP-COLA.md).\n\n'
+            'IM Pixel Map also has **Panel size (pixels)** (type it, like `128 x 128`), **Slice layout** and **Layout file**. It always '
+            'draws at full size, so it has no Quality or Beat punch. See [PIXEL-MAP.md](PIXEL-MAP.md).\n')
     last = None
     for fname, fid, aname, kind, desc, styles in FAMILIES:
         d = re.sub(r'^IMMINENCE[^:]*: ', '', desc); d = d[:1].upper() + d[1:]

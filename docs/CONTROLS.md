@@ -6,6 +6,8 @@ The border plugins (IM Slice Trace, IM Halo, IM Borders and their sources) also 
 
 The Pop Cola plugins (all names start with **CCP**) also have a **Brand colours** group: **Main colour** and **Accent colour** pickers. See [POP-COLA.md](POP-COLA.md).
 
+IM Pixel Map also has **Panel size (pixels)** (type it, like `128 x 128`), **Slice layout** and **Layout file**. It always draws at full size, so it has no Quality or Beat punch. See [PIXEL-MAP.md](PIXEL-MAP.md).
+
 ## IM Slice Trace
 
 Liquid light borders for every LED slice.
@@ -433,6 +435,19 @@ A shockwave ring bends the picture and brings in the new clip.
 
 - **What it does**: Transition: a shockwave bursts from one point. The ring bends the picture with a colour fringe and sprays droplets, and the new clip is inside it.  
   _Controls:_ Centre X, Centre Y, Ring glow, Refraction, Spray, Palette (Brand colours (pickers) / Green-white-green / Orange / Apple / Berries / Gold and red)
+
+## IM Pixel Map
+
+A test picture for every slice of your Advanced Output, with its real LED size, the panel grid, panel numbers, names, a chaser, grid lines and solid colours.
+
+- **Pixel Map**: A test picture for every slice of your Advanced Output: its own colour, LED panels in a checkerboard with a grid and a number on every panel (row letter + column, like B12), the slice name, its real LED size, a circle and corner-to-corner lines. If the circle is round and every line is straight and unbroken on the real screens, the mapping is right.  
+  _Controls:_ Grid starts at (Slice corner / Output 0,0), Panel numbers (on/off), Slice names (on/off), Circle and diagonals (on/off), Moving line (on/off), Brightness, Colours (One colour per slice / Grey), Details (on/off)
+- **Chaser**: Lights the slices up one after another in order, or the panels inside every slice one by one, in time with the beat or every few seconds. Shows at a glance which slice is which, and the order the panels are wired in.  
+  _Controls:_ Chase (Slices / Panels), Step every (1/4 beat / 1/2 beat / 1 beat / 2 beats / 1 bar / 1/2 second / 1 second / 2 seconds), Panel order (Row by row / Column by column / Snake rows / Snake columns), Trail, Grid starts at (Slice corner / Output 0,0), Brightness
+- **Grid Lines**: Clean lines on black: the panel grid, the slice edges, a circle and corner-to-corner lines, with panel numbers and slice names. Best for lining up seams, projector edges and screen positions.  
+  _Controls:_ Grid starts at (Slice corner / Output 0,0), Line colour (White / Red / Green / Blue / Yellow / Cyan / Magenta), Line width (1 pixel / 2 pixels / 3 pixels / 4 pixels), Panel numbers (on/off), Slice names (on/off), Circle and diagonals (on/off)
+- **Solid Colour**: Fills every slice with one pure colour: red, green, blue, white, grey, black, cyan, magenta or yellow, or cycles through them. Walk the screens and look for dead, stuck or dim pixels and panels that do not match.  
+  _Controls:_ Colour (Red / Green / Blue / White / Grey 50% / Black / Cyan / Magenta / Yellow / Cycle through all), Level, Cycle every (1 second / 2 seconds / 5 seconds / 1 beat / 1 bar), Slice names (on/off), Outline (on/off)
 
 ## IM Color Engine
 

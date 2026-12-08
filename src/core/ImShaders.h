@@ -166,7 +166,9 @@ void main()
 	else if( uKind < 1.5 )
 	{
 		col   = fx.rgb;
-		alpha = uOpaque > .5 ? 1.0 : clamp( max( max( fx.r, fx.g ), fx.b ) * 2.0, 0.0, 1.0 );
+		// sources that compute their own coverage (IM Pixel Map: the slices) use it; others glow out of the dark
+		alpha = uOpaque > .5 ? 1.0 : uFxAlpha > .5 ? clamp( fx.a, 0.0, 1.0 ) : clamp( max( max( fx.r, fx.g ), fx.b ) * 2.0, 0.0, 1.0 );
+		col   = min( col, vec3( alpha ) );
 	}
 	else
 	{

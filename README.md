@@ -1,6 +1,6 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-42 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
+43 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
 content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects, transitions and a brand-colour drinks launch pack. Every effect follows
 Arena's BPM.
@@ -47,6 +47,7 @@ Arena's BPM.
 | **IM Echo** | Effect: feedback trails | Tunnel, Kaleido, Vortex, Stutter |
 | **IM Melt** | Effect: liquid feedback | Paint, Drip, Marble, Inferno |
 | **IM Time** | Effect: time tricks | Slit Scan, RGB Time Split, Time Tiles |
+| **IM Pixel Map** | Source: a test picture in every Advanced Output slice with its real LED size, numbered panels (128 x 128 to start, type your own), names, circle and lines. See [docs/PIXEL-MAP.md](docs/PIXEL-MAP.md) | Pixel Map, Chaser, Grid Lines, Solid Colour |
 | **IM Round Cut** | Blend mode: put it on your border layer; everything below is cut to the same rounded shape | one |
 | **IM Liquid Wipe**, **IM Flash Burn**, **IM Whip Zoom**, **IM Slice Slide**, **IM Smoke Reveal**, **IM Pixel Stream**, **IM Halo Iris**, **IM Cube Turn**, **IM Glow Dissolve**, **IM Spectrum**, **IM Carousel**, **CCP Fizz Burst** | Transitions | one each |
 | **CCP Bubble Pop**, **CCP Cola Pour**, **CCP Frost Wipe**, **CCP Fizz Away**, **CCP Twist Off**, **CCP Pop Shock** | Transitions: the Pop Cola launch set, in your brand colours | one each |
@@ -59,7 +60,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 42 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 43 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.

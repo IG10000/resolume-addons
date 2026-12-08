@@ -164,6 +164,7 @@ kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-b
           <label class="tlabel" for="slColor">Colour</label><input id="slColor" type="color" value="#ffffff">
           <label class="tlabel" for="slThick">Thickness</label><input id="slThick" type="range" min="0" max="1" step="0.001" value="0.5">
           <button id="slMask" aria-pressed="false" title="Show the effect only inside the selected slices">Only inside slices</button>
+          <label class="tlabel" for="pxPanel">Panel size (Pixel Map)</label><input id="pxPanel" type="text" value="128 x 128" maxlength="16" spellcheck="false" style="width:8em">
         </div>
         <div class="row">
           <span class="tlabel">Brand colours (Pop Cola pack)</span>
@@ -1283,6 +1284,151 @@ vec3 enhance(vec2 uv){
 }
 vec3 fx(vec2 uv){return enhance(uv);}
 `;
+// IM Pixel Map: every slice of the Advanced Output with its real LED size, panels, numbers and names.
+// uPix row i = slice i (packPixmap here, imslice::PackPixmap in the plugins). texel 0-1: the 4 input corners (uv).
+// texel 2: output width, height (LED pixels), output x, y. texel 3: box (uv). texel 4: shape points, hue, number,
+// LED pixels per composition pixel. texel 5: text lengths, on. texels 6-69: shape points. 70-77 name, 78-85 size,
+// 86-93 details (4 characters per texel). uFont: 8 x 8 letter sheet, space to underscore.
+const PIX_LIB = `
+uniform sampler2D uPix;
+uniform sampler2D uFont;
+uniform float uPixN;
+uniform vec2 uPanel;
+uniform vec2 uPixComp;
+vec4 pxT(int x,int r){return texelFetch(uPix,ivec2(x,r),0);}
+float pxCr(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
+// where p sits inside the four-corner shape a b c d: x along a->b, y along a->d (0..1 inside)
+vec2 pxInv(vec2 p,vec2 a,vec2 b,vec2 c,vec2 d){
+  vec2 e=b-a,f=d-a,g=a-b+c-d,h=p-a;
+  float k2=pxCr(g,f),k1=pxCr(e,f)+pxCr(h,g),k0=pxCr(h,e);
+  float v;
+  if(abs(k2)<1e-5*abs(k1)+1e-14)v=-k0/(abs(k1)<1e-14?1e-14:k1);
+  else{
+    float w=k1*k1-4.*k0*k2;if(w<0.)return vec2(-1.);w=sqrt(w);
+    float v1=(-k1-w)/(2.*k2),v2=(-k1+w)/(2.*k2);
+    v=abs(v1-.5)<abs(v2-.5)?v1:v2;
+  }
+  vec2 den=e+g*v;
+  return vec2(dot(h-f*v,den)/max(dot(den,den),1e-14),v);
+}
+bool pxPoly(int r,int n,vec2 p){
+  bool ins=false;vec2 a=pxT(5+n,r).xy;
+  for(int j=0;j<64;j++){
+    if(j>=n)break;
+    vec2 b=pxT(6+j,r).xy;
+    if((a.y>p.y)!=(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)ins=!ins;
+    a=b;
+  }
+  return ins;
+}
+float pxPolyDist(int r,int n,vec2 p){
+  vec2 P=p*uPixComp,a=pxT(5+n,r).xy*uPixComp;float m=1e9;
+  for(int j=0;j<64;j++){
+    if(j>=n)break;
+    vec2 b=pxT(6+j,r).xy*uPixComp;vec2 e=b-a,w=P-a;
+    m=min(m,length(w-e*clamp(dot(w,e)/max(dot(e,e),1e-9),0.,1.)));
+    a=b;
+  }
+  return m;
+}
+// one slice under this pixel: its index (-1: none), size S and position q in LED pixels (y down from its first corner),
+// output position o, LED pixels per screen pixel pw, distance to its edge, colour, number and text lengths
+struct PxS{int i;vec2 S;vec2 q;vec2 o;float pw;float edge;float hue;float num;vec4 len;};
+PxS pxGet(vec2 uv){
+  PxS s;s.i=-1;s.S=vec2(1.);s.q=vec2(0.);s.o=vec2(0.);s.pw=1.;s.edge=0.;s.hue=0.;s.num=0.;s.len=vec4(0.);
+  int n=int(uPixN+.5);
+  for(int i=0;i<64;i++){
+    if(i>=n)break;
+    vec4 b=pxT(3,i);
+    if(uv.x<b.x||uv.y<b.y||uv.x>b.z||uv.y>b.w)continue;
+    vec4 q0=pxT(0,i),q1=pxT(1,i),h=pxT(4,i);
+    vec2 st=pxInv(uv,q0.xy,q0.zw,q1.xy,q1.zw);
+    int np=int(h.x+.5);
+    bool ins=np>2?pxPoly(i,np,uv):(st.x>=0.&&st.y>=0.&&st.x<=1.&&st.y<=1.);
+    if(!ins)continue;
+    vec4 t2=pxT(2,i);
+    s.i=i;s.S=t2.xy;s.o=t2.zw;s.q=clamp(st,0.,1.)*s.S;s.hue=h.y;s.num=h.z;s.len=pxT(5,i);
+    s.pw=max(h.w*.5*(uPixComp.x/uRes.x+uPixComp.y/uRes.y),1e-3);
+    s.edge=np>2?pxPolyDist(i,np,uv)*h.w:min(min(s.q.x,s.S.x-s.q.x),min(s.q.y,s.S.y-s.q.y));
+    return s;
+  }
+  return s;
+}
+// a line of half width hw (LED pixels) at distance d, never thinner than one screen pixel
+float pxL(float d,float hw,float pw){return clamp((max(hw,pw*.5)-d)/pw+.5,0.,1.);}
+// one character (code 32..95) at f (0..1 across, 0..1 bottom to top) of a line hh LED pixels tall
+float pxGlyph(float code,vec2 f,float hh,float pw){
+  int k=int(code+.5)-32;if(k<=0||k>63)return 0.;
+  vec2 uv=vec2((float(k-(k/8)*8)+.5+(f.x-.5)*.62)/8.,(7.-float(k/8)+f.y)/8.);
+  float a=textureLod(uFont,uv,log2(max(128.*pw/hh,1.))).r;
+  return smoothstep(.22,.78,a);
+}
+// text box of n characters centred at c, line height hh; l = where q is in it (characters across, 0..1 up)
+bool pxBox(float n,vec2 q,vec2 c,float hh,float pw,out vec2 l){
+  l=vec2((q.x-c.x)/(.62*hh)+n*.5,(c.y-q.y)/hh+.5);
+  return hh>pw*5.&&n>.5&&l.x>=0.&&l.x<n&&l.y>=0.&&l.y<=1.;
+}
+// a line of the slice's text (t0 = 70 name, 78 size, 86 details)
+float pxStr(int r,int t0,float n,vec2 q,vec2 c,float hh,float pw){
+  vec2 l;if(!pxBox(n,q,c,hh,pw,l))return 0.;
+  int k=int(l.x);vec4 t=pxT(t0+k/4,r);
+  return pxGlyph(t[k-(k/4)*4],vec2(fract(l.x),l.y),hh,pw);
+}
+// a tag like B12 (row letters, then a number) or just a number (row < 0)
+float pxTag(float row,float num,vec2 q,vec2 c,float hh,float pw){
+  float nl=row<0.?0.:row<26.?1.:2.;
+  float nd=num<10.?1.:num<100.?2.:num<1000.?3.:4.;
+  vec2 l;if(!pxBox(nl+nd,q,c,hh,pw,l))return 0.;
+  float k=floor(l.x),code;
+  if(k<nl)code=nl<1.5?65.+row:(k<.5?64.+floor(row/26.):65.+mod(row,26.));
+  else code=48.+mod(floor(num/pow(10.,nd-1.-(k-nl))+1e-3),10.);
+  return pxGlyph(code,vec2(fract(l.x),l.y),hh,pw);
+}
+// panels: which one (pan), where in it (f), first panel of the slice (p0) and how many across and down (np)
+void pxPanels(PxS s,bool fromOutput,out vec2 pan,out vec2 f,out vec2 p0,out vec2 np){
+  vec2 o=fromOutput?s.o:vec2(0.);vec2 g=s.q+o;
+  pan=floor(g/uPanel);f=g-pan*uPanel;
+  p0=floor((o+.01)/uPanel);np=max(ceil((o+s.S-.01)/uPanel)-p0,1.);
+}
+float pxPanelLine(vec2 f,float pw){return pxL(min(min(f.x,uPanel.x-f.x),min(f.y,uPanel.y-f.y)),.5,pw);}
+// circle, corner-to-corner lines and centre cross: round and straight only when the mapping is right
+float pxGuides(PxS s){
+  vec2 S=s.S,q=s.q;
+  float g=pxL(abs(length(q-S*.5)-(min(S.x,S.y)*.5-2.)),1.,s.pw);
+  float d1=abs(pxCr(q,S))/length(S),d2=abs(pxCr(q-vec2(S.x,0.),vec2(-S.x,S.y)))/length(S);
+  g=max(g,pxL(min(d1,d2),.75,s.pw)*.8);
+  vec2 dc=abs(q-S*.5);float arm=min(S.x,S.y)*.08;
+  g=max(g,pxL(min(dc.x<arm?dc.y:1e9,dc.y<arm?dc.x:1e9),1.,s.pw));
+  return g;
+}
+// name, size and details in the middle on a dark plate: x name, y size, z details, w plate
+vec4 pxPlate(PxS s,bool info,float scale){
+  float ln=max(s.len.x,5.),ls=max(s.len.y,5.),li=max(s.len.z,5.),W=s.S.x*.86;
+  float hn=min(s.S.y*.15*scale,W/(ln*.62));
+  float hs=min(hn*.62,W/(ls*.62));
+  float hi=info?min(hn*.36,W/(li*.62)):0.;
+  float gap=hn*.14,tot=hn+gap+hs+(info?gap+hi:0.);
+  vec2 c=s.S*.5;float top=c.y-tot*.5;
+  float wm=max(max(s.len.x*.62*hn,s.len.y*.62*hs),info?s.len.z*.62*hi:0.);
+  vec2 hb=vec2(wm*.5+hn*.4,tot*.5+hn*.3);
+  float plate=step(abs(s.q.x-c.x),hb.x)*step(abs(s.q.y-c.y),hb.y);
+  return vec4(pxStr(s.i,70,s.len.x,s.q,vec2(c.x,top+hn*.5),hn,s.pw),
+              pxStr(s.i,78,s.len.y,s.q,vec2(c.x,top+hn+gap+hs*.5),hs,s.pw),
+              info?pxStr(s.i,86,s.len.z,s.q,vec2(c.x,top+hn+gap+hs+gap+hi*.5),hi,s.pw):0.,plate);
+}
+// the slice number in a box at its first corner (top left when the slice is the right way up)
+vec3 pxCorner(PxS s,vec3 c,vec3 box,vec3 ink){
+  float hh=clamp(min(s.S.x,s.S.y)*.1,12.,200.);
+  float nd=s.num<10.?1.:2.;
+  vec2 lo=vec2(hh*.3),hi=lo+vec2(nd*.62*hh+hh*.5,hh*1.05);
+  if(s.q.x>lo.x&&s.q.y>lo.y&&s.q.x<hi.x&&s.q.y<hi.y)c=mix(box,ink,pxTag(-1.,s.num,s.q,(lo+hi)*.5,hh,s.pw));
+  return c;
+}
+// a thin line sweeping across the whole picture every 5 seconds: shows tearing or a late screen at once
+float pxSweep(vec2 uv){return clamp(2.-abs(uv.x-tmod(.2,1.))*uRes.x,0.,1.);}
+float pxCover(PxS s){return clamp(s.edge/s.pw+.5,0.,1.);}
+`;
+
 const EFFECTS = [
 /* ---------- IM Color Engine v2 ---------- */
 { id:'eng-auto', name:'Engine · Auto Master', cat:'Engine', isNew:true, linear:true,
@@ -4099,6 +4245,123 @@ vec3 fx(vec2 uv){
   lin=chromaSafe(lin,1.+uP5*1.3,1.);
   lin+=chromaSafe(g,1.4,1.)*uP0*3.*(1.+kick()*.35)+max(halo-th*th,0.)*uP3*.8;
   return toGam(filmic(lin*1.05));
+}`},
+{ id:'pix-map', name:'Pixel Map', cat:'Pixel Map', isNew:true,
+  desc:'A test picture for every slice of your Advanced Output: its own colour, LED panels in a checkerboard with a grid and a number on every panel (row letter + column, like B12), the slice name, its real LED size, a circle and corner-to-corner lines. If the circle is round and every line is straight and unbroken on the real screens, the mapping is right.',
+  params:[['Grid starts at',.25],['Panel numbers',1],['Slice names',1],['Circle and diagonals',1],['Moving line',1],['Brightness',1],['Colours',.25],['Details',1]],
+  glsl: PIX_LIB + `
+vec3 fx(vec2 uv){
+  PxS s=pxGet(uv);
+  if(s.i<0){gA=0.;return vec3(0.);}
+  gA=pxCover(s);
+  vec2 pan,f,p0,np;pxPanels(s,uP0>.5,pan,f,p0,np);
+  vec3 base=uP6>.5?vec3(.42):hsv(s.hue,.72,.66);
+  vec3 c=base*(mod(pan.x+pan.y,2.)>.5?.55:1.);
+  c=mix(c,vec3(.95),pxPanelLine(f,s.pw)*.85);
+  if(uP1>.5){
+    vec2 pc=(pan+.5)*uPanel-(uP0>.5?s.o:vec2(0.));
+    c=mix(c,vec3(1.),pxTag(pan.y,pan.x+1.,s.q,pc,min(uPanel.x,uPanel.y)*.2,s.pw)*.92);
+  }
+  if(uP3>.5)c=mix(c,vec3(1.),pxGuides(s)*.8);
+  if(uP2>.5){
+    vec4 t=pxPlate(s,uP7>.5,1.);
+    c=mix(c,vec3(0.),t.w*.8);
+    c=mix(c,vec3(1.),t.x);c=mix(c,hsv(s.hue,.35,1.),t.y);c=mix(c,vec3(.8),t.z);
+  }
+  c=pxCorner(s,c,hsv(s.hue,.55,1.),vec3(0.));
+  c=mix(c,vec3(1.),pxL(s.edge,1.5,s.pw));
+  if(uP4>.5)c=mix(c,vec3(1.),pxSweep(uv));
+  return c*uP5*gA;
+}`},
+{ id:'pix-chase', name:'Chaser', cat:'Pixel Map', isNew:true,
+  desc:'Lights the slices up one after another in order, or the panels inside every slice one by one, in time with the beat or every few seconds. Shows at a glance which slice is which, and the order the panels are wired in.',
+  params:[['Chase',.25],['Step every',.31],['Panel order',.125],['Trail',.35],['Grid starts at',.25],['Brightness',1]],
+  glsl: PIX_LIB + `
+vec3 fx(vec2 uv){
+  PxS s=pxGet(uv);
+  if(s.i<0){gA=0.;return vec3(0.);}
+  gA=pxCover(s);
+  vec2 pan,f,p0,np;pxPanels(s,uP4>.5,pan,f,p0,np);
+  int k=int(floor(uP1*7.99));
+  float rb=k==0?.25:k==1?.5:k==2?1.:k==3?2.:4.,rs=k==5?.5:k==6?1.:2.;
+  float stp=k<5?floor(uBeats/rb+1e-4):floor((uTimeHi+uTimeLo)/rs);
+  bool panels=uP0>.5;
+  float N,idx;
+  if(!panels){N=max(uPixN,1.);idx=float(s.i);}
+  else{
+    vec2 l=pan-p0;N=np.x*np.y;int o=int(floor(uP2*3.99));
+    if(o==0)idx=l.y*np.x+l.x;
+    else if(o==1)idx=l.x*np.y+l.y;
+    else if(o==2)idx=l.y*np.x+(mod(l.y,2.)>.5?np.x-1.-l.x:l.x);
+    else idx=l.x*np.y+(mod(l.x,2.)>.5?np.y-1.-l.y:l.y);
+  }
+  float age=mod(mod(stp,N)-idx+N,N);
+  float lit=age<.5?1.:uP3*pow(.6,age-1.);
+  vec3 col=hsv(s.hue,.72,1.);
+  vec3 c=mix(vec3(.04),col,lit);
+  c=mix(c,vec3(1.),pxPanelLine(f,s.pw)*mix(.2,.9,lit));
+  if(panels){
+    vec2 pc=(pan+.5)*uPanel-(uP4>.5?s.o:vec2(0.));
+    c=mix(c,vec3(0.),pxTag(pan.y,pan.x+1.,s.q,pc,min(uPanel.x,uPanel.y)*.3,s.pw)*step(.5,lit));
+  }else if(lit>.5){
+    vec4 t=pxPlate(s,false,1.3);
+    c=mix(c,vec3(0.),t.w*.75);c=mix(c,vec3(1.),max(t.x,t.y));
+  }
+  c=pxCorner(s,c,mix(vec3(.25),hsv(s.hue,.55,1.),max(lit,.35)),vec3(0.));
+  c=mix(c,vec3(1.),pxL(s.edge,1.5,s.pw)*mix(.5,1.,lit));
+  return c*uP5*gA;
+}`},
+{ id:'pix-grid', name:'Grid Lines', cat:'Pixel Map', isNew:true,
+  desc:'Clean lines on black: the panel grid, the slice edges, a circle and corner-to-corner lines, with panel numbers and slice names. Best for lining up seams, projector edges and screen positions.',
+  params:[['Grid starts at',.25],['Line colour',.07],['Line width',.125],['Panel numbers',1],['Slice names',1],['Circle and diagonals',1]],
+  glsl: PIX_LIB + `
+vec3 fx(vec2 uv){
+  PxS s=pxGet(uv);
+  if(s.i<0){gA=0.;return vec3(0.);}
+  gA=pxCover(s);
+  int lc=int(floor(uP1*6.99));
+  vec3 L=lc==0?vec3(1.):lc==1?vec3(1.,0.,0.):lc==2?vec3(0.,1.,0.):lc==3?vec3(0.,0.,1.):lc==4?vec3(1.,1.,0.):lc==5?vec3(0.,1.,1.):vec3(1.,0.,1.);
+  float hw=(floor(uP2*3.99)+1.)*.5;
+  vec2 pan,f,p0,np;pxPanels(s,uP0>.5,pan,f,p0,np);
+  float m=pxL(min(min(f.x,uPanel.x-f.x),min(f.y,uPanel.y-f.y)),hw,s.pw);
+  m=max(m,pxL(s.edge,hw*2.,s.pw));
+  if(uP3>.5){
+    vec2 pc=(pan+.5)*uPanel-(uP0>.5?s.o:vec2(0.));
+    m=max(m,pxTag(pan.y,pan.x+1.,s.q,pc,min(uPanel.x,uPanel.y)*.2,s.pw)*.8);
+  }
+  if(uP5>.5)m=max(m,pxGuides(s)*.9);
+  if(uP4>.5){vec4 t=pxPlate(s,true,1.);m=max(m*(1.-t.w),max(max(t.x,t.y),t.z*.8));}
+  vec3 c=L*m;
+  c=pxCorner(s,c,L,vec3(0.));
+  return c*gA;
+}`},
+{ id:'pix-solid', name:'Solid Colour', cat:'Pixel Map', isNew:true,
+  desc:'Fills every slice with one pure colour: red, green, blue, white, grey, black, cyan, magenta or yellow, or cycles through them. Walk the screens and look for dead, stuck or dim pixels and panels that do not match.',
+  params:[['Colour',.05],['Level',1],['Cycle every',.3],['Slice names',0],['Outline',0]],
+  glsl: PIX_LIB + `
+vec3 pxSolid(int k){
+  return k==0?vec3(1.,0.,0.):k==1?vec3(0.,1.,0.):k==2?vec3(0.,0.,1.):k==3?vec3(1.):k==4?vec3(.5):k==5?vec3(0.):
+         k==6?vec3(0.,1.,1.):k==7?vec3(1.,0.,1.):vec3(1.,1.,0.);
+}
+vec3 fx(vec2 uv){
+  PxS s=pxGet(uv);
+  if(s.i<0){gA=0.;return vec3(0.);}
+  gA=pxCover(s);
+  int k=int(floor(uP0*9.99));
+  if(k==9){
+    int r=int(floor(uP2*4.99));
+    float stp=r<3?floor((uTimeHi+uTimeLo)/(r==0?1.:r==1?2.:5.)):floor(uBeats/(r==3?1.:4.)+1e-4);
+    int j=int(mod(stp,8.));
+    k=j==0?0:j==1?1:j==2?2:j==3?3:j==4?6:j==5?7:j==6?8:4;
+  }
+  vec3 c=pxSolid(k)*uP1;
+  vec3 ink=luma(c)>.35?vec3(0.):vec3(1.);
+  if(uP4>.5)c=mix(c,ink,pxL(s.edge,1.,s.pw));
+  if(uP3>.5){
+    float hh=min(s.S.y*.08,s.S.x*.8/(max(s.len.x,5.)*.62));
+    c=mix(c,ink,pxStr(s.i,70,s.len.x,s.q,s.S*.5,hh,s.pw));
+  }
+  return c*gA;
 }`}
 ];
 const CAT_ORDER=['Engine','Enhance','Before','Pinnacle','Aura','Blend','Transitions','Borders','Overlays','Masks','Type','Stylize','Feedback','Time'];
@@ -4125,7 +4388,7 @@ function sh(type, srcText){
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error(log); }
   return s;
 }
-const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes','uHN','uBrandA','uBrandB','uTimeHi','uTimeLo'];
+const UNIFORMS = ['uSrc','uPrev','uText','uClip','uRes','uTime','uBeat','uBeats','uClipAspect','uP0','uP1','uP2','uP3','uP4','uP5','uHist','uHead','uGlyph','uP6','uP7','uP8','uP9','uP10','uP11','uFPB','uSrc2','uSlices','uLayout','uSliceN','uThickLog','uTintInv','uSliceMask','uP12','uP13','uP14','uP15','uDT','uFresh','uRefH','uSrcRes','uHN','uBrandA','uBrandB','uTimeHi','uTimeLo','uPix','uFont','uPixN','uPanel','uPixComp'];
 const cache = new Map();
 function program(key, body, main){
   if (cache.has(key)) return cache.get(key);
@@ -4316,7 +4579,7 @@ function uploadClip(el){
 
 /* ---------- slice layout: read an Advanced Output preset (.xml) and turn every slice into an outline ---------- */
 // The same steps run inside the plugins (src/core/ImSlices.cpp), so the page and Arena draw the same shapes.
-const SL_ROWS = 16, SL_W = 82, SL_MAXP = 64;
+const SL_ROWS = 16, SL_W = 82, SL_MAXP = 64, PX_ROWS = 64, PX_W = 96;
 function parseLayoutXml(text){
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('This file is not a readable XML file.');
@@ -4336,16 +4599,21 @@ function parseLayoutXml(text){
         if (p.getAttribute('name') === 'Enabled') enabled = p.getAttribute('value') !== '0';
       });
       let shape = [...el.children].find(c => c.tagName === 'InputContour');
+      const contour = !!shape;
       shape = shape ? [...shape.children].find(c => c.tagName === 'points') : [...el.children].find(c => c.tagName === 'InputRect');
       if (!shape) return;
-      const pts = [...shape.children].filter(v => v.tagName === 'v').map(v => [parseFloat(v.getAttribute('x')), parseFloat(v.getAttribute('y'))]);
-      if (pts.length >= 3) slices.push({ name, screen, enabled, pts });
+      const vs = n => n ? [...n.children].filter(v => v.tagName === 'v').map(v => [parseFloat(v.getAttribute('x')), parseFloat(v.getAttribute('y'))]) : [];
+      const pts = vs(shape);
+      let inRect = vs([...el.children].find(c => c.tagName === 'InputRect')), outRect = vs([...el.children].find(c => c.tagName === 'OutputRect'));
+      if (inRect.length !== 4) inRect = null;
+      if (outRect.length !== 4) outRect = null;
+      if (pts.length >= 3) slices.push({ name, screen, enabled, pts, inRect, outRect, contour });
     });
   });
   if (!slices.length) throw new Error('No slices found in this file.');
   const names = slices.map(s => s.name);
   slices.forEach(s => { if (names.filter(n => n === s.name).length > 1 && s.screen) s.name = s.screen + ' · ' + s.name; });
-  return { W, H, slices: slices.slice(0, SL_ROWS), total: slices.length };
+  return { W, H, slices: slices.slice(0, SL_ROWS), all: slices.slice(0, PX_ROWS), total: slices.length };
 }
 // outline of one slice in picture units (height = 1, centre = 0), rounded corners, starting at the top middle, clockwise
 function sliceOutline(pts, W, H, round){
@@ -4420,6 +4688,102 @@ function updateSliceTex(){
   slice.round = r; slice.dirty = false;
   gl.bindTexture(gl.TEXTURE_2D, slTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SL_W, SL_ROWS, 0, gl.RGBA, gl.FLOAT, packLayout(slice.layout, slice.on, r));
+}
+
+/* ---------- IM Pixel Map: the slice table and the letter sheet (the plugins: imslice::PackPixmap, imtext::RenderFontAtlas) ---------- */
+function pixChars(t){
+  const o = [];
+  for (const ch of t) { let c = ch.codePointAt(0); if (c >= 97 && c <= 122) c -= 32; if (c === 9) c = 32; o.push(c >= 32 && c <= 95 ? c : 63); }
+  if (o.length > 32) { o.length = 32; o[30] = o[31] = 46; }
+  return o;
+}
+function packPixmap(layout, W, H){
+  const data = new Float32Array(PX_W * PX_ROWS * 4);
+  const have = !!(layout && layout.W > 0 && layout.H > 0 && layout.all && layout.all.length);
+  const CW = have ? layout.W : Math.max(1, W), CH = have ? layout.H : Math.max(1, H);
+  const n = have ? Math.min(layout.all.length, PX_ROWS) : 1;
+  const R = Math.round, L = (a, i, j) => Math.hypot(a[j][0] - a[i][0], a[j][1] - a[i][1]);
+  for (let r = 0; r < n; r++) {
+    const sl = have ? layout.all[r] : null, b = r * PX_W * 4;
+    let inq;
+    if (!have) inq = [[0,0],[CW,0],[CW,CH],[0,CH]];
+    else if (sl.inRect) inq = sl.inRect;
+    else { const xs = sl.pts.map(p => p[0]), ys = sl.pts.map(p => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); inq = [[x0,y0],[x1,y0],[x1,y1],[x0,y1]]; }
+    // turn / mirror both corner lists the same way so the first corner is the top left of the OUTPUT (text upright on the LEDs)
+    let outq = have && sl.outRect ? sl.outRect : null;
+    if (outq) {
+      let best = 0, bestScore = -1e30;
+      for (let k = 0; k < 8; k++) {
+        const i0 = k & 3, dir = k < 4 ? 1 : 3, i1 = (i0 + dir) & 3, i3 = (i0 + 4 - dir) & 3;
+        const ax = outq[i1][0] - outq[i0][0], ay = outq[i1][1] - outq[i0][1], bx = outq[i3][0] - outq[i0][0], by = outq[i3][1] - outq[i0][1];
+        const sc = ax / Math.max(Math.hypot(ax, ay), 1e-9) + by / Math.max(Math.hypot(bx, by), 1e-9);
+        if (sc > bestScore + 1e-9) { bestScore = sc; best = k; }
+      }
+      const i0 = best & 3, dir = best < 4 ? 1 : 3, ord = [0, 1, 2, 3].map(j => (i0 + j * dir) & 3);
+      inq = ord.map(j => inq[j]); outq = ord.map(j => outq[j]);
+    }
+    const inW = L(inq, 0, 1), inH = L(inq, 0, 3);
+    let outW = inW, outH = inH, outX = 0, outY = 0;
+    if (outq) { outW = L(outq, 0, 1); outH = L(outq, 0, 3); outX = outq[0][0]; outY = outq[0][1]; }
+    outW = Math.max(1, R(outW)); outH = Math.max(1, R(outH));
+    inq.forEach((p, k) => { data[b + k * 2] = p[0] / CW; data[b + k * 2 + 1] = 1 - p[1] / CH; });
+    data[b + 8] = outW; data[b + 9] = outH; data[b + 10] = R(outX); data[b + 11] = R(outY);
+    let bx0 = 1e30, by0 = 1e30, bx1 = -1e30, by1 = -1e30;
+    const grow = (x, y) => { bx0 = Math.min(bx0, x / CW); bx1 = Math.max(bx1, x / CW); by0 = Math.min(by0, 1 - y / CH); by1 = Math.max(by1, 1 - y / CH); };
+    inq.forEach(p => grow(p[0], p[1]));
+    let np = 0;
+    if (have && sl.contour && sl.pts.length >= 3) {
+      let P = sl.pts.slice();
+      while (P.length > 64) P = P.filter((_, i) => i % 2 === 0);
+      np = P.length;
+      P.forEach((p, j) => { data[b + (6 + j) * 4] = p[0] / CW; data[b + (6 + j) * 4 + 1] = 1 - p[1] / CH; grow(p[0], p[1]); });
+    }
+    data[b + 12] = bx0; data[b + 13] = by0; data[b + 14] = bx1; data[b + 15] = by1;
+    data[b + 16] = np; data[b + 17] = (r * 0.618034 + 0.02) % 1; data[b + 18] = r + 1;
+    data[b + 19] = 0.5 * (outW / Math.max(inW, 1e-6) + outH / Math.max(inH, 1e-6));
+    const texts = [have ? sl.name : 'Composition', outW + ' x ' + outH + ' px',
+      have ? 'In ' + R(inW) + 'x' + R(inH) + ' @ ' + R(inq[0][0]) + ',' + R(inq[0][1]) + (outq ? '  Out @ ' + R(outX) + ',' + R(outY) : '') : 'No slice layout loaded'];
+    texts.forEach((t, k) => { const ch = pixChars(t); ch.forEach((c, i) => { data[b + (70 + k * 8) * 4 + i] = c; }); data[b + 20 + k] = ch.length; });
+    data[b + 23] = (!have || sl.enabled) ? 1 : 0;
+  }
+  return { data, n };
+}
+const pixTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, pixTex);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, PX_W, PX_ROWS, 0, gl.RGBA, gl.FLOAT, new Float32Array(PX_W * PX_ROWS * 4));
+const pix = { n:0, key:'', panel:[128, 128] };
+function updatePixTex(){
+  const key = (slice.layout ? 'L' + slice.layout.W + 'x' + slice.layout.H + ':' + slice.layout.all.length + ':' + slice.dirtyId : 'N') + '/' + W + 'x' + H;
+  if (key === pix.key) return;
+  pix.key = key;
+  const p = packPixmap(slice.layout, W, H); pix.n = p.n;
+  gl.bindTexture(gl.TEXTURE_2D, pixTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, PX_W, PX_ROWS, 0, gl.RGBA, gl.FLOAT, p.data);
+}
+function parsePanel(t){
+  const v = (String(t).match(/\d+(\.\d+)?/g) || []).slice(0, 2).map(parseFloat);
+  const w = v.length ? v[0] : 128, h = v.length > 1 ? v[1] : w;
+  return [Math.max(2, Math.min(8192, w)), Math.max(2, Math.min(8192, h))];
+}
+const fontTex = tex({ mip:true, wrap:gl.CLAMP_TO_EDGE });
+function drawFont(){
+  const S = 128, fc = document.createElement('canvas'); fc.width = fc.height = S * 8;
+  const c = fc.getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, S * 8, S * 8);
+  const fam = 'Consolas, "DejaVu Sans Mono", "JetBrains Mono", ui-monospace, Menlo, monospace';
+  c.font = `bold 100px ${fam}`;
+  const cap = c.measureText('H').actualBoundingBoxAscent || 72, adv = c.measureText('M').width || 60;
+  const size = 100 * Math.min(S * 0.61 / cap, S * 0.62 / adv);
+  c.font = `bold ${size}px ${fam}`; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const capS = cap * size / 100;
+  for (let k = 0; k < 64; k++) c.fillText(String.fromCharCode(32 + k), (k % 8) * S + S / 2, Math.floor(k / 8) * S + S / 2 + capS / 2);
+  gl.bindTexture(gl.TEXTURE_2D, fontTex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, fc);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.generateMipmap(gl.TEXTURE_2D);
 }
 
 /* ---------- state ---------- */
@@ -4539,7 +4903,7 @@ function renderSliceChips(){
   });
 }
 function setLayout(lay, name){
-  slice.layout = lay; slice.on = lay ? lay.slices.map(s => s.enabled) : []; slice.dirty = true;
+  slice.layout = lay; slice.on = lay ? lay.slices.map(s => s.enabled) : []; slice.dirty = true; slice.dirtyId = (slice.dirtyId || 0) + 1;
   $('slClear').hidden = !lay;
   $('monitor').style.aspectRatio = lay ? (lay.W + ' / ' + lay.H) : '';
   $('slStat').textContent = lay ? name + ' · ' + lay.W + ' × ' + lay.H + ' · ' + lay.slices.length + ' slices' + (lay.total > lay.slices.length ? ' (first 16 of ' + lay.total + ')' : '') : 'No layout: borders use equal columns';
@@ -4555,6 +4919,7 @@ $('slFile').addEventListener('change', ev => {
 ['A','B'].forEach(k => $('br' + k).addEventListener('input', () => { const v = $('br' + k).value; brand[k.toLowerCase()] = [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16) / 255); }));
 $('slColor').addEventListener('input', () => { const v = $('slColor').value; slice.tint = [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16) / 255); });
 $('slThick').addEventListener('input', () => { slice.thick = parseFloat($('slThick').value); });
+$('pxPanel').addEventListener('input', () => { pix.panel = parsePanel($('pxPanel').value); });
 $('slMask').addEventListener('click', () => { slice.mask = !slice.mask; $('slMask').setAttribute('aria-pressed', String(slice.mask)); });
 const dots = [...document.querySelectorAll('#beatDots i')];
 let splitOn = false, splitX = 0.5;
@@ -4606,6 +4971,12 @@ function draw(prog, target, srcT, prevT, params, opt){
   const fxDraw = !!(params && params.length > 1);
   gl.uniform3f(L.uTintInv, fxDraw ? 1 - slice.tint[0] : 0, fxDraw ? 1 - slice.tint[1] : 0, fxDraw ? 1 - slice.tint[2] : 0);
   gl.uniform1f(L.uSliceMask, fxDraw && slice.mask ? 1 : 0);
+  if (L.uPix) {
+    gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, pixTex); gl.uniform1i(L.uPix, 14);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, fontTex); gl.uniform1i(L.uFont, 15);
+    gl.uniform1f(L.uPixN, pix.n); gl.uniform2f(L.uPanel, pix.panel[0], pix.panel[1]);
+    gl.uniform2f(L.uPixComp, slice.layout ? slice.layout.W : W, slice.layout ? slice.layout.H : H);
+  }
   (opt.inputs || []).forEach(([name, t], k) => { gl.activeTexture(gl.TEXTURE8 + k); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(dynLoc(prog, name), 8 + k); });
   gl.activeTexture(gl.TEXTURE0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -4653,6 +5024,7 @@ function frame(now){
     gl.bindTexture(gl.TEXTURE_2D, srcTex2); gl.generateMipmap(gl.TEXTURE_2D);
   }
   updateSliceTex();
+  updatePixTex();
   const prog = state.bypass ? program('copy', COPY) : program('fx:' + e.id, samplerDecls(e.inputs) + e.glsl);
   if (state.bypass || !e.linear) draw(prog, outFbo[cur], srcTex, outTex[1 - cur], state.params[e.id]);
   else {
@@ -4675,9 +5047,11 @@ select(0);
 setPaused(state.paused);
 drawWord('PULSE');
 drawGlyphs();
+drawFont();
 if (document.fonts && document.fonts.load) {
   document.fonts.load('900 200px Unbounded').then(() => drawWord($('word').value.trim() || 'PULSE')).catch(() => {});
   document.fonts.load('500 50px "JetBrains Mono"').then(drawGlyphs).catch(() => {});
+  document.fonts.load('bold 100px "JetBrains Mono"').then(drawFont).catch(() => {});
 }
 // warm up the rest of the shaders in idle time so switching is instant
 let warm = 0;
@@ -4686,7 +5060,7 @@ function warmup(){
   else { program('src:type', SOURCES.type); }
 }
 setTimeout(warmup, 400);
-window.__lab = { grab: () => new Promise(res => { state.onFrame = () => { const px = new Uint8Array(canvas.width * canvas.height * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px); res({ w:canvas.width, h:canvas.height, px:Array.from(px) }); }; }), setParams: (id, v) => { state.params[id] = v.slice(); }, setPaused, setLayoutXml: (t, n) => setLayout(parseLayoutXml(t), n || 'layout'), slice,  pack: r => Array.from(packLayout(slice.layout, slice.on, r)), select, setSource, effects: EFFECTS.map(e => e.id), errors, state, setClock: t => { state.clock = t; }, setBrand: (a, b) => { brand.a = a; brand.b = b; } };
+window.__lab = { grab: () => new Promise(res => { state.onFrame = () => { const px = new Uint8Array(canvas.width * canvas.height * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px); res({ w:canvas.width, h:canvas.height, px:Array.from(px) }); }; }), setParams: (id, v) => { state.params[id] = v.slice(); }, setPaused, setLayoutXml: (t, n) => setLayout(parseLayoutXml(t), n || 'layout'), slice,  pack: r => Array.from(packLayout(slice.layout, slice.on, r)), select, setSource, effects: EFFECTS.map(e => e.id), errors, state, setClock: t => { state.clock = t; }, setBrand: (a, b) => { brand.a = a; brand.b = b; }, setPanel: t => { pix.panel = parsePanel(t); }, packPixmap: (w, h) => Array.from(packPixmap(slice.layout, w, h).data) };
 requestAnimationFrame(frame);
 })();
 </script>

@@ -54,8 +54,8 @@ h3{font-size:19px;margin:0 0 6px}
 .g4{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
 .card p{margin:6px 0 0;color:var(--soft)}
-ol.steps{margin:10px 0 0;padding-left:20px;color:var(--soft)}
-ol.steps li{margin:5px 0}
+ol.steps,ul.steps{margin:10px 0 0;padding-left:20px;color:var(--soft)}
+ol.steps li,ul.steps li{margin:5px 0}
 code,.path{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:.92em;background:var(--card2);border:1px solid var(--line);padding:1px 7px;border-radius:7px;color:var(--text)}
 .kind{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 10px;border-radius:999px;border:1px solid currentColor}
 .kind.fx{color:var(--fx)} .kind.src{color:var(--src)} .kind.tr{color:var(--tr)} .kind.bl{color:var(--bl)}
@@ -115,10 +115,10 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 40px;colo
     <h1>The easy guide</h1>
     <p class="lead">What every tool does, where to find it in Arena, and how to use it. Short words, simple steps.</p>
     <div class="stats">
-      <div class="stat"><b>42</b><span>tools in total</span></div>
+      <div class="stat"><b>43</b><span>tools in total</span></div>
       <div class="stat"><b>9</b><span>Pop Cola tools (CCP)</span></div>
       <div class="stat"><b>18</b><span>transitions</span></div>
-      <div class="stat"><b>126</b><span>looks</span></div>
+      <div class="stat"><b>130</b><span>looks</span></div>
     </div>
   </div>
 </header>
@@ -128,6 +128,7 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 40px;colo
   <a href="#find">2. Find it</a>
   <a href="#use">3. Use it</a>
   <a class="ccp" href="#ccp">Pop Cola (CCP)</a>
+  <a href="#pixmap">LED check</a>
   <a href="#all">Find any tool</a>
   <a href="#transitions">Transitions</a>
   <a href="#help">Help</a>
@@ -265,12 +266,55 @@ footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 40px;colo
 
 <main class="wrap">
 
+<section id="pixmap">
+  <h2>Check your LED screens: IM Pixel Map</h2>
+  <p class="sub">A test picture for <b>every slice</b> of your Advanced Output. Play it on the real screens before the show.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Get it on the screens</h3>
+      <ol class="steps">
+        <li>Make your slices in <b>Advanced Output</b>, then <b>Save</b> the preset.</li>
+        <li><b>Browser</b> → <b>Sources</b> → type <b>IM Pixel Map</b>.</li>
+        <li>Drag it into an empty box on your <b>top layer</b> and click it.</li>
+        <li>Type your panel size in <b>Panel size (pixels)</b>. It starts at <b>128 x 128</b>.</li>
+      </ol>
+      <p>It finds your saved slices by itself. Changed the slices? Save again and wait a few seconds.</p>
+    </div>
+    <div class="card">
+      <h3>What you see in every slice</h3>
+      <ul class="steps">
+        <li>Its own colour, and the LED <b>panels</b> in a checkerboard.</li>
+        <li>A number on every panel, like <b>B12</b>: row B (A is the top), column 12 (1 is the left).</li>
+        <li>The slice <b>name</b> and its <b>real LED size</b>, like <b>2560 x 508 px</b>.</li>
+        <li>The slice number in its <b>top left</b> corner.</li>
+        <li>A <b>circle</b>, corner-to-corner lines, and a line that sweeps across every 5 seconds.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tablewrap" style="margin-top:18px"><table>
+    <tr><th>Look for</th><th>Right</th><th>Wrong</th></tr>
+    <tr><td><b>The circle</b></td><td>Perfectly round</td><td>Oval: the slice is stretched</td></tr>
+    <tr><td><b>Corner lines</b></td><td>Straight and unbroken</td><td>Broken or bent: a part is in the wrong place</td></tr>
+    <tr><td><b>Panel lines</b></td><td>On the seams of the real panels</td><td>Cut through panels: wrong panel size or start point</td></tr>
+    <tr><td><b>Panel numbers</b></td><td>A1 top left, then A2, A3 … to the right</td><td>Jumbled: the LED processor mapping is wrong</td></tr>
+    <tr><td><b>Number box</b></td><td>In the top left corner</td><td>In another corner: the screen is turned or flipped</td></tr>
+    <tr><td><b>Names</b></td><td>Each screen shows its own name</td><td>Wrong name: two outputs are swapped</td></tr>
+  </table></div>
+  <div class="grid g4" style="margin-top:18px">
+    <div class="card"><h3>Pixel Map</h3><p>Colours, panels, numbers, names, sizes, circle and lines.</p></div>
+    <div class="card"><h3>Chaser</h3><p>Slices, or the panels in every slice, light up one by one, on the beat or every few seconds.</p></div>
+    <div class="card"><h3>Grid Lines</h3><p>Clean lines on black for lining up seams and edges. Pick the colour and width.</p></div>
+    <div class="card"><h3>Solid Colour</h3><p>Red, green, blue, white and more, to find dead or stuck pixels.</p></div>
+  </div>
+  <div class="tip"><span class="i">!</span><div><b>Check it on the real screens.</b> Inside Resolume it always looks right, because it is drawn from your slices. Its job is to show the truth on the LEDs.</div></div>
+</section>
+
 <section id="all">
   <h2>Find any tool</h2>
   <p class="sub">Type what you want, like <b>fizz</b>, <b>border</b>, <b>camera</b>, <b>words</b> or <b>colour</b>. Or tap a button.</p>
   <div class="searchbar">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search 42 tools…" autocomplete="off" aria-label="Search tools">
+    <input id="q" type="search" placeholder="Search 43 tools…" autocomplete="off" aria-label="Search tools">
   </div>
   <div class="filters" id="filters">
     <button class="on" data-f="all">All</button>
@@ -333,6 +377,7 @@ const T = [
   {n:'IM Halo Src',k:'src',d:'The same as Halo, as its own see-through clip.',l:['Glass Frame','Aurora','Corners'],u:'Classy framing over anything.',t:'border slice frame halo'},
   {n:'IM Borders',k:'fx',d:'Bold frames: shiny metal or theatre light bulbs.',l:['Chrome Ribbon','Bulb Marquee'],u:'Big show framing.',t:'border slice frame chrome bulb'},
   {n:'IM Borders Src',k:'src',d:'The same as Borders, as its own see-through clip.',l:['Chrome Ribbon','Bulb Marquee'],u:'Big show framing over anything.',t:'border slice frame chrome bulb'},
+  {n:'IM Pixel Map',k:'src',d:'A test picture in every slice: panels with numbers, the slice name, its real LED size, a circle and lines. Check your screens before the show.',l:['Pixel Map','Chaser','Grid Lines','Solid Colour'],u:'Setting up and checking LED screens.',t:'pixel map test pattern led panel grid slice check chaser dead pixel setup mapping'},
   {n:'IM Round Cut',k:'bl',d:'Cuts all the layers under it to the same round shape as your border.',u:'Clean rounded screen edges.',t:'blend border round cut mask corner'},
   // people
   {n:'IM Aura',k:'fx',d:'A glow around the person on camera.',l:['Edge Flow','Flame','Aura Photo','Electric','Embers','Rings','Neon Stroke','Ghost Trail','Radiance'],u:'Artists and hosts on camera.',t:'camera person people glow live'},
