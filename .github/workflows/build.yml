@@ -25,9 +25,9 @@ jobs:
         shell: pwsh
         run: |
           build/Release/im_core_test.exe
-          if ($LASTEXITCODE -ne 0) { throw "core test failed" }
+          if ($LASTEXITCODE -ne 0) { throw ("core test failed, exit code 0x{0:X8}" -f $LASTEXITCODE) }
           build/Release/im_scan.exe build/Release
-          if ($LASTEXITCODE -ne 0) { throw "plugin scan failed" }
+          if ($LASTEXITCODE -ne 0) { throw ("plugin scan failed, exit code 0x{0:X8}" -f $LASTEXITCODE) }
 
       - name: Package
         shell: pwsh

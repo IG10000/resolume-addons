@@ -104,6 +104,7 @@ static bool GoodString( const void* p )
 
 int main( int argc, char** argv )
 {
+	std::setvbuf( stdout, nullptr, _IONBF, 0 );// the last line names the plugin even if one crashes this program
 	if( argc < 2 )
 	{
 		std::fprintf( stderr, "usage: im_scan <folder with the plugins>\n" );

@@ -68,6 +68,8 @@ static void WriteText( const fs::path& p, const std::string& text )
 
 int main()
 {
+	std::setvbuf( stdout, nullptr, _IONBF, 0 );// every line reaches the build log even if a check crashes the program
+	std::printf( "core test starting\n" );
 #if defined( _WIN32 )
 	SetErrorMode( SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX );// a crash ends the run instead of waiting on a dialog
 #endif
