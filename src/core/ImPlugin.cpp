@@ -90,6 +90,7 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 	// IMMINENCE_TEST_OLDWRAP: the clocks restart every hour / 4096 beats like v1.0.9, so the soak test can show it
 	// would have caught that.
 	testOldWrap = std::getenv( "IMMINENCE_TEST_OLDWRAP" ) != nullptr;
+	memLog      = std::getenv( "IMMINENCE_MEMLOG" ) != nullptr;
 	if( const char* td = std::getenv( "IMMINENCE_TEST_DT" ) )
 		testDT = std::atof( td );
 	for( int k = 0; k < imslice::kRows; ++k )
@@ -371,8 +372,8 @@ void ImPlugin::UpdateVisibility( bool raise )
 			visible = LayoutMode() == 2;
 		else if( p.role == R_SLICE )
 			visible = LayoutActive() && p.slice < (int)layout.slices.size();
-		else if( p.role == R_QUALITY )
-			visible = !( family.features & IM_F_PIXMAP );// always drawn at full size: every LED pixel counts
+		// IM Pixel Map is always drawn at full size (every LED pixel counts), so its Quality choice changes nothing;
+		// the control is still shown because it reads out the size, memory and GPU time.
 		SetParamVisibility( (unsigned int)i, visible, raise );
 	}
 }
@@ -469,7 +470,7 @@ char* ImPlugin::GetTextParameter( unsigned int index )
 
 char* ImPlugin::GetParameterDisplay( unsigned int index )
 {
-	static char buf[ 64 ];
+	static char buf[ 128 ];
 	if( index >= params.size() )
 		return (char*)FF_FAIL;
 	const HostParam& p = params[ index ];
@@ -490,12 +491,17 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 	{
 		// Also shows what Arena hands this plugin (the input picture, for effects and transitions), the size it renders
 		// to, and the graphics memory this instance holds. Use it to check what a clip effect receives.
-		const char* q = kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ];
+		// The last part is the graphics card's time for this instance's own drawing, averaged over the last frames.
+		const char* q = ( family.features & IM_F_PIXMAP ) ? "Full size"
+														  : kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ];
 		int mb        = (int)( ( MemoryBytes() + ( 1u << 19 ) ) >> 20 );
+		char gpu[ 32 ] = "";
+		if( gpuMs >= 0.0f )
+			std::snprintf( gpu, sizeof( gpu ), ", GPU %.1f ms", gpuMs );
 		if( currentViewport.width > 0 && inW > 0 )
-			std::snprintf( buf, sizeof( buf ), "%s - in %dx%d, out %ux%u, %d MB", q, inW, inH, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb );
+			std::snprintf( buf, sizeof( buf ), "%s - in %dx%d, out %ux%u, %d MB%s", q, inW, inH, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb, gpu );
 		else if( currentViewport.width > 0 )
-			std::snprintf( buf, sizeof( buf ), "%s - out %ux%u, %d MB", q, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb );
+			std::snprintf( buf, sizeof( buf ), "%s - out %ux%u, %d MB%s", q, (unsigned)currentViewport.width, (unsigned)currentViewport.height, mb, gpu );
 		else
 			std::snprintf( buf, sizeof( buf ), "%s", q );
 		break;
@@ -507,7 +513,9 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 	case R_UNLOCK:
 	case R_LAYOUT_FILE:
 	case R_PANEL:
-		return (char*)FF_FAIL;
+		// text and file controls show their text, as the FFGL SDK does by default (this used to hand Arena the
+		// number FF_FAIL where it expects the address of some text)
+		return const_cast< char* >( p.text.c_str() );
 	case R_LAYOUT_MODE:
 	{
 		const char** labels = LayoutLabels();
@@ -1320,6 +1328,10 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 		pixPackedW = pixPackedH = -1;
 		UpdateTextTextures( IM_FONT );
 	}
+	glGenQueries( kGpuSlots * 2, gpuQ );
+	for( bool& b : gpuPending )
+		b = false;
+	gpuMs = -1.0f;
 	// Compile every style and pass now, when the plugin loads, and draw each one once into its own targets: drivers
 	// finish preparing a shader on its first real draw, so this is what makes a style switch in the show instant.
 	WarmUp( vp ? (int)vp->width : 0, vp ? (int)vp->height : 0 );
@@ -1364,8 +1376,68 @@ FFResult ImPlugin::DeInitGL()
 		glDeleteFramebuffers( 1, &histFbo );
 		histFbo = 0;
 	}
+	if( gpuQ[ 0 ] )
+		glDeleteQueries( kGpuSlots * 2, gpuQ );
+	for( GLuint& q : gpuQ )
+		q = 0;
+	for( bool& b : gpuPending )
+		b = false;
 	quad.Release();
 	return FF_SUCCESS;
+}
+
+// ------------------------------------------------------------------------------------------------ GPU time
+// Two GL timestamps around this instance's drawing each frame. Results are read only once the graphics card has them
+// (a few frames later), so measuring never makes Arena wait. Timestamps rather than a GL_TIME_ELAPSED query, because
+// Arena may have its own elapsed-time query running and those cannot be nested.
+
+void ImPlugin::GpuTimerCollect()
+{
+	if( !gpuQ[ 0 ] )
+		return;
+	for( int k = 0; k < kGpuSlots; ++k )
+	{
+		if( !gpuPending[ k ] )
+			continue;
+		GLint ready = 0;
+		glGetQueryObjectiv( gpuQ[ 2 * k + 1 ], GL_QUERY_RESULT_AVAILABLE, &ready );
+		if( !ready )
+			continue;
+		GLuint64 t0 = 0, t1 = 0;
+		glGetQueryObjectui64v( gpuQ[ 2 * k ], GL_QUERY_RESULT, &t0 );
+		glGetQueryObjectui64v( gpuQ[ 2 * k + 1 ], GL_QUERY_RESULT, &t1 );
+		gpuPending[ k ] = false;
+		if( t1 < t0 )
+			continue;
+		float ms = (float)( (double)( t1 - t0 ) * 1e-6 );
+		if( ms > 1000.0f )
+			continue;
+		gpuMs = gpuMs < 0.0f ? ms : gpuMs + ( ms - gpuMs ) * 0.1f;// smoothed over the last frames
+	}
+}
+
+int ImPlugin::GpuTimerBegin()
+{
+	if( !gpuQ[ 0 ] )
+		return -1;
+	for( int n = 0; n < kGpuSlots; ++n )
+	{
+		int k   = ( gpuNext + n ) % kGpuSlots;
+		if( gpuPending[ k ] )
+			continue;
+		gpuNext = ( k + 1 ) % kGpuSlots;
+		glQueryCounter( gpuQ[ 2 * k ], GL_TIMESTAMP );
+		return k;
+	}
+	return -1;// every slot still waits for the card: skip measuring this frame
+}
+
+void ImPlugin::GpuTimerEnd( int slot )
+{
+	if( slot < 0 || !gpuQ[ 0 ] )
+		return;
+	glQueryCounter( gpuQ[ 2 * slot + 1 ], GL_TIMESTAMP );
+	gpuPending[ slot ] = true;
 }
 
 // ------------------------------------------------------------------------------------------------ render
@@ -1393,6 +1465,8 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		inW = (int)inA->Width;
 		inH = (int)inA->Height;
 	}
+	GpuTimerCollect();
+	int gpuSlot = GpuTimerBegin();
 	UpdateClock();
 	RefreshLayout();
 	UploadLayout();
@@ -1472,8 +1546,12 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	lastStyle = style;
 
 	// 1. inputs, copied into our own textures so the styles can blur them with mipmaps
+	bool srcChanged = true;
 	if( family.kind == IM_KIND_SOURCE )
 	{
+		// a source has no input: its picture is cleared once and never changes, so its mipmaps are made only then
+		// (before, the full-size texture was mipmapped again every frame for nothing)
+		srcChanged = !srcCleared;
 		if( !srcCleared )
 			ClearTarget( src );
 		srcCleared = true;
@@ -1483,7 +1561,8 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	if( inB )
 		CopyInput( inB, src2, false );
 	glBindTexture( GL_TEXTURE_2D, src.tex );
-	glGenerateMipmap( GL_TEXTURE_2D );
+	if( srcChanged )
+		glGenerateMipmap( GL_TEXTURE_2D );
 	if( inB )
 	{
 		glBindTexture( GL_TEXTURE_2D, src2.tex );
@@ -1561,8 +1640,9 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	glUniform2f( glGetUniformLocation( compProg, "uRes" ), (float)W, (float)H );
 	quad.Draw();
 
-	if( std::getenv( "IMMINENCE_MEMLOG" ) )
+	if( memLog )
 		std::fprintf( stderr, "IMMEM %zu\n", MemoryBytes() );
+	GpuTimerEnd( gpuSlot );
 	RestoreState( pGL->HostFBO );
 	if( wasBlend )
 		glEnable( GL_BLEND );

@@ -18,7 +18,8 @@ add_library(imcore OBJECT
     src/core/ImPlugin.cpp
     src/core/ImLicense.cpp
     src/core/ImText.cpp
-    src/core/ImSlices.cpp)
+    src/core/ImSlices.cpp
+    src/core/ImGuard.cpp)
 
 target_include_directories(imcore PUBLIC
     ${FFGL_DIR}/source/lib
@@ -43,6 +44,8 @@ else()
 endif()
 
 include(src/generated/plugins.cmake)
+# the Events pack (tools/gen/generate_events.py) adds its plugins to the same list
+include(src/generated/plugins_events.cmake OPTIONAL)
 
 foreach(plugin ${IM_PLUGINS})
     add_library(${plugin} MODULE src/plugins/${plugin}.cpp $<TARGET_OBJECTS:imcore>)
@@ -62,4 +65,21 @@ if(NOT WIN32 AND IM_BUILD_TEST_HOST)
     add_executable(imhost tools/host/imhost.cpp)
     target_include_directories(imhost PRIVATE ${FFGL_DIR}/source/lib ${CMAKE_CURRENT_SOURCE_DIR}/external/stb)
     target_link_libraries(imhost PRIVATE glfw GLEW::GLEW OpenGL::GL ${CMAKE_DL_LIBS})
+endif()
+
+# Start-up tests that need no OpenGL (see tools/tests): run on the build machine before every release.
+option(IM_BUILD_TESTS "Build the start-up tests" OFF)
+if(IM_BUILD_TESTS)
+    add_executable(im_core_test tools/tests/core_test.cpp src/core/ImGuard.cpp src/core/ImSlices.cpp)
+    target_include_directories(im_core_test PRIVATE $<TARGET_PROPERTY:imcore,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_definitions(im_core_test PRIVATE $<TARGET_PROPERTY:imcore,INTERFACE_COMPILE_DEFINITIONS>)
+    add_executable(im_scan tools/tests/scan.cpp)
+    if(MSVC)
+        set_property(TARGET im_core_test im_scan PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+        target_compile_options(im_core_test PRIVATE /utf-8)
+    else()
+        find_package(Threads REQUIRED)
+        target_link_libraries(im_core_test PRIVATE Threads::Threads)
+        target_link_libraries(im_scan PRIVATE ${CMAKE_DL_LIBS})
+    endif()
 endif()

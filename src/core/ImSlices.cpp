@@ -1,5 +1,6 @@
 #include "ImSlices.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -70,9 +71,18 @@ std::string Decode( const std::string& s )
 						o += (char)( 0xC0 | ( c >> 6 ) );
 						o += (char)( 0x80 | ( c & 0x3F ) );
 					}
+					else if( c >= 0xD800 && c < 0xE000 )
+						o += '?';// half of a UTF-16 pair on its own: not a character, and invalid in UTF-8
 					else if( c >= 0x800 && c < 0x10000 )
 					{
 						o += (char)( 0xE0 | ( c >> 12 ) );
+						o += (char)( 0x80 | ( ( c >> 6 ) & 0x3F ) );
+						o += (char)( 0x80 | ( c & 0x3F ) );
+					}
+					else if( c >= 0x10000 && c < 0x110000 )
+					{
+						o += (char)( 0xF0 | ( c >> 18 ) );
+						o += (char)( 0x80 | ( ( c >> 12 ) & 0x3F ) );
 						o += (char)( 0x80 | ( ( c >> 6 ) & 0x3F ) );
 						o += (char)( 0x80 | ( c & 0x3F ) );
 					}
@@ -216,14 +226,39 @@ bool ReadFile( const fs::path& p, std::string& out, size_t limit = 64u << 20 )
 	return true;
 }
 
+// Text <-> path, never throwing. On Windows, std::filesystem's own UTF-8 conversions (u8path, u8string) throw when the
+// text is not valid UTF-8 or the name holds a broken UTF-16 pair: a name saved in another code page, or a broken &#xD800;
+// in a preset was enough to throw out of the plugin and close Arena. Bad bytes now just become a replacement character.
 fs::path U8( const std::string& s )
 {
-	return fs::u8path( s );
+#if defined( _WIN32 )
+	if( s.empty() || s.size() > 0x7fffffff )
+		return fs::path();
+	int n = MultiByteToWideChar( CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0 );
+	if( n <= 0 )
+		return fs::path();
+	std::wstring w( (size_t)n, L'\0' );
+	MultiByteToWideChar( CP_UTF8, 0, s.data(), (int)s.size(), &w[ 0 ], n );
+	return fs::path( w );
+#else
+	return fs::path( s );
+#endif
 }
 std::string ToU8( const fs::path& p )
 {
-	auto u = p.u8string();
-	return std::string( u.begin(), u.end() );
+#if defined( _WIN32 )
+	const std::wstring& w = p.native();
+	if( w.empty() || w.size() > 0x7fffffff )
+		return std::string();
+	int n = WideCharToMultiByte( CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr );
+	if( n <= 0 )
+		return std::string();
+	std::string out( (size_t)n, '\0' );
+	WideCharToMultiByte( CP_UTF8, 0, w.data(), (int)w.size(), &out[ 0 ], n, nullptr, nullptr );
+	return out;
+#else
+	return p.string();
+#endif
 }
 
 fs::path DocumentsDir()
@@ -252,7 +287,7 @@ std::string Lower( std::string s )
 }// namespace
 
 // ------------------------------------------------------------------ parse
-bool ParseLayout( const std::string& xml, Layout& out, std::string& error )
+static bool ParseLayoutImpl( const std::string& xml, Layout& out, std::string& error )
 {
 	out = Layout();
 	Node root;
@@ -347,7 +382,7 @@ bool ParseLayout( const std::string& xml, Layout& out, std::string& error )
 	return true;
 }
 
-bool LoadLayoutFile( const std::string& path, Layout& out, std::string& error )
+static bool LoadLayoutFileImpl( const std::string& path, Layout& out, std::string& error )
 {
 	std::string text;
 	fs::path p = U8( path );
@@ -356,13 +391,13 @@ bool LoadLayoutFile( const std::string& path, Layout& out, std::string& error )
 		error = "Could not open the file";
 		return false;
 	}
-	if( !ParseLayout( text, out, error ) )
+	if( !ParseLayoutImpl( text, out, error ) )
 		return false;
 	out.name = ToU8( p.stem() );
 	return true;
 }
 
-long long FileStamp( const std::string& path )
+static long long FileStampImpl( const std::string& path )
 {
 	if( path.empty() )
 		return 0;
@@ -377,7 +412,7 @@ long long FileStamp( const std::string& path )
 	return (long long)t.time_since_epoch().count() ^ ( (long long)sz << 40 );
 }
 
-std::string FindArenaLayout()
+static std::string FindArenaLayoutImpl()
 {
 	fs::path base = DocumentsDir() / "Resolume Arena";
 	std::error_code ec;
@@ -389,9 +424,14 @@ std::string FindArenaLayout()
 	fs::path presetDir = base / "Presets";
 	if( fs::is_directory( presetDir, ec ) )
 	{
+		const int kMaxScan = 4000;
+		int seen           = 0;
 		for( auto it = fs::recursive_directory_iterator( presetDir, fs::directory_options::skip_permission_denied, ec );
 			 !ec && it != fs::recursive_directory_iterator(); it.increment( ec ) )
 		{
+			// a Presets folder with thousands of files (or one synced from the cloud) must not stall a frame
+			if( ++seen > kMaxScan )
+				break;
 			if( it.depth() > 3 )
 			{
 				it.disable_recursion_pending();
@@ -403,7 +443,7 @@ std::string FindArenaLayout()
 			static std::mutex cacheMutex;
 			static std::map< std::string, std::pair< long long, bool > > cache;
 			std::string key = ToU8( it->path() );
-			long long stamp = FileStamp( key );
+			long long stamp = FileStampImpl( key );
 			bool isPreset   = false;
 			{
 				std::lock_guard< std::mutex > lock( cacheMutex );
@@ -435,7 +475,7 @@ std::string FindArenaLayout()
 		{
 			Layout l;
 			std::string err;
-			if( ParseLayout( text, l, err ) )
+			if( ParseLayoutImpl( text, l, err ) )
 				return ToU8( prefs );
 		}
 		// any quoted value or text that names a preset
@@ -485,6 +525,79 @@ std::string FindArenaLayout()
 		}
 	}
 	return best.empty() ? std::string() : ToU8( best );
+}
+
+// ------------------------------------------------------------------ the public calls: none of them can throw
+// Anything unexpected (a file that changes while it is read, no memory) becomes "no layout" instead of an error that
+// leaves the plugin and closes Arena.
+bool ParseLayout( const std::string& xml, Layout& out, std::string& error )
+{
+	try
+	{
+		return ParseLayoutImpl( xml, out, error );
+	}
+	catch( ... )
+	{
+		out   = Layout();
+		error = "Could not read this layout";
+		return false;
+	}
+}
+
+bool LoadLayoutFile( const std::string& path, Layout& out, std::string& error )
+{
+	try
+	{
+		return LoadLayoutFileImpl( path, out, error );
+	}
+	catch( ... )
+	{
+		out   = Layout();
+		error = "Could not read the file";
+		return false;
+	}
+}
+
+long long FileStamp( const std::string& path )
+{
+	try
+	{
+		return FileStampImpl( path );
+	}
+	catch( ... )
+	{
+		return 0;
+	}
+}
+
+// Every plugin instance that follows Arena's output asks this every few seconds; one answer is shared by all of them
+// for a short while, so ten instances do not walk the Presets folder ten times.
+std::string FindArenaLayout()
+{
+	static std::mutex m;
+	static std::chrono::steady_clock::time_point when;
+	static std::string answer;
+	static bool have = false;
+	auto now         = std::chrono::steady_clock::now();
+	{
+		std::lock_guard< std::mutex > lock( m );
+		if( have && now - when < std::chrono::milliseconds( 2000 ) )
+			return answer;
+	}
+	std::string found;
+	try
+	{
+		found = FindArenaLayoutImpl();
+	}
+	catch( ... )
+	{
+		found.clear();
+	}
+	std::lock_guard< std::mutex > lock( m );
+	answer = found;
+	when   = now;
+	have   = true;
+	return answer;
 }
 
 // ------------------------------------------------------------------ outlines

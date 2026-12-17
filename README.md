@@ -1,6 +1,7 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-43 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
+70 plugins for **Resolume Arena 7 on Windows**: the **Events pack** (27 plugins, 284 looks for 20 kinds of events, see
+[docs/EVENTS-PACK.md](docs/EVENTS-PACK.md)) and borders that follow your real slices, a blend mode that cuts your
 content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects, transitions and a brand-colour drinks launch pack. Every effect follows
 Arena's BPM.
@@ -60,7 +61,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 43 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 70 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.
@@ -179,7 +180,8 @@ Every slider can be mapped to MIDI, OSC or the keyboard, animated, or put on the
 | Plugins don't show up in Arena | Check the `.dll` files are directly inside the Extra Effects folder (not in a sub-folder), unblock the zip, restart Arena. |
 | Watermark still shows | Type the unlock code again in any IMMINENCE plugin and press Enter. Check that `%APPDATA%\IMMINENCE\unlock.key` exists. |
 | An effect shows the plain clip | That style couldn't start on this graphics card. Update the graphics driver and tell us which style. |
-| Slow on a big LED canvas | Set **Quality** to Medium or Low. |
+| Slow on a big LED canvas | Set **Quality** to Medium or Low. The Quality control also shows each effect's **GPU time in ms** on your PC; [docs/GPU-COST.md](docs/GPU-COST.md) ranks every effect. |
+| Arena closes when it starts | Read `%APPDATA%\IMMINENCE\IMMINENCE-log.txt` and Event Viewer (Windows Logs > Application > "Application Error"). Steps: *If Arena closes when it starts* in HOW-TO-INSTALL.txt. |
 
 ---
 
@@ -193,6 +195,9 @@ tools/gen/export.js         pulls every effect out of the preview into tools/gen
 tools/gen/generate.py       turns effects.json into the plugin tables, shaders and docs/CONTROLS.md
 src/core/                   the plugin engine (controls, styles, beat, rendering, unlock, watermark, text)
 src/plugins/, src/generated/  generated: one small file per plugin
+tools/gen/events/           the Events pack: one .fx file of GLSL looks per plugin (see its README.md)
+tools/gen/generate_events.py  turns the .fx files into plugins; tools/gen/evtest.py renders, checks and times them;
+                            tools/gen/events_catalogue.py writes docs/EVENTS-PACK.md and the Events guide page
 tools/host/                 Linux test host that loads the plugins like Arena does and saves screenshots
 external/                   Resolume FFGL SDK, GLEW, stb (with their licences)
 ```
@@ -217,6 +222,16 @@ alpha, history reset, overshoot, still picture, style switch), on the real plugi
 ```
 IMMINENCE_KEY_FILE=<key file> DISPLAY=:99 python3 tools/host/acceptance.py build/linux build/linux/accept
 ```
+
+**Start-up tests** (no graphics card needed; GitHub runs them before every release): load every plugin the way
+Arena scans its Extra Effects folder, and check the crash guard and the slice-file reader:
+
+```
+cmake -S . -B build/tests -DIM_BUILD_TESTS=ON && cmake --build build/tests -j
+build/tests/im_core_test && build/tests/im_scan build/tests
+```
+
+**Cost of every style** (relative, the test host draws with the CPU): `DISPLAY=:99 python3 tools/host/cost.py build/linux`
 
 **Changing an effect:** edit it in `preview/index.html`, then run
 `node tools/gen/export.js preview/index.html tools/gen/effects.json` and `python3 tools/gen/generate.py`.

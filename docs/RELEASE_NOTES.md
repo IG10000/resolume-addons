@@ -1,10 +1,45 @@
+**TEST BUILD: the IMMINENCE Events pack, 27 new plugins with 284 looks.** Try it on your show PC before using it at a show.
+Step-by-step test: **EVENTS-TEST.txt** in the zip ([on GitHub](https://github.com/IG10000/resolume-addons/blob/claude/events-pack/docs/EVENTS-TEST.md)).
+
+- **284 new looks for 20 kinds of events:** concerts, festivals, EDM, weddings, conferences, product launches, awards,
+  fashion, sports, esports, TV, church, national events, expos, brand activations, theatre, parties, countdowns,
+  immersive art and carnivals. Each plugin has a **Style** list; pick a look there.
+- **New effects:** IM IMAG Looks, IM Atmos, IM Titles, IM Fan Moments, IM Event Frames, IM Event Reveal, IM Drop FX,
+  IM Sports, IM Runway, IM Kaleido, IM Trails, IM LED Safe, IM Esports
+- **New sources:** IM Beams, IM Particles, IM Elements, IM Generative, IM Countdown, IM Corporate, IM Celebrate,
+  IM Anamorphic, IM Luxury, IM Worship, IM Patterns, IM Carnival
+- **New transitions:** IM Event Wipes, IM Event Cuts
+- Every look in **IMMINENCE-Events-Guide.html** (searchable by event and weight) and **EVENTS-PACK.txt**.
+- Anything that flashes has **Safe flash** on by default: never more than 3 flashes a second.
+- Every new plugin passed the same start-up test as the 43 old ones: loaded, read and unloaded twice with no graphics,
+  no crash. Real speed and Arena start-up can only be confirmed on your PC.
+- Includes the start-up crash guard and GPU readout below.
+
+---
+
+**TEST BUILD: start-up crash guard and GPU readout.** Try this on your show PC before using it at a show.
+Same 43 plugins and the same looks as v1.0.15 (every test picture matches exactly). What changed:
+
+- **An error inside an IMMINENCE plugin should no longer close Arena.** Each plugin now catches its own errors. A plugin that
+  hits one stops drawing (its layer shows nothing) instead of taking Arena down, and writes what happened to
+  `%APPDATA%\IMMINENCE\IMMINENCE-log.txt`. If Arena still closes, the last lines of that file and Windows Event Viewer
+  show where. Steps: *If Arena closes when it starts* in HOW-TO-INSTALL.txt.
+- **Reading Arena's slice files is safer.** Odd characters in preset names or slice names no longer cause an error, and
+  a big Presets folder is read once for all plugins instead of by every plugin separately.
+- **GPU time in the Quality control:** `High - in 1920x1080, out 6420x1682, 247 MB, GPU 2.3 ms`. IM Pixel Map's Quality
+  control now shows this too (Pixel Map always runs at full size, so its choice changes nothing).
+- **Sources do a little less work** each frame. A ranking of every look by cost is in GPU-COST.txt in the zip and
+  [docs/GPU-COST.md](https://github.com/IG10000/resolume-addons/blob/claude/crash-guard-gpu-cost/docs/GPU-COST.md).
+
+---
+
 **IMMINENCE VJ Pack for Resolume Arena 7 (Windows, 64-bit)**
 
 Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files into
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-43 plugins:
+70 plugins: the 27 Events pack plugins above, and these 43:
 
 - **Effects:** IM Color Engine, IM Enhance, CCP Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time

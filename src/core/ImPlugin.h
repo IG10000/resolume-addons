@@ -184,6 +184,18 @@ private:
 	std::vector< bool > packedOn;
 	GLuint sliceTex = 0;
 
+	// GPU time of this instance's own drawing, from GL timestamps read a few frames later (nothing ever waits for them).
+	// Shown in the Quality control. gpuMs < 0: not measured yet.
+	static const int kGpuSlots = 4;
+	GLuint gpuQ[ kGpuSlots * 2 ] = { 0 };
+	bool gpuPending[ kGpuSlots ] = { false };
+	int gpuNext   = 0;
+	float gpuMs   = -1.0f;
+	void GpuTimerCollect();
+	int GpuTimerBegin();
+	void GpuTimerEnd( int slot );
+	bool memLog = false;// IMMINENCE_MEMLOG set: print the memory this instance holds every frame (tests)
+
 	// pixel map
 	GLuint pixTex = 0, fontTex = 0;
 	bool fontReady = false, pixDirty = true;
