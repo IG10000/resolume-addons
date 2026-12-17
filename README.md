@@ -1,6 +1,7 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-43 plugins for **Resolume Arena 7 on Windows**: borders that follow your real slices, a blend mode that cuts your
+70 plugins for **Resolume Arena 7 on Windows**: the **Events pack** (27 plugins, 284 looks for 20 kinds of events, see
+[docs/EVENTS-PACK.md](docs/EVENTS-PACK.md)) and borders that follow your real slices, a blend mode that cuts your
 content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects, transitions and a brand-colour drinks launch pack. Every effect follows
 Arena's BPM.
@@ -60,7 +61,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 43 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 70 files that end in `.dll`.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.
@@ -194,6 +195,9 @@ tools/gen/export.js         pulls every effect out of the preview into tools/gen
 tools/gen/generate.py       turns effects.json into the plugin tables, shaders and docs/CONTROLS.md
 src/core/                   the plugin engine (controls, styles, beat, rendering, unlock, watermark, text)
 src/plugins/, src/generated/  generated: one small file per plugin
+tools/gen/events/           the Events pack: one .fx file of GLSL looks per plugin (see its README.md)
+tools/gen/generate_events.py  turns the .fx files into plugins; tools/gen/evtest.py renders, checks and times them;
+                            tools/gen/events_catalogue.py writes docs/EVENTS-PACK.md and the Events guide page
 tools/host/                 Linux test host that loads the plugins like Arena does and saves screenshots
 external/                   Resolume FFGL SDK, GLEW, stb (with their licences)
 ```

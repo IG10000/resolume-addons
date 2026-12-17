@@ -1,0 +1,7119 @@
+[
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Corner Room Box",
+  "id": "an-room",
+  "desc": "The wall seems to open into a deep glowing room behind the screen, lined with light grids, with frames of light rushing toward you on the beat.",
+  "events": [
+   6,
+   14,
+   15,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Room depth",
+   "Grid",
+   "Colour",
+   "Beat frames",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Floating Cube",
+  "id": "an-cube",
+  "desc": "A huge rounded cube hangs at the corner and turns slowly, half inside the building and half popping out at you; chrome, glowing glass or neon edges.",
+  "events": [
+   6,
+   14,
+   15,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Pop out",
+   "Material",
+   "Colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Pop-Out Wave",
+  "id": "an-wave",
+  "desc": "The screen becomes a giant glass tank of sea: on every phrase a wave builds deep inside, rushes forward and crashes against the glass in white foam.",
+  "events": [
+   6,
+   15,
+   19,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Water level",
+   "Wave size",
+   "Every",
+   "Water colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Infinity Room",
+  "id": "an-infinity",
+  "desc": "A mirrored room full of hanging points of light behind the screen, reflected again and again into an endless glowing space that twinkles on the beat.",
+  "events": [
+   19,
+   4,
+   17,
+   15,
+   7
+  ],
+  "weight": "medium",
+  "controls": [
+   "Light size",
+   "Spacing",
+   "Twinkle",
+   "Palette",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Window Into Depth",
+  "id": "an-window",
+  "desc": "The wall becomes a window onto a deep layered landscape (dunes, mountains or a night city) whose layers slide past each other in real parallax.",
+  "events": [
+   6,
+   14,
+   19,
+   15,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Scene",
+   "Drift",
+   "Sun glow",
+   "Colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Rising Pillars",
+  "id": "an-pillars",
+  "desc": "A field of square pillars rises and falls in waves behind the screen, the front rows pushing out toward you, tops glowing and kicking up on the beat.",
+  "events": [
+   6,
+   14,
+   15,
+   19,
+   3
+  ],
+  "weight": "light",
+  "controls": [
+   "Pillar size",
+   "Wave speed",
+   "Height",
+   "Colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Ball Bounce Box",
+  "id": "an-balls",
+  "desc": "Glossy balls bounce around inside the corner on the beat, casting soft shadows and smacking into the glass right in front of you.",
+  "events": [
+   6,
+   15,
+   17,
+   14,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Balls",
+   "Size",
+   "Bounce",
+   "Colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Anamorphic",
+  "file": "IMMINENCE_EvAnamorph",
+  "group": "3D Illusion",
+  "kind": "source",
+  "style": "Wall Breakthrough",
+  "id": "an-break",
+  "desc": "The screen looks like the building's own wall; light leaks through the cracks, then it bursts open and the blocks fly out at you before the wall rebuilds itself.",
+  "events": [
+   6,
+   15,
+   14,
+   9,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Cycle",
+   "Hole size",
+   "Wall",
+   "Glow colour",
+   "Screen",
+   "Corner at",
+   "Viewer distance",
+   "Viewer height"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Haze Layer",
+  "id": "at-haze",
+  "desc": "A soft drifting haze settles over the clip, thicker higher up and lit by the bright parts of the picture, like a hazer in a dark room.",
+  "events": [
+   1,
+   16,
+   19,
+   4,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Drift",
+   "Texture",
+   "Light scatter",
+   "Height",
+   "Tint",
+   "Tint amount"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Light Rays from Bright",
+  "id": "at-rays",
+  "desc": "The bright parts of the clip throw volumetric god rays outward from a light point you place, like stage light cutting through smoke.",
+  "events": [
+   1,
+   12,
+   16,
+   19,
+   7
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Light X",
+   "Light Y",
+   "Length",
+   "Threshold",
+   "Intensity",
+   "Tint",
+   "Tint amount"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Soft Bloom",
+  "id": "at-bloom",
+  "desc": "Highlights bloom into a soft wide glow with an optional anamorphic streak, the expensive-camera look for any clip.",
+  "events": [
+   1,
+   4,
+   7,
+   8,
+   11
+  ],
+  "weight": "medium",
+  "controls": [
+   "Threshold",
+   "Amount",
+   "Size",
+   "Streak",
+   "Warmth",
+   "Beat glow"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Fog Roll",
+  "id": "at-fog",
+  "desc": "Low fog rolls across the bottom of the picture, thick at the floor and wisping upward, lit by the colours of the clip.",
+  "events": [
+   1,
+   4,
+   16,
+   12,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Height",
+   "Density",
+   "Speed",
+   "Brightness",
+   "Lit by clip",
+   "Tint",
+   "Tint amount"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Dreamy Diffusion",
+  "id": "at-dreamy",
+  "desc": "A diffusion-filter look: highlights halate softly, shadows lift a touch and edges melt, while faces stay sharp underneath.",
+  "events": [
+   4,
+   12,
+   16,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Glow size",
+   "Halation",
+   "Shadow lift",
+   "Warmth"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Dust in Light",
+  "id": "at-dustlight",
+  "desc": "Specks of dust float only where the clip is lit, glittering in the bright parts and vanishing in the shadows.",
+  "events": [
+   1,
+   12,
+   16,
+   19,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Size",
+   "Drift",
+   "Light needed",
+   "Brightness",
+   "Haze"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Rain on Glass",
+  "id": "at-rain",
+  "desc": "The clip seen through a rainy window: drops bend the light, fresh drops slide down leaving trails, and the glass behind is soft and misted.",
+  "events": [
+   16,
+   19,
+   4,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Rain",
+   "Blur behind",
+   "Drop size",
+   "Slide speed",
+   "Mist"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Heat Shimmer",
+  "id": "at-heat",
+  "desc": "Rising heat ripples the picture like air above a desert road, strongest near the bottom, with a faint warm haze.",
+  "events": [
+   1,
+   2,
+   16,
+   19,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Strength",
+   "Speed",
+   "Ripple size",
+   "Height",
+   "Heat tint"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Golden Hour",
+  "id": "at-golden",
+  "desc": "A warm low-sun grade with a soft sun glow and flare from the side, while skin tones stay natural.",
+  "events": [
+   4,
+   12,
+   16,
+   17,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Mix",
+   "Warmth",
+   "Sun position",
+   "Sun glow",
+   "Flare",
+   "Contrast"
+  ]
+ },
+ {
+  "plugin": "IM Atmos",
+  "file": "IMMINENCE_EvAtmos",
+  "group": "Atmosphere",
+  "kind": "effect",
+  "style": "Moonlight Wash",
+  "id": "at-moon",
+  "desc": "Turns the clip into a cool night scene: deep blue shadows, silvery highlights and a soft moon glow from above.",
+  "events": [
+   16,
+   4,
+   12,
+   19,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Mix",
+   "Darkness",
+   "Blue",
+   "Moon glow",
+   "Moon position",
+   "Silver highlights"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Sky Trackers",
+  "id": "bm-sky",
+  "desc": "Tall searchlight beams rise from below the screen and sweep the night sky through drifting haze, like a premiere or a festival skyline.",
+  "events": [
+   1,
+   2,
+   7,
+   13,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Beams",
+   "Speed",
+   "Motion",
+   "Beam width",
+   "Haze",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Searchlight Fan",
+  "id": "bm-searchfan",
+  "desc": "A fan of bright searchlights from one point at the bottom opens and closes with the music, with a hot lens flare at the base.",
+  "events": [
+   1,
+   7,
+   9,
+   13,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Beams",
+   "Motion",
+   "Speed",
+   "Fan width",
+   "Haze",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Laser Fan",
+  "id": "bm-laserfan",
+  "desc": "Pixel-sharp laser lines fan out through haze, scanning, rippling or chasing on the beat, in pure laser colours.",
+  "events": [
+   1,
+   2,
+   3,
+   18
+  ],
+  "weight": "medium",
+  "controls": [
+   "Lines",
+   "Motion",
+   "Speed",
+   "Fan width",
+   "From",
+   "Haze",
+   "Colour",
+   "Rainbow"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Laser Tunnel",
+  "id": "bm-lasertunnel",
+  "desc": "A thin laser cone seen head-on: fine rings stream outward from the centre into a tunnel while scanning spokes turn through them.",
+  "events": [
+   2,
+   3,
+   19,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Speed",
+   "Ring density",
+   "Pattern",
+   "Spokes",
+   "Twist",
+   "Haze",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Light Sweep",
+  "id": "bm-sweep",
+  "desc": "A broad soft wash of light sweeps across the screen bar by bar, with a bright leading edge and a lens streak.",
+  "events": [
+   5,
+   6,
+   7,
+   11,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Timing",
+   "Speed",
+   "Width",
+   "Angle",
+   "Haze",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Gobo Spin",
+  "id": "bm-gobo",
+  "desc": "Projected gobo pools turn slowly on black, with soft focus and a faint colour fringe like real glass gobos.",
+  "events": [
+   4,
+   7,
+   12,
+   16,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Gobo",
+   "Layout",
+   "Spin",
+   "Size",
+   "Focus",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Volumetric Shafts",
+  "id": "bm-shafts",
+  "desc": "God rays pour down from a high window through thick haze, slowly shifting, with dust glittering in the light.",
+  "events": [
+   12,
+   16,
+   4,
+   7,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Angle",
+   "Ray detail",
+   "Speed",
+   "Haze",
+   "Dust",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Strobe Bars (safe)",
+  "id": "bm-strobebars",
+  "desc": "A row of vertical light battens fires in sharp hits, chases or a smooth wave; Safe flash keeps it at 3 flashes a second or slower.",
+  "events": [
+   1,
+   2,
+   3,
+   9,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Bars",
+   "Pattern",
+   "Hit every",
+   "Decay",
+   "Idle glow",
+   "Colour",
+   "Tint",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Scanner Chase",
+  "id": "bm-scanner",
+  "desc": "Moving-head beams hang from a top truss and chase in waves, mirrors or crossfire, each landing as a bright pool on the floor.",
+  "events": [
+   1,
+   3,
+   9,
+   13,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Fixtures",
+   "Motion",
+   "Speed",
+   "Swing",
+   "Colours",
+   "Haze",
+   "Colour",
+   "Second colour"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Spotlight Pools",
+  "id": "bm-pools",
+  "desc": "Soft follow-spot pools glide across a stage floor with faint beams dropping from above, ready for a walk-on or a first dance.",
+  "events": [
+   4,
+   7,
+   16,
+   12,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Spots",
+   "Drift",
+   "Size",
+   "Edge",
+   "Beams above",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Light Curtain",
+  "id": "bm-curtain",
+  "desc": "A dense curtain of thin parallel beams falls from the top edge and ripples like fabric, with beat waves running down it.",
+  "events": [
+   1,
+   4,
+   7,
+   16,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Density",
+   "Motion",
+   "Speed",
+   "Sway",
+   "Beat wave",
+   "Haze",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Beams",
+  "file": "IMMINENCE_EvBeams",
+  "group": "Beams & Light",
+  "kind": "source",
+  "style": "Beam Halo Crown",
+  "id": "bm-crown",
+  "desc": "A ring of beams radiates outward from a glowing circle, turning slowly and pulsing on the beat, made for winner reveals and walk-ons.",
+  "events": [
+   7,
+   4,
+   13,
+   18,
+   6
+  ],
+  "weight": "medium",
+  "controls": [
+   "Beams",
+   "Ring size",
+   "Spin",
+   "Splay",
+   "Pulse",
+   "Haze",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Feather Fans",
+  "id": "cv-feathers",
+  "desc": "Big carnival plume fans: feathers with fine barbs and shimmering eye tips that sway and open wider on the beat.",
+  "events": [
+   20,
+   2,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Feathers",
+   "Spread",
+   "Sway",
+   "Colours",
+   "Beat open",
+   "Shimmer",
+   "Fans"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Sequin Shimmer",
+  "id": "cv-sequins",
+  "desc": "A wall of overlapping sequins that tilt in rolling waves, catching the light in bright glints that ripple on the beat.",
+  "events": [
+   20,
+   2,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Sequin size",
+   "Wave speed",
+   "Colours",
+   "Colour mix",
+   "Sparkle",
+   "Beat ripple",
+   "Metal"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Parade Streamers",
+  "id": "cv-streamers",
+  "desc": "Long fabric streamers flow across the screen in waves, twisting to show their two-tone sides, bouncing on the beat.",
+  "events": [
+   20,
+   2,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Streamers",
+   "Flow speed",
+   "Wave",
+   "Colours",
+   "Width",
+   "Beat bounce"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Drum Pulse Rings",
+  "id": "cv-drums",
+  "desc": "Rings of light burst out from drum hit points in turn on each beat, trailing sparks of coloured dust.",
+  "events": [
+   20,
+   2,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Drums",
+   "Ring speed",
+   "Ring width",
+   "Colours",
+   "Dust",
+   "Core glow",
+   "Hit every"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Mask Glitter",
+  "id": "cv-glitter",
+  "desc": "An abstract mirrored ornament of sweeping wings and plumes, filled with twinkling glitter, outlined in gold and set with gems. No faces.",
+  "events": [
+   20,
+   17,
+   2,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Glitter",
+   "Twinkle speed",
+   "Colours",
+   "Gems",
+   "Beat sparkle",
+   "Sway"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Samba Sun Rays",
+  "id": "cv-sunrays",
+  "desc": "A hot carnival sunburst: two-colour rays turn and curl around a glowing sun that pulses on the beat.",
+  "events": [
+   20,
+   2,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Rays",
+   "Spin",
+   "Curl",
+   "Colours",
+   "Sun size",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Confetti Swirl",
+  "id": "cv-confetti",
+  "desc": "Bright paper confetti tumbles in a slow whirlwind around the centre, flipping and catching the light, bursting outward on the beat.",
+  "events": [
+   20,
+   2,
+   9,
+   17,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Swirl speed",
+   "Fall speed",
+   "Colours",
+   "Piece size",
+   "Beat burst"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Ribbon Dance",
+  "id": "cv-ribbons",
+  "desc": "Glowing gymnast ribbons loop and spiral through the air, each a long tapering trail that swirls harder on the beat.",
+  "events": [
+   20,
+   2,
+   16,
+   17
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Ribbons",
+   "Speed",
+   "Size",
+   "Colours",
+   "Width",
+   "Glow",
+   "Beat swirl"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Colour Powder Clouds",
+  "id": "cv-powder",
+  "desc": "Clouds of bright festival colour powder burst and billow across the screen, a new burst on every beat group.",
+  "events": [
+   20,
+   2,
+   17,
+   15
+  ],
+  "weight": "medium",
+  "controls": [
+   "Burst every",
+   "Cloud size",
+   "Billow",
+   "Colours",
+   "Density",
+   "Drift"
+  ]
+ },
+ {
+  "plugin": "IM Carnival",
+  "file": "IMMINENCE_EvCarnival",
+  "group": "Carnival & Festival",
+  "kind": "source",
+  "style": "Street Lights Chase",
+  "id": "cv-festoon",
+  "desc": "Strings of festoon bulbs hang across the street and run chase, wave and twinkle patterns locked to the beat.",
+  "events": [
+   20,
+   17,
+   4,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Strings",
+   "Pattern",
+   "Speed",
+   "Colours",
+   "Glow",
+   "Bulb size"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Confetti Burst",
+  "id": "cb-cannon",
+  "desc": "Confetti cannons fire on the beat: a dense cloud blasts up, slows, then flutters down in the light.",
+  "events": [
+   17,
+   18,
+   7,
+   9,
+   1,
+   6,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Fire every",
+   "From",
+   "Amount",
+   "Size",
+   "Spread",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Confetti Rain",
+  "id": "cb-rain",
+  "desc": "Confetti falls from above in three depths, each piece spinning and flipping so it catches the light.",
+  "events": [
+   17,
+   18,
+   7,
+   4,
+   9,
+   1,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Fall speed",
+   "Size",
+   "Wind",
+   "Depth blur",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Fireworks Peony",
+  "id": "cb-peony",
+  "desc": "Shells rise and burst into round peony flowers of stars with short trails and a soft smoke glow, one burst after another on the beat.",
+  "events": [
+   18,
+   13,
+   9,
+   17,
+   2,
+   1,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Burst every",
+   "Shells",
+   "Size",
+   "Stars",
+   "Trails",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Fireworks Willow",
+  "id": "cb-willow",
+  "desc": "Golden willow shells: long glittering trails that hang and droop like branches before they fade, slow and grand.",
+  "events": [
+   18,
+   4,
+   7,
+   13,
+   12,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Burst every",
+   "Shells",
+   "Size",
+   "Droop",
+   "Glitter",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Fireworks Finale",
+  "id": "cb-finale",
+  "desc": "The big finish: four shells at a time across the sky, every beat, mixed peonies and crackling glitter over a glowing smoke haze.",
+  "events": [
+   18,
+   13,
+   9,
+   2,
+   1,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Burst every",
+   "Size",
+   "Crackle",
+   "Smoke glow",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Balloons Rise",
+  "id": "cb-balloons",
+  "desc": "Glossy balloons float up in three depths, swaying on their strings, with soft studio highlights.",
+  "events": [
+   17,
+   4,
+   6,
+   15,
+   9,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Rise speed",
+   "Size",
+   "Sway",
+   "Finish",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Sky Lanterns",
+  "id": "cb-lanterns",
+  "desc": "Warm paper lanterns drift up into the night in deep perspective, each flame flickering softly inside.",
+  "events": [
+   4,
+   18,
+   12,
+   13,
+   20,
+   17,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Rise speed",
+   "Size",
+   "Glow",
+   "Warmth",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Streamers Fall",
+  "id": "cb-streamers",
+  "desc": "Curling ribbon streamers twist down through the frame, bright on the front face and darker on the back.",
+  "events": [
+   17,
+   18,
+   9,
+   2,
+   20,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Fall speed",
+   "Width",
+   "Curl",
+   "Colours",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Sparkler Writing",
+  "id": "cb-sparkler",
+  "desc": "Sparklers draw glowing light-painting loops in the dark, with a fizzing spray of sparks at each tip.",
+  "events": [
+   17,
+   4,
+   18,
+   7,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Sparklers",
+   "Path",
+   "Speed",
+   "Trail",
+   "Spray",
+   "Colour",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Pyro Waterfall",
+  "id": "cb-waterfall",
+  "desc": "A curtain of falling sparks pours from a line across the top, like a stage pyro waterfall, white-hot then cooling to gold.",
+  "events": [
+   18,
+   1,
+   7,
+   13,
+   9,
+   2,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Density",
+   "Fall speed",
+   "Drop",
+   "Beat swell",
+   "Width",
+   "Colour",
+   "Hue",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Disco Ball Spots",
+  "id": "cb-disco",
+  "desc": "A mirror ball turns and throws hundreds of little light spots sweeping across the room, with the ball itself hanging at the top.",
+  "events": [
+   17,
+   3,
+   4,
+   1,
+   18,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Spin speed",
+   "Spots",
+   "Spot size",
+   "Show ball",
+   "Colour",
+   "Hue",
+   "Twinkle",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Celebrate",
+  "file": "IMMINENCE_EvCelebrate",
+  "group": "Celebration",
+  "kind": "source",
+  "style": "Foil Number Balloons",
+  "id": "cb-foil",
+  "desc": "Big shiny foil number balloons (an age, an anniversary or a year) bob gently on their strings with moving reflections.",
+  "events": [
+   17,
+   4,
+   18,
+   7,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Number",
+   "Digits",
+   "Finish",
+   "Hue",
+   "Size",
+   "Bob",
+   "Shine",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Data Grid Flow",
+  "id": "co-grid",
+  "desc": "A calm grid floor stretching to a glowing horizon, with points of light running along its lines like data on the move.",
+  "events": [
+   5,
+   14,
+   6,
+   11
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Speed",
+   "Pulses",
+   "Grid size",
+   "Horizon glow",
+   "Tilt"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Network Nodes",
+  "id": "co-network",
+  "desc": "Glowing nodes drift slowly and link up with fine lines when they come close, with sparks of light travelling between them: the connected-world look.",
+  "events": [
+   5,
+   14,
+   6,
+   11
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Colours",
+   "Density",
+   "Speed",
+   "Link reach",
+   "Sparks",
+   "Depth"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Bar Chart Rise",
+  "id": "co-bars",
+  "desc": "Glossy 3D bars rise one after another to new values on every phrase, with lit tops, a trend line and a faint grid: instant results-and-growth story.",
+  "events": [
+   5,
+   14,
+   6,
+   11
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Bars",
+   "Growth",
+   "Trend line",
+   "Change every",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Clean Gradient Mesh",
+  "id": "co-mesh",
+  "desc": "Large soft fields of colour that slowly flow into each other with a fine grain: the premium keynote background that sits calmly under any text.",
+  "events": [
+   5,
+   6,
+   14,
+   11,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Palette",
+   "Speed",
+   "Softness",
+   "Brightness",
+   "Grain",
+   "Light streak"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Line Graph Glow",
+  "id": "co-line",
+  "desc": "A glowing line graph draws itself across the screen over a soft filled area, data points popping as it passes, then holds and redraws with new data.",
+  "events": [
+   5,
+   14,
+   6,
+   11
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Draw time",
+   "Rise",
+   "Fill",
+   "Points",
+   "Grid"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Hex Tech Pattern",
+  "id": "co-hex",
+  "desc": "A fine honeycomb of hexagons with glowing edges; waves of light roll across it and single cells flicker on like a system coming alive.",
+  "events": [
+   5,
+   14,
+   10,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Cell size",
+   "Wave speed",
+   "Sparkle",
+   "Edge glow",
+   "Fill"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Soft Bokeh Brand",
+  "id": "co-bokeh",
+  "desc": "Big, slow out-of-focus discs of light in two brand-style colours drifting over a soft glow: elegant and calm behind speakers and logos.",
+  "events": [
+   5,
+   6,
+   7,
+   14,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Amount",
+   "Size",
+   "Speed",
+   "Background glow",
+   "Rims"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Circuit Traces",
+  "id": "co-circuit",
+  "desc": "A dark circuit board of fine traces with round pads; pulses of light race along the traces like signals through a chip.",
+  "events": [
+   5,
+   14,
+   10,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Colours",
+   "Scale",
+   "Pulse speed",
+   "Pulses",
+   "Trace glow",
+   "Pads"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Globe Dots",
+  "id": "co-globe",
+  "desc": "A slowly turning globe made of dots with an atmosphere rim, glowing arcs looping between points on it: global reach without any real map.",
+  "events": [
+   5,
+   14,
+   6,
+   11,
+   13
+  ],
+  "weight": "medium",
+  "controls": [
+   "Colours",
+   "Size",
+   "Spin",
+   "Arcs",
+   "Dot density",
+   "Atmosphere"
+  ]
+ },
+ {
+  "plugin": "IM Corporate",
+  "file": "IMMINENCE_EvCorporate",
+  "group": "Corporate & Tech",
+  "kind": "source",
+  "style": "Minimal Waves",
+  "id": "co-waves",
+  "desc": "A ribbon of fine parallel lines flowing in slow waves across the screen with a soft colour gradient: minimal, modern, easy under text.",
+  "events": [
+   5,
+   6,
+   14,
+   11,
+   4
+  ],
+  "weight": "medium",
+  "controls": [
+   "Colours",
+   "Lines",
+   "Speed",
+   "Wave height",
+   "Line glow",
+   "Position"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Big Numbers",
+  "id": "cd-big",
+  "desc": "Huge clean numbers that land with a soft bloom and leave a fading ghost of the last one; counts from Start at when the clip is launched.",
+  "events": [
+   18,
+   7,
+   9,
+   17,
+   6,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Size",
+   "Glow",
+   "Colour",
+   "Colour amount",
+   "Beat punch"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Ring Timer",
+  "id": "cd-ring",
+  "desc": "A glowing ring that drains smoothly around the number, with a bright head and minute ticks; traffic colours turn green to amber to red, ideal as a speaker timer.",
+  "events": [
+   18,
+   5,
+   9,
+   6,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Colours",
+   "Ring width",
+   "Glow",
+   "Ticks",
+   "Size"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Flip Clock",
+  "id": "cd-flip",
+  "desc": "Graphite split-flap cards, one per digit: the top flap falls on each tick to show the next number, with a hinge, soft shading and shadows.",
+  "events": [
+   18,
+   7,
+   17,
+   13,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Cards",
+   "Size",
+   "Flip speed",
+   "Digit glow"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Rocket Count",
+  "id": "cd-rocket",
+  "desc": "The number rides on a roaring exhaust cone with shock diamonds that grows as zero gets closer, a shock ring on every tick; at zero it lifts off in a streak of light.",
+  "events": [
+   18,
+   6,
+   9,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Plume",
+   "Size",
+   "Flame colour",
+   "Shock rings"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Beat Count 8-to-1",
+  "id": "cd-beat8",
+  "desc": "Counts down 8, 7, 6 ... 1 locked to the music's phrase: each number slams in on its beat with a shock ring and a row of beat dots; the 1 lands with a burst.",
+  "events": [
+   18,
+   3,
+   9,
+   2,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Length",
+   "Count by",
+   "Sync",
+   "Colour",
+   "Size",
+   "Slam",
+   "Dots"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Ten to One Neon",
+  "id": "cd-neon",
+  "desc": "Bent-glass neon numbers with a white-hot core and coloured halo; each new number ignites softly while the last one cools off, with a faint reflection below.",
+  "events": [
+   18,
+   17,
+   3,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Neon colour",
+   "Change colour each number",
+   "Size",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Gold Count",
+  "id": "cd-gold",
+  "desc": "Thick polished gold numbers with a bevel that catches a moving light, twinkling glints and drifting gold dust, for galas and New Year.",
+  "events": [
+   18,
+   7,
+   4,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Size",
+   "Shine",
+   "Glints",
+   "Gold dust",
+   "Metal"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Midnight Clock",
+  "id": "cd-clock",
+  "desc": "An elegant clock face whose hands close in on twelve as the count runs out, with a small digital count below; at zero the hands meet and the face glows.",
+  "events": [
+   18,
+   7,
+   13,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Finish",
+   "Size",
+   "Ticking",
+   "Show number"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Progress Bar to Zero",
+  "id": "cd-bar",
+  "desc": "A wide bar that drains toward zero with a bright leading edge and segment marks, the time left above it; traffic colours make it a clean speaker or stage timer.",
+  "events": [
+   18,
+   5,
+   14,
+   11,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Colours",
+   "Bar height",
+   "Position",
+   "Segments"
+  ]
+ },
+ {
+  "plugin": "IM Countdown",
+  "file": "IMMINENCE_EvCountdown",
+  "group": "Countdowns",
+  "kind": "source",
+  "style": "Number Burst",
+  "id": "cd-burst",
+  "desc": "Each number shatters into glowing shards and a ring of sparks as the next one assembles out of light; colours shift with every number.",
+  "events": [
+   18,
+   3,
+   17,
+   6,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Count by",
+   "Start at",
+   "At zero",
+   "Size",
+   "Burst",
+   "Colour",
+   "Colour shift"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Flash Cut (safe)",
+  "id": "cu-flash",
+  "desc": "The old clip burns up into one bright flash and the new clip comes out of it: a single flash per cut, softened with Safe flash on.",
+  "events": [
+   1,
+   3,
+   9,
+   10,
+   11,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Flash level",
+   "Flash length",
+   "Colour",
+   "Burn",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Zoom Blur Cut",
+  "id": "cu-zoom",
+  "desc": "The old clip rushes toward you in a streaking zoom blur and the new clip lands out of the blur, snapping sharp.",
+  "events": [
+   1,
+   3,
+   9,
+   10,
+   2
+  ],
+  "weight": "medium",
+  "controls": [
+   "Zoom",
+   "Blur",
+   "Direction",
+   "Flash"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Whip Pan",
+  "id": "cu-whip",
+  "desc": "A fast camera whip: the old clip flies off sideways in a long smear and the new clip slides in from the other side.",
+  "events": [
+   1,
+   9,
+   11,
+   10,
+   3
+  ],
+  "weight": "medium",
+  "controls": [
+   "Direction",
+   "Blur",
+   "Streaks"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Glitch Cut",
+  "id": "cu-glitch",
+  "desc": "The picture breaks into jumping data blocks, torn rows and split colour, and the new clip takes over block by block.",
+  "events": [
+   10,
+   3,
+   2,
+   15,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Block size",
+   "Colour split",
+   "Tear",
+   "Jumps"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Push Slide",
+  "id": "cu-push",
+  "desc": "The new clip pushes the old one off screen with a clean eased slide, a light seam and a soft shadow between them.",
+  "events": [
+   5,
+   11,
+   14,
+   9,
+   6
+  ],
+  "weight": "medium",
+  "controls": [
+   "Direction",
+   "Easing",
+   "Seam light",
+   "Motion blur"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Spin Cut",
+  "id": "cu-spin",
+  "desc": "The old clip spins away in a whirl of rotational blur and the new clip spins in out of it and settles square.",
+  "events": [
+   3,
+   2,
+   9,
+   17,
+   10
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Turns",
+   "Zoom",
+   "Blur",
+   "Direction"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Luma Cut",
+  "id": "cu-luma",
+  "desc": "The new clip cuts in through the light of the picture, brightest or darkest parts first, with a fine glowing line on the key edge.",
+  "events": [
+   1,
+   11,
+   3,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Order",
+   "Key from",
+   "Softness",
+   "Edge glow",
+   "Colour"
+  ]
+ },
+ {
+  "plugin": "IM Event Cuts",
+  "file": "IMMINENCE_EvCuts",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Stripes Cut",
+  "id": "cu-stripes",
+  "desc": "Bands of the new clip slide in from alternate sides, pushing the old picture out stripe by stripe with a bright leading edge.",
+  "events": [
+   9,
+   11,
+   1,
+   5,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Stripes",
+   "Direction",
+   "Stagger",
+   "Edge light"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Bass Shake",
+  "id": "dr-shake",
+  "desc": "The whole picture jolts like a camera on a speaker stack on every hit, with a quick twist and motion blur, then settles.",
+  "events": [
+   3,
+   2,
+   1,
+   10,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Every",
+   "Decay",
+   "Twist",
+   "Motion blur"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Zoom Punch",
+  "id": "dr-zoom",
+  "desc": "On each hit the picture punches in toward the viewer with a radial blur and darkened edges, then eases back.",
+  "events": [
+   3,
+   2,
+   1,
+   9,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Every",
+   "Blur",
+   "Centre",
+   "Vignette",
+   "Decay"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "RGB Split Hit",
+  "id": "dr-rgb",
+  "desc": "The colour channels tear apart on the hit, sideways, outward or at a random angle, with a few slipped slices, then snap back together.",
+  "events": [
+   3,
+   2,
+   10,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Every",
+   "Direction",
+   "Decay",
+   "Slices"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Shockwave Ring",
+  "id": "dr-shock",
+  "desc": "A ring of force bursts out from the middle on each hit, bending the picture like glass with a bright coloured rim.",
+  "events": [
+   3,
+   2,
+   1,
+   9,
+   10,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Every",
+   "Strength",
+   "Ring glow",
+   "Speed",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Strobe Cut (safe)",
+  "id": "dr-strobe",
+  "desc": "Hard strobe hits locked to the beat: a white flash, a black cut or a burnt-out frame, never faster than 3 per second with Safe flash on.",
+  "events": [
+   3,
+   2,
+   1,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Every",
+   "Mode",
+   "Level",
+   "Length",
+   "Colour",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Freeze Stutter",
+  "id": "dr-freeze",
+  "desc": "On random beats the picture catches and repeats a slice of itself in tight loops, like a DJ stutter, then lets go.",
+  "events": [
+   3,
+   2,
+   10,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Rate",
+   "Chance",
+   "Mix",
+   "Jitter",
+   "Colour shift"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Tunnel Slam",
+  "id": "dr-tunnel",
+  "desc": "The clip wraps into an endless tunnel that rushes toward you and slams forward on every hit, with the original picture glowing at its heart.",
+  "events": [
+   3,
+   2,
+   19,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Mix",
+   "Speed",
+   "Slam",
+   "Shape",
+   "Depth fog",
+   "Every"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Glitch Burst",
+  "id": "dr-glitch",
+  "desc": "Short digital bursts on the hit: blocks jump, rows tear, colours split and posterise, then the clip comes back clean.",
+  "events": [
+   3,
+   10,
+   2,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Every",
+   "Amount",
+   "Block size",
+   "Colour glitch",
+   "Length",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Kaleido Drop",
+  "id": "dr-kaleido",
+  "desc": "On the drop the clip blooms out of the centre into a spinning kaleidoscope, holds, then folds back into the plain picture.",
+  "events": [
+   3,
+   2,
+   19,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Segments",
+   "Every",
+   "Hold",
+   "Spin",
+   "Zoom"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Invert Pulse (safe)",
+  "id": "dr-invert",
+  "desc": "The picture flips to its negative on the hit, full screen, in an expanding ring or a centre circle, softened and capped for safety.",
+  "events": [
+   3,
+   2,
+   10,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Every",
+   "Strength",
+   "Shape",
+   "Decay",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Light Burst Rays",
+  "id": "dr-rays",
+  "desc": "The bright parts of the clip burst into god-rays that shoot out from the centre, top or bottom on each hit.",
+  "events": [
+   1,
+   2,
+   3,
+   7,
+   18
+  ],
+  "weight": "medium",
+  "controls": [
+   "Every",
+   "Strength",
+   "Ray length",
+   "From",
+   "Colour",
+   "Tint",
+   "Between hits"
+  ]
+ },
+ {
+  "plugin": "IM Drop FX",
+  "file": "IMMINENCE_EvDropFX",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Build-up Riser",
+  "id": "dr-riser",
+  "desc": "Tension that grows over the phrase: slow push-in, shake, draining colour, closing edges and a snare-roll pulse that peaks white right on the drop.",
+  "events": [
+   3,
+   2,
+   1,
+   18
+  ],
+  "weight": "medium",
+  "controls": [
+   "Length",
+   "Intensity",
+   "Shake",
+   "Colour drain",
+   "Mode",
+   "Build",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Fire Wall",
+  "id": "el-firewall",
+  "desc": "A wall of roaring flames rises from the bottom edge, licking and curling, flaring higher on the beat.",
+  "events": [
+   1,
+   2,
+   9,
+   18,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Height",
+   "Speed",
+   "Turbulence",
+   "Flame colour",
+   "Beat flare",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Ember Field",
+  "id": "el-coals",
+  "desc": "A bed of glowing coals stretches away on the floor, each piece breathing with heat between dark ash, with sparks drifting up.",
+  "events": [
+   1,
+   2,
+   16,
+   20,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Glow",
+   "Breathing",
+   "Coal size",
+   "Perspective",
+   "Sparks",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Water Surface",
+  "id": "el-water",
+  "desc": "Moving water with sparkling sun glints, seen from above or stretching to the horizon, in a colour you choose.",
+  "events": [
+   16,
+   19,
+   4,
+   12,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "View",
+   "Wave size",
+   "Speed",
+   "Choppy",
+   "Glints",
+   "Water colour",
+   "Depth",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Underwater Caustic Light",
+  "id": "el-caustic",
+  "desc": "Dancing caustic light nets ripple over a sandy sea floor while soft sun shafts slant down through blue water.",
+  "events": [
+   16,
+   19,
+   4,
+   12,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Scale",
+   "Speed",
+   "Sun shafts",
+   "Water colour",
+   "Sharpness",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Lightning Storm (safe)",
+  "id": "el-storm",
+  "desc": "Heavy storm clouds roll overhead and branching lightning strikes on the beat; Safe flash keeps strikes to 3 a second or slower.",
+  "events": [
+   1,
+   2,
+   9,
+   16,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Strike every",
+   "Chance",
+   "Branches",
+   "Cloud glow",
+   "Cloud speed",
+   "Colour",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Aurora Sky",
+  "id": "el-aurora",
+  "desc": "Shimmering aurora curtains ripple across a starry night sky above a dark ridge, green at the hem and violet at the top.",
+  "events": [
+   16,
+   19,
+   4,
+   12,
+   18
+  ],
+  "weight": "medium",
+  "controls": [
+   "Speed",
+   "Curtains",
+   "Ray detail",
+   "Colour",
+   "Top colour",
+   "Stars",
+   "Ridge",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Clouds Timelapse",
+  "id": "el-clouds",
+  "desc": "Lit clouds race across the sky in timelapse, with real light and shade from the sun, by day, at sunset or under the moon.",
+  "events": [
+   19,
+   4,
+   12,
+   16,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Sky",
+   "Speed",
+   "Cover",
+   "Detail",
+   "Sun glow",
+   "Sun height",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Smoke Plumes",
+  "id": "el-smoke",
+  "desc": "Thick billowing plumes rise from the floor, lit from below in stage colours, swelling and curling as they climb.",
+  "events": [
+   1,
+   2,
+   16,
+   9,
+   3
+  ],
+  "weight": "light",
+  "controls": [
+   "Plumes",
+   "Rise",
+   "Density",
+   "Spread",
+   "Billow",
+   "Light colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Lava Flow",
+  "id": "el-lava",
+  "desc": "Molten rock creeps downward: dark cooling crust plates drift apart over a bright orange river that pulses with heat.",
+  "events": [
+   1,
+   2,
+   3,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Flow speed",
+   "Scale",
+   "Crust",
+   "Glow",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Elements",
+  "file": "IMMINENCE_EvElements",
+  "group": "Elements",
+  "kind": "source",
+  "style": "Ice Crystals",
+  "id": "el-ice",
+  "desc": "Six-armed ice crystals glint and turn slowly over a frosted, faceted glass texture, cold blue and white.",
+  "events": [
+   4,
+   17,
+   18,
+   16,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Crystals",
+   "Frost",
+   "Sparkle",
+   "Spin",
+   "Size",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "HUD Corners",
+  "id": "es-hud",
+  "desc": "A clean sci-fi frame over the clip: corner brackets, ruler ticks, a slow scanning line, live data bars and a faint centre mark.",
+  "events": [
+   10,
+   3,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Inset",
+   "Detail",
+   "Scan line",
+   "Beat pulse",
+   "Darken edges"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Scan Lines CRT",
+  "id": "es-crt",
+  "desc": "Turns the clip into an arcade monitor: curved glass, scan lines, phosphor stripes, soft glow and a slow rolling bar.",
+  "events": [
+   10,
+   3,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Curvature",
+   "Scan lines",
+   "Phosphor mask",
+   "Glow",
+   "Rolling bar",
+   "Colour fringe",
+   "Line size"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Hex Shield Overlay",
+  "id": "es-hex",
+  "desc": "A glowing hexagon force field over the clip, strongest at the edges, rippling out from impacts on the beat.",
+  "events": [
+   10,
+   3,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Hex size",
+   "Colour",
+   "Shield strength",
+   "Impacts on beat",
+   "Edge glow",
+   "Bend"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Data Glitch",
+  "id": "es-glitch",
+  "desc": "Bursts of digital corruption on the beat: shifted slices, colour-split edges and blocky data errors, rate-limited for safety.",
+  "events": [
+   10,
+   3,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Burst every",
+   "Colour split",
+   "Blocks",
+   "Slice size",
+   "Constant noise",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Health Bar Glow",
+  "id": "es-health",
+  "desc": "Two glowing segmented team health bars over the clip that take hits and recover on the beat, with a lagging damage trail.",
+  "events": [
+   10,
+   3
+  ],
+  "weight": "light",
+  "controls": [
+   "Layout",
+   "Team A hue",
+   "Team B hue",
+   "Health A",
+   "Health B",
+   "Auto play",
+   "Glow",
+   "Size"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Target Lock",
+  "id": "es-target",
+  "desc": "A targeting reticle hunts across the clip and locks on every few bars, magnifying the target and dimming the rest.",
+  "events": [
+   10,
+   3,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Lock every",
+   "Zoom",
+   "Size",
+   "Dim outside",
+   "Beat pulse",
+   "Move around"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Neon Grid Floor",
+  "id": "es-grid",
+  "desc": "A retro neon perspective grid floor rushes toward the viewer under the clip, with a glowing horizon line.",
+  "events": [
+   10,
+   3,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Hue",
+   "Speed",
+   "Grid density",
+   "Horizon height",
+   "Glow",
+   "Mix",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Pixel Dissolve",
+  "id": "es-pixel",
+  "desc": "The clip breaks into big glowing pixels that shrink and scatter away, then rebuild, by hand or on a beat cycle.",
+  "events": [
+   10,
+   3,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Block size",
+   "Scatter",
+   "Auto play",
+   "Cycle",
+   "Edge glow"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Hologram Flicker",
+  "id": "es-holo",
+  "desc": "Turns the clip into a flickering projected hologram: one-colour glow, moving scan lines, glitchy jitter and glowing edges, with flicker limited for safety.",
+  "events": [
+   10,
+   6,
+   3,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Hue",
+   "Flicker",
+   "Scan lines",
+   "Jitter",
+   "Edge glow",
+   "Mix",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Energy Edge",
+  "id": "es-energy",
+  "desc": "Finds the outlines in the clip and runs crackling neon energy along them, with a soft glow and the clip dimmed behind.",
+  "events": [
+   10,
+   3,
+   6,
+   19
+  ],
+  "weight": "medium",
+  "controls": [
+   "Colour",
+   "Edge threshold",
+   "Glow",
+   "Electric",
+   "Dim clip",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Split Team Colours",
+  "id": "es-split",
+  "desc": "Splits the screen on a diagonal into two team colour grades, with a glowing seam that throws sparks and jolts on every bar.",
+  "events": [
+   10,
+   9,
+   3
+  ],
+  "weight": "light",
+  "controls": [
+   "Team A hue",
+   "Team B hue",
+   "Grade strength",
+   "Angle",
+   "Seam glow",
+   "Beat slam",
+   "Seam position"
+  ]
+ },
+ {
+  "plugin": "IM Esports",
+  "file": "IMMINENCE_EvEsports",
+  "group": "Esports & Gaming",
+  "kind": "effect",
+  "style": "Victory Burst",
+  "id": "es-victory",
+  "desc": "A golden victory moment on every phrase: rays, a shockwave ring and flying sparks burst from the centre and warm the whole picture, then settle.",
+  "events": [
+   10,
+   9,
+   6,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Burst every",
+   "Rays",
+   "Sparks",
+   "Gold grade",
+   "Shockwave",
+   "Intensity",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Heart Rain",
+  "id": "fm-hearts",
+  "desc": "Glossy hearts drift down over the picture in three depths, near ones soft and big, far ones small, swaying and turning gently.",
+  "events": [
+   4,
+   17,
+   1,
+   7,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Size",
+   "Speed",
+   "Palette",
+   "Warm tint",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Kiss Cam Frame",
+  "id": "fm-kisscam",
+  "desc": "A glowing rounded frame studded with little heart bulbs that chase around it, with a big heart badge on top that beats with the music.",
+  "events": [
+   9,
+   1,
+   17,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Frame inset",
+   "Bulbs",
+   "Chase speed",
+   "Badge",
+   "Beat pulse",
+   "Warm clip"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Crowd Glow Ring",
+  "id": "fm-ring",
+  "desc": "A big halo of light circles the middle of the shot: a smooth glowing ring, orbiting light points and soft rays, pulsing outward on the beat.",
+  "events": [
+   1,
+   9,
+   17,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Second colour",
+   "Ring size",
+   "Points",
+   "Rays",
+   "Beat pulse",
+   "Focus dim"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Phone Light Sea",
+  "id": "fm-phones",
+  "desc": "The bottom of the picture fills with a sea of phone torches and lighters held up by the crowd, swaying slowly, near ones big soft bokeh, far ones tiny points.",
+  "events": [
+   1,
+   4,
+   17,
+   2,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Height",
+   "Sway",
+   "Warmth",
+   "Bokeh",
+   "Twinkle"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Sing-Along Glow",
+  "id": "fm-singalong",
+  "desc": "A gentle, warm moment: highlights bloom softly, the colours warm up, slow motes of light float upward and the whole picture breathes very slowly.",
+  "events": [
+   1,
+   12,
+   4,
+   17,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Warmth",
+   "Bloom",
+   "Motes",
+   "Breathe",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Hands Up Pulse",
+  "id": "fm-handsup",
+  "desc": "On every beat a wave of light rises from the bottom of the picture: glowing pillars, climbing chevrons and a warm floor glow that tell the crowd to lift up.",
+  "events": [
+   1,
+   2,
+   3,
+   9,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Energy",
+   "Chevrons",
+   "Pillars",
+   "Beats per pulse",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Spotlight Search",
+  "id": "fm-search",
+  "desc": "The crowd shot drops into darkness while spotlights hunt across it, then lock together on the centre at every phrase with a ring and a burst of light.",
+  "events": [
+   9,
+   1,
+   17,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Darkness",
+   "Spot size",
+   "Spots",
+   "Search speed",
+   "Lock on phrase",
+   "Warmth"
+  ]
+ },
+ {
+  "plugin": "IM Fan Moments",
+  "file": "IMMINENCE_EvFanMoments",
+  "group": "Fan Moments",
+  "kind": "effect",
+  "style": "Big Smile Sparkle",
+  "id": "fm-smile",
+  "desc": "Star glints twinkle on the brightest spots of the picture, with floating glitter and a soft warm glow, so a happy face on the big screen sparkles.",
+  "events": [
+   4,
+   17,
+   1,
+   9,
+   7
+  ],
+  "weight": "medium",
+  "controls": [
+   "Sparkle",
+   "Size",
+   "Colour",
+   "Glow",
+   "Twinkle speed",
+   "Glitter"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Gold Filigree Border",
+  "id": "fr-filigree",
+  "desc": "An ornate gold border of original scrollwork: fine rules, curling C-scrolls on a sinuous stem, rosettes in the corners and a shimmer travelling round.",
+  "events": [
+   4,
+   7,
+   8,
+   13,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Inset",
+   "Width",
+   "Metal",
+   "Backing",
+   "Shimmer",
+   "Detail"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Neon Edge",
+  "id": "fr-neon",
+  "desc": "Two neon tubes in different colours run round the edge of the picture with rounded corners, a pulse of light chasing round and a glow spilling onto the clip.",
+  "events": [
+   3,
+   17,
+   10,
+   15,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Second colour",
+   "Inset",
+   "Roundness",
+   "Glow",
+   "Chase speed",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "LED Bezel",
+  "id": "fr-led",
+  "desc": "A dark bezel made of real-looking LED dots round the picture, running colour waves, chases or sparkles, with a fine bright inner edge.",
+  "events": [
+   3,
+   10,
+   14,
+   6,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Width",
+   "Dot pitch",
+   "Pattern",
+   "Colour",
+   "Speed",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Film Gate",
+  "id": "fr-film",
+  "desc": "Your clip as projected film: sprocketed strips at the sides, rounded gate corners, a gentle gate weave, warm grade, grain and the odd scratch.",
+  "events": [
+   16,
+   8,
+   11,
+   4,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Strip width",
+   "Weave",
+   "Grain",
+   "Warmth",
+   "Sprockets",
+   "Scratches"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Broadcast Safe Frame",
+  "id": "fr-broadcast",
+  "desc": "A TV-studio look: fine title-safe corner marks, a centre cross, a pulsing live dot, a running timecode and audio meters that bounce with the music.",
+  "events": [
+   11,
+   5,
+   9,
+   10,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Safe guide",
+   "Timecode",
+   "Live dot",
+   "Meters",
+   "Line opacity",
+   "Accent colour"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Rounded Card",
+  "id": "fr-card",
+  "desc": "Your clip floats as a rounded card with a soft shadow above a blurred, dimmed copy of itself, like a modern app or keynote layout.",
+  "events": [
+   5,
+   14,
+   6,
+   11,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Card size",
+   "Roundness",
+   "Backdrop blur",
+   "Backdrop dim",
+   "Shadow",
+   "Edge light",
+   "Float"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Corner Brackets",
+  "id": "fr-brackets",
+  "desc": "Sharp L brackets draw into the corners, single, double or rounded, with small tick accents and a soft breathing glow on the beat.",
+  "events": [
+   5,
+   10,
+   14,
+   11,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Inset",
+   "Length",
+   "Weight",
+   "Colour",
+   "Colour amount",
+   "Style",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Light Bulb Marquee",
+  "id": "fr-marquee",
+  "desc": "A theatre marquee border: a painted panel lined with warm glass bulbs that chase, alternate or twinkle, each with a glowing filament.",
+  "events": [
+   17,
+   7,
+   16,
+   4,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Bulb spacing",
+   "Inset",
+   "Pattern",
+   "Speed",
+   "Panel",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Floral Vine Border",
+  "id": "fr-vine",
+  "desc": "Original botanical border: a vine grows round the picture from the top, with leaves on both sides and small five-petal blossoms, fuller in the corners.",
+  "events": [
+   4,
+   17,
+   12,
+   8,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Palette",
+   "Inset",
+   "Leaf size",
+   "Blossoms",
+   "Grow in",
+   "Sway"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Glass Panel",
+  "id": "fr-glass",
+  "desc": "A frosted-glass border: the clip behind the frame is softly blurred and tinted, with bright refracted edges and a reflection gliding across the glass.",
+  "events": [
+   5,
+   14,
+   6,
+   8,
+   11
+  ],
+  "weight": "light",
+  "controls": [
+   "Width",
+   "Frost",
+   "Tint",
+   "Tint amount",
+   "Shine",
+   "Roundness"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Double Line Luxe",
+  "id": "fr-luxe",
+  "desc": "Two fine metal lines with stepped Art Deco corners and small diamonds at the middle of each side, over a soft dark vignette: quiet luxury.",
+  "events": [
+   7,
+   4,
+   8,
+   5,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Inset",
+   "Gap",
+   "Metal",
+   "Corners",
+   "Vignette",
+   "Shimmer"
+  ]
+ },
+ {
+  "plugin": "IM Event Frames",
+  "file": "IMMINENCE_EvFrames",
+  "group": "Frames & Borders",
+  "kind": "effect",
+  "style": "Split Screen Frame",
+  "id": "fr-split",
+  "desc": "One clip shown as two, three or four framed panels, each a different crop like a multi-camera wall, split by thin glowing gutters.",
+  "events": [
+   11,
+   5,
+   10,
+   9,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Layout",
+   "Gutter",
+   "Line colour",
+   "Zoom variety",
+   "Roundness",
+   "Line glow"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Flow Field Lines",
+  "id": "gn-flow",
+  "desc": "Thousands of fine light strands stream along an invisible swirling current, like iron filings in a moving magnetic field.",
+  "events": [
+   19,
+   6,
+   14,
+   2,
+   3
+  ],
+  "weight": "medium",
+  "controls": [
+   "Speed",
+   "Swirl scale",
+   "Strand length",
+   "Density",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Reaction Bloom",
+  "id": "gn-reaction",
+  "desc": "Organic maze and spot patterns, like chemistry growing under a microscope, slowly morph and bloom outward from the centre.",
+  "events": [
+   19,
+   6,
+   14,
+   3,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Pattern size",
+   "Morph speed",
+   "Bloom",
+   "Mood",
+   "Relief",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Voronoi Cells",
+  "id": "gn-voronoi",
+  "desc": "A slowly shifting mosaic of cells with glowing edges and soft bevelled glass faces; cells light up in turn on the beat.",
+  "events": [
+   6,
+   14,
+   19,
+   3,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Cell size",
+   "Speed",
+   "Look",
+   "Beat light",
+   "Colour",
+   "Colour spread",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Liquid Metal",
+  "id": "gn-metal",
+  "desc": "A flowing chrome surface ripples and folds, reflecting soft studio light; pick chrome, gold or dark metal.",
+  "events": [
+   6,
+   14,
+   8,
+   15,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Flow speed",
+   "Scale",
+   "Fold depth",
+   "Metal",
+   "Light sweep",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Ink in Water",
+  "id": "gn-ink",
+  "desc": "Luminous ink clouds bloom and curl through dark water in two colours, folding into fine tendrils.",
+  "events": [
+   19,
+   4,
+   16,
+   6,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Speed",
+   "Scale",
+   "Curl",
+   "Ink amount",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Silk Ribbons",
+  "id": "gn-silk",
+  "desc": "Glossy silk ribbons twist and flow across the screen, catching a moving sheen as they fold over.",
+  "events": [
+   4,
+   7,
+   8,
+   16,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Ribbons",
+   "Speed",
+   "Width",
+   "Twist",
+   "Wave",
+   "Colour",
+   "Colour spread",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Truchet Weave",
+  "id": "gn-truchet",
+  "desc": "Woven tubes of light curve from tile to tile in an endless knot, with light pulses running along every strand.",
+  "events": [
+   6,
+   14,
+   3,
+   19,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Tile size",
+   "Flow speed",
+   "Tube width",
+   "Pulses",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Plasma Glow",
+  "id": "gn-plasma",
+  "desc": "Smooth rolling plasma in rich gradients with glowing crests, the classic VJ backdrop made deep and modern.",
+  "events": [
+   2,
+   3,
+   17,
+   19,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Speed",
+   "Scale",
+   "Colour",
+   "Colour spread",
+   "Crest glow",
+   "Depth",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Fractal Zoom",
+  "id": "gn-fractal",
+  "desc": "A shimmering fractal set morphs and slowly dives in and back out, never deeper than the graphics card can draw cleanly.",
+  "events": [
+   19,
+   3,
+   2,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Speed",
+   "Zoom depth",
+   "Morph",
+   "Colour",
+   "Colour spread",
+   "Glow",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Wave Interference",
+  "id": "gn-waves",
+  "desc": "Ripples from several drifting points cross and interfere, building glowing moire-free patterns that always flow outward.",
+  "events": [
+   19,
+   14,
+   5,
+   6,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Sources",
+   "Wavelength",
+   "Speed",
+   "Look",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Dot Matrix Waves",
+  "id": "gn-dotwave",
+  "desc": "A grid of LED dots swells and shrinks with rolling waves, flat or as a floor in perspective, with a ripple on every beat.",
+  "events": [
+   5,
+   6,
+   14,
+   3,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Dots",
+   "View",
+   "Wave speed",
+   "Wave size",
+   "Beat ripple",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Generative",
+  "file": "IMMINENCE_EvGenerative",
+  "group": "Generative",
+  "kind": "source",
+  "style": "Contour Map",
+  "id": "gn-contour",
+  "desc": "Topographic contour lines drift over a living landscape, with bold index lines and a scanning light sweep.",
+  "events": [
+   5,
+   14,
+   6,
+   19,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Scale",
+   "Lines",
+   "Drift",
+   "Look",
+   "Scan sweep",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Clean Broadcast",
+  "id": "img-broadcast",
+  "desc": "A clean TV-style lift for the live camera: gentle contrast, crisp detail, soft highlight roll-off and true skin.",
+  "events": [
+   1,
+   5,
+   7,
+   11,
+   12,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Contrast",
+   "Sharpen",
+   "Saturation",
+   "Warmth",
+   "Highlight roll-off",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Skin Safe Warm",
+  "id": "img-skinwarm",
+  "desc": "A warm, flattering stage grade with soft glow; skin is detected and kept natural while the rest of the picture warms up.",
+  "events": [
+   1,
+   4,
+   7,
+   12,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Warmth",
+   "Skin smoothing",
+   "Glow",
+   "Contrast",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Film Concert",
+  "id": "img-film",
+  "desc": "Concert-film look: soft film shoulder, warm red halation around the lights, cool shadows and fine 24 fps grain.",
+  "events": [
+   1,
+   2,
+   16,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Halation",
+   "Grain",
+   "Fade",
+   "Warm and cool",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Black & White Drama",
+  "id": "img-bw",
+  "desc": "Rich black-and-white with a choice of lens filter, deep blacks, local contrast, a soft vignette and silver grain.",
+  "events": [
+   1,
+   7,
+   16,
+   11,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Filter",
+   "Contrast",
+   "Grain",
+   "Vignette",
+   "Tone",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Soft Glow Portrait",
+  "id": "img-softglow",
+  "desc": "A diffusion-filter portrait look: highlights bloom softly, lines soften, contrast relaxes and detail stays sharp underneath.",
+  "events": [
+   4,
+   7,
+   12,
+   16,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Diffusion",
+   "Glow threshold",
+   "Warm glow",
+   "Lift",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Duotone Stage",
+  "id": "img-duotone",
+  "desc": "Two-colour stage grade from deep shadow colour to bright highlight colour, with skin pulled back toward natural; can swap colours every 4 bars.",
+  "events": [
+   1,
+   2,
+   3,
+   16,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Shadow colour",
+   "Highlight colour",
+   "Contrast",
+   "Keep skin",
+   "Swap on phrase",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Vignette Spot",
+  "id": "img-spot",
+  "desc": "A soft follow-spot pool of light on the performer: the edges fall into cool shadow and the pool breathes gently on the beat.",
+  "events": [
+   1,
+   7,
+   12,
+   16,
+   5
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Softness",
+   "Darkness",
+   "Position X",
+   "Position Y",
+   "Beat breathe"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Halo Edge",
+  "id": "img-halo",
+  "desc": "A coloured light halo hugs the bright outlines of the performer and set, like a rim light, pulsing on the beat.",
+  "events": [
+   1,
+   2,
+   3,
+   16
+  ],
+  "weight": "medium",
+  "controls": [
+   "Halo size",
+   "Strength",
+   "Colour",
+   "Beat pulse",
+   "Darken background",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Cinematic Bars",
+  "id": "img-bars",
+  "desc": "Widescreen letterbox (or pillarbox) bars with a cinema grade and fine grain; slide the bars in with the Bars control.",
+  "events": [
+   1,
+   7,
+   11,
+   16,
+   5,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Ratio",
+   "Bars",
+   "Grade",
+   "Grain",
+   "Picture shift"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Grain & Gate",
+  "id": "img-gate",
+  "desc": "Projected-film texture: rounded gate edges, gentle weave and flicker, drifting dust, fine scratches and grain.",
+  "events": [
+   1,
+   16,
+   7,
+   4,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Grain",
+   "Dust",
+   "Scratches",
+   "Gate",
+   "Weave",
+   "Warm print",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Teal Orange",
+  "id": "img-tealorange",
+  "desc": "The blockbuster grade: cool teal shadows and backgrounds, warm glowing highlights, with skin protected so faces stay true.",
+  "events": [
+   1,
+   7,
+   11,
+   6,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Strength",
+   "Contrast",
+   "Saturation",
+   "Protect skin",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM IMAG Looks",
+  "file": "IMMINENCE_EvIMAG",
+  "group": "Camera Looks",
+  "kind": "effect",
+  "style": "Tour Poster",
+  "id": "img-poster",
+  "desc": "Screen-printed poster look: the picture breaks into a few flat ink tones with soft ink edges and paper grain.",
+  "events": [
+   1,
+   2,
+   3,
+   16,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Tones",
+   "Palette",
+   "Ink edges",
+   "Paper grain",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Kaleido Classic",
+  "id": "ka-classic",
+  "desc": "The classic kaleidoscope: your clip mirrored into wedges that slowly spin and flow, twisting a step on every bar and punching on the kick.",
+  "events": [
+   2,
+   3,
+   19,
+   20,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Segments",
+   "Spin",
+   "Zoom",
+   "Beat twist",
+   "Mirror lines",
+   "Line colour",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Mirror Quad",
+  "id": "ka-quad",
+  "desc": "A four-way (or two-way) mirror whose centre drifts around the picture, with a zoom pulse on the kick: instant symmetry for any clip.",
+  "events": [
+   2,
+   3,
+   1,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Mirror",
+   "Centre X",
+   "Centre Y",
+   "Drift",
+   "Zoom",
+   "Beat punch",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Prism Facets",
+  "id": "ka-prism",
+  "desc": "The clip seen through a cut-glass prism: triangular facets each show a shifted slice with rainbow dispersion and bright facet edges, reshuffling on every bar.",
+  "events": [
+   2,
+   3,
+   19,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Facet size",
+   "Shift",
+   "Dispersion",
+   "Edge light",
+   "Reshuffle every bar",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Mandala Mirror",
+  "id": "ka-mandala",
+  "desc": "Concentric rings, each a kaleidoscope with its own number of mirrors turning the opposite way to its neighbours, edged with fine glowing lines.",
+  "events": [
+   19,
+   20,
+   2,
+   4,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Segments",
+   "Rings",
+   "Spin",
+   "Ring lines",
+   "Line colour",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Tunnel Kaleido",
+  "id": "ka-tunnel",
+  "desc": "Flies down an endless mirrored tunnel built from the clip, with a twist, depth fog and a glowing vanishing point.",
+  "events": [
+   3,
+   2,
+   19,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Segments",
+   "Speed",
+   "Twist",
+   "Fog",
+   "Centre glow",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Hex Mirror",
+  "id": "ka-hex",
+  "desc": "A honeycomb of six-way mirrors: every hexagon is its own small kaleidoscope, with fine cell lines and a zoom pulse on the kick.",
+  "events": [
+   2,
+   3,
+   19,
+   14,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Cell size",
+   "Spin",
+   "Cell lines",
+   "Line colour",
+   "Beat punch",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Spiral Mirror",
+  "id": "ka-spiral",
+  "desc": "A log-spiral kaleidoscope: mirrored arms curl inward forever and keep zooming toward the centre, hypnotic for drops and breakdowns.",
+  "events": [
+   3,
+   2,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Arms",
+   "Curl",
+   "Speed",
+   "Zoom",
+   "Centre shade",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Fold Grid",
+  "id": "ka-foldgrid",
+  "desc": "The clip folded into a grid of mirrored tiles, gently tilted, with fine gaps; the whole grid slides one tile on every bar.",
+  "events": [
+   2,
+   3,
+   14,
+   19,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Tiles",
+   "Tilt",
+   "Gaps",
+   "Beat slide",
+   "Zoom",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Crystal Mirror",
+  "id": "ka-crystal",
+  "desc": "The clip folded again and again like light inside a crystal: sharp angular mirror worlds with sparkling fold lines that re-cut on the beat.",
+  "events": [
+   19,
+   2,
+   3,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Folds",
+   "Angle",
+   "Scale",
+   "Sparkle lines",
+   "Motion",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Kaleido",
+  "file": "IMMINENCE_EvKaleido",
+  "group": "Kaleido & Mirror",
+  "kind": "effect",
+  "style": "Bloom Kaleido",
+  "id": "ka-bloom",
+  "desc": "A soft, dreamy kaleidoscope: mirrored colour melts into a warm bloom with a slow shifting hue, made for ambient moments and first dances.",
+  "events": [
+   19,
+   4,
+   2,
+   12,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Segments",
+   "Bloom",
+   "Hue drift",
+   "Spin",
+   "Softness",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Brightness Limit",
+  "id": "ls-limit",
+  "desc": "Caps the brightest parts of the picture with a soft knee, so the wall never blinds the room or the cameras; can keep colours true or limit each channel.",
+  "events": [
+   1,
+   4,
+   5,
+   7,
+   11,
+   12,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Limit",
+   "Knee",
+   "Mode",
+   "Show limited areas",
+   "Dither"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Camera Safe",
+  "id": "ls-camsafe",
+  "desc": "Finds very fine, high-contrast detail that makes moire stripes on camera and softens only that, so the wall films cleanly while big shapes stay sharp.",
+  "events": [
+   1,
+   5,
+   7,
+   9,
+   11,
+   12,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Strength",
+   "Detail size",
+   "Overall softening",
+   "Show softened areas"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Pixel Pitch Preview",
+  "id": "ls-pitch",
+  "desc": "Shows how the content will look on a real LED wall of a chosen resolution: visible LED dots, cabinet seams, and how it blends from further away.",
+  "events": [
+   5,
+   14,
+   1,
+   6,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Wall pixels across",
+   "LED size",
+   "Viewing distance",
+   "Cabinet lines",
+   "Look"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Gamma Fix",
+  "id": "ls-gamma",
+  "desc": "Corrects gamma, overall gain and the balance of red, green and blue so content matches the wall or the cameras, with optional dither.",
+  "events": [
+   1,
+   5,
+   11,
+   12,
+   13,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Gamma",
+   "Gain",
+   "Red",
+   "Green",
+   "Blue",
+   "Dither"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Black Level",
+  "id": "ls-black",
+  "desc": "Lifts or crushes the black level with a soft toe and brings back shadow detail that LED walls lose at low brightness, with dither against banding.",
+  "events": [
+   1,
+   5,
+   11,
+   12,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Black level",
+   "Toe softness",
+   "Shadow detail",
+   "True black floor",
+   "Dither"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Edge Feather",
+  "id": "ls-feather",
+  "desc": "Fades each edge of the picture smoothly to black, for soft screen edges, blending LED into set pieces or overlapping projectors.",
+  "events": [
+   1,
+   4,
+   5,
+   12,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Left",
+   "Right",
+   "Top",
+   "Bottom",
+   "Curve",
+   "Roundness"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Colour Temperature",
+  "id": "ls-temp",
+  "desc": "White balance in kelvin, from warm tungsten to cool daylight, plus a green-magenta tint, keeping the brightness the same.",
+  "events": [
+   1,
+   4,
+   5,
+   11,
+   12,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Temperature",
+   "Tint",
+   "Keep brightness",
+   "Amount"
+  ]
+ },
+ {
+  "plugin": "IM LED Safe",
+  "file": "IMMINENCE_EvLEDSafe",
+  "group": "Utility",
+  "kind": "effect",
+  "style": "Safe Area Guide",
+  "id": "ls-safearea",
+  "desc": "Lines over the picture for lining up content: action- and title-safe boxes, thirds, centre cross, social crop frames and panel columns.",
+  "events": [
+   5,
+   11,
+   14,
+   6,
+   1,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Action safe",
+   "Title safe",
+   "Thirds",
+   "Centre cross",
+   "Crop guide",
+   "Panel columns",
+   "Opacity"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Gold Bokeh",
+  "id": "lx-bokeh",
+  "desc": "Layers of soft out-of-focus gold light discs drift across a warm dark backdrop, with fine glints twinkling in front.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "medium",
+  "controls": [
+   "Density",
+   "Bokeh size",
+   "Drift",
+   "Metal",
+   "Backdrop",
+   "Sparkle",
+   "Beat shimmer"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Champagne Sparkle",
+  "id": "lx-champagne",
+  "desc": "Fine champagne bubbles rise in chains through warm golden liquid while star glints twinkle on the beat.",
+  "events": [
+   4,
+   7,
+   17,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Bubbles",
+   "Rise speed",
+   "Sparkle",
+   "Glint size",
+   "Warmth",
+   "Liquid backdrop",
+   "Beat twinkle"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Silk Drapes",
+  "id": "lx-silk",
+  "desc": "Flowing shot-silk fabric with deep folds, soft sheen and a second colour that shows in the highlights.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Shot colour",
+   "Fold size",
+   "Flow speed",
+   "Sheen",
+   "Fold depth",
+   "Beat lift"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Marble Flow",
+  "id": "lx-marble",
+  "desc": "Polished veined marble that drifts slowly, with fine gold accents and a soft reflection gliding across the stone.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Stone",
+   "Scale",
+   "Drift",
+   "Veins",
+   "Gold accents",
+   "Polish",
+   "Beat glint"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Crystal Chandelier",
+  "id": "lx-chandelier",
+  "desc": "Strands of hanging crystal drops sway gently and throw prismatic glints, with rainbow fire on the beat.",
+  "events": [
+   4,
+   7,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Strands",
+   "Sway",
+   "Sparkle",
+   "Rainbow fire",
+   "Warm light",
+   "Backdrop",
+   "Beat sparkle"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Velvet Light",
+  "id": "lx-velvet",
+  "desc": "Deep velvet drapes with a rich pile sheen, softly lit by slow-moving pools of warm light.",
+  "events": [
+   4,
+   7,
+   8,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Fold depth",
+   "Sway",
+   "Light pools",
+   "Light warmth",
+   "Pool speed",
+   "Beat glow"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Pearl Shimmer",
+  "id": "lx-pearl",
+  "desc": "Soft mother-of-pearl iridescence that flows slowly, or a wall of glossy pearls catching the light.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Look",
+   "Iridescence",
+   "Flow",
+   "Pearl size",
+   "Tint",
+   "Sparkle",
+   "Beat shimmer"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Rose Gold Waves",
+  "id": "lx-rosewaves",
+  "desc": "Layered metallic waves roll slowly across the screen, each with a bright polished edge and soft shadow.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Waves",
+   "Flow speed",
+   "Wave height",
+   "Metal",
+   "Shine",
+   "Backdrop",
+   "Beat lift"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Diamond Facets",
+  "id": "lx-diamond",
+  "desc": "A turning brilliant-cut gem, or a full wall of facets, flashing white light and rainbow fire as the light moves.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Layout",
+   "Facets",
+   "Spin",
+   "Fire",
+   "Sparkle",
+   "Tint",
+   "Beat sparkle"
+  ]
+ },
+ {
+  "plugin": "IM Luxury",
+  "file": "IMMINENCE_EvLuxury",
+  "group": "Luxury & Gala",
+  "kind": "source",
+  "style": "Art Deco Fans",
+  "id": "lx-deco",
+  "desc": "An original Art Deco pattern of overlapping fan shells in metal lines and enamel, with a light glint sweeping across.",
+  "events": [
+   4,
+   7,
+   8,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Fan size",
+   "Line detail",
+   "Light sweep",
+   "Metal",
+   "Enamel",
+   "Line weight",
+   "Beat pulse"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Starfield Warp",
+  "id": "pa-warp",
+  "desc": "Stars stream out of the centre and stretch into light streaks as you fly through space, surging forward on every beat.",
+  "events": [
+   2,
+   3,
+   6,
+   18,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Speed",
+   "Density",
+   "Streak",
+   "Beat surge",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Dust Motes",
+  "id": "pa-dust",
+  "desc": "Warm dust floats slowly through a soft shaft of light, sharp specks up close and creamy out-of-focus discs in front.",
+  "events": [
+   1,
+   4,
+   12,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Size",
+   "Drift",
+   "Depth blur",
+   "Light shaft",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Rising Embers",
+  "id": "pa-embers",
+  "desc": "Glowing embers rise and sway from a hot glow at the bottom, flickering and cooling from yellow to deep red as they climb.",
+  "events": [
+   1,
+   2,
+   16,
+   17,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Rise speed",
+   "Size",
+   "Sway",
+   "Heat glow",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Snow Fall",
+  "id": "pa-snow",
+  "desc": "Layered snowflakes drift down in the wind, tiny and crisp in the distance, big and soft right in front of the lens.",
+  "events": [
+   4,
+   17,
+   18,
+   16,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Fall speed",
+   "Wind",
+   "Size",
+   "Depth blur",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Pollen Drift",
+  "id": "pa-pollen",
+  "desc": "Glowing spores swirl lazily on a warm breeze, each with a bright seed and a soft halo, in two blended colours.",
+  "events": [
+   4,
+   19,
+   12,
+   17,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Drift",
+   "Swirl",
+   "Size",
+   "Halo",
+   "Colour",
+   "Second colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Spark Fountain",
+  "id": "pa-fountain",
+  "desc": "Cold-spark fountains shoot dense glittering streaks up from the floor that slow and fade at the top, leaping higher on the beat.",
+  "events": [
+   4,
+   7,
+   17,
+   18,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Fountains",
+   "Height",
+   "Spread",
+   "Density",
+   "Beat lift",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Orbit Swarm",
+  "id": "pa-orbit",
+  "desc": "Thousands of points circle a glowing core on tilted orbits, faster near the middle, as a swarm, a spiral galaxy or clean rings.",
+  "events": [
+   6,
+   19,
+   2,
+   3,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Shape",
+   "Tilt",
+   "Speed",
+   "Density",
+   "Core glow",
+   "Colour",
+   "Colour spread",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Particle Burst (on beat)",
+  "id": "pa-burst",
+  "desc": "On the beat or the bar a burst of streaking particles explodes from the centre, slows, droops and fades before the next hit.",
+  "events": [
+   1,
+   2,
+   3,
+   6,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Hit every",
+   "Burst size",
+   "Particles",
+   "Gravity",
+   "Streak",
+   "Colour",
+   "Rainbow",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Glitter Drift",
+  "id": "pa-glitter",
+  "desc": "Fine glitter drifts slowly down and catches the light in sharp four-point glints that pop on and off.",
+  "events": [
+   4,
+   7,
+   17,
+   8,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Sparkle",
+   "Glint size",
+   "Drift",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Fireflies",
+  "id": "pa-fireflies",
+  "desc": "Soft green-gold fireflies wander in slow loops and glow on and off one by one, a calm summer-night mood.",
+  "events": [
+   4,
+   16,
+   17,
+   19,
+   12
+  ],
+  "weight": "medium",
+  "controls": [
+   "Count",
+   "Wander",
+   "Blink speed",
+   "Size",
+   "Colour",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Comet Trails",
+  "id": "pa-comets",
+  "desc": "Comets streak across the sky in a meteor shower, white-hot heads trailing long tinted tails that shed sparkling debris.",
+  "events": [
+   2,
+   18,
+   19,
+   6,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Comets",
+   "Speed",
+   "Tail length",
+   "Angle",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Particles",
+  "file": "IMMINENCE_EvParticles",
+  "group": "Particles",
+  "kind": "source",
+  "style": "Data Rain (dots)",
+  "id": "pa-dotrain",
+  "desc": "Columns of round dots rain down at different speeds, each stream led by a bright head with a fading trail; no letters or symbols.",
+  "events": [
+   5,
+   6,
+   10,
+   14,
+   3
+  ],
+  "weight": "light",
+  "controls": [
+   "Columns",
+   "Speed",
+   "Trail",
+   "Dot size",
+   "Glow",
+   "Colour",
+   "Tint",
+   "Brightness"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Woven Strip",
+  "id": "pt-woven",
+  "desc": "Kente-inspired strip weaving: narrow woven strips sewn side by side, alternating pinstripe and patterned blocks, with real thread texture.",
+  "events": [
+   20,
+   13,
+   4,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Strip size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Thread texture",
+   "Sheen"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Indigo Resist",
+  "id": "pt-indigo",
+  "desc": "Adire-inspired resist dyeing: a grid of hand-drawn circles, dots and lines left pale against mottled deep indigo.",
+  "events": [
+   20,
+   4,
+   17,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Pattern size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Dye bleed",
+   "Mottling"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Mudcloth Marks",
+  "id": "pt-mudcloth",
+  "desc": "Bogolan-inspired mud cloth: bands of hand-painted dashes, dots, zigzags and crosses in cream on dark earth.",
+  "events": [
+   20,
+   13,
+   17,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Mark size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Hand wobble",
+   "Cloth texture"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Beaded Rows",
+  "id": "pt-beads",
+  "desc": "Rows of glossy glass beads in offset brick rows, forming diamonds and zigzags that slowly glide.",
+  "events": [
+   20,
+   4,
+   17,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Bead size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Pattern",
+   "Shine"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Mosaic Tiles",
+  "id": "pt-mosaic",
+  "desc": "Small glazed stone tiles laid in rings around a centre, with petals of colour that ripple slowly outward.",
+  "events": [
+   19,
+   4,
+   13,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Tile size",
+   "Ripple speed",
+   "Colours",
+   "Hue shift",
+   "Petals",
+   "Gloss"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Batik Wax Crackle",
+  "id": "pt-batik",
+  "desc": "Batik-style dyed cloth: blooming flower and leaf shapes held back by wax, with fine dark crackle lines where dye crept into the cracks.",
+  "events": [
+   20,
+   4,
+   17,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Motif size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Crackle",
+   "Dye depth"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Raffia Weave",
+  "id": "pt-raffia",
+  "desc": "A basket weave of flat natural fibre strips going over and under, with dyed accent strips and soft shadows.",
+  "events": [
+   20,
+   19,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Weave size",
+   "Drift",
+   "Colours",
+   "Hue shift",
+   "Strips per block",
+   "Fibre detail"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Bronze Relief",
+  "id": "pt-bronze",
+  "desc": "A cast-metal relief of interlocking rings and studs, lit by a slowly circling light, with green patina in the hollows.",
+  "events": [
+   20,
+   13,
+   7,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Relief size",
+   "Light speed",
+   "Metal",
+   "Hue shift",
+   "Patina",
+   "Depth"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Wax-Print Circles",
+  "id": "pt-waxprint",
+  "desc": "Ankara-inspired bold print: big concentric circles and dotted grounds in strong colours, with slight print offset and wax speckle.",
+  "events": [
+   20,
+   4,
+   17,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Circle size",
+   "Ripple speed",
+   "Colours",
+   "Hue shift",
+   "Print offset",
+   "Wax speckle"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Engraved Lines",
+  "id": "pt-engraved",
+  "desc": "Fine engraved rosettes and wavy lines like a security engraving, cut into a metal plate or printed in ink, with a light glint passing.",
+  "events": [
+   7,
+   13,
+   5,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Line density",
+   "Motion",
+   "Finish",
+   "Hue shift",
+   "Rosette size",
+   "Glint"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Arabesque Tiles",
+  "id": "pt-arabesque",
+  "desc": "Original geometric tilework: interlaced octagon and diamond bands with petal centres, glazed and gilded, with a slow light sweep.",
+  "events": [
+   19,
+   4,
+   7,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Tile size",
+   "Light sweep",
+   "Colours",
+   "Hue shift",
+   "Band width",
+   "Glaze"
+  ]
+ },
+ {
+  "plugin": "IM Patterns",
+  "file": "IMMINENCE_EvPatterns",
+  "group": "Patterns & Craft",
+  "kind": "source",
+  "style": "Mandala Bloom",
+  "id": "pt-mandala",
+  "desc": "An original layered mandala of petal rings that turn gently in opposite directions and slowly breathe open.",
+  "events": [
+   19,
+   4,
+   17,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Turn speed",
+   "Colours",
+   "Hue shift",
+   "Bloom",
+   "Line glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Curtain Open",
+  "id": "rv-curtain",
+  "desc": "Heavy theatre velvet curtains with deep lit folds part from the middle and gather to the sides, leaving the clip on stage.",
+  "events": [
+   7,
+   4,
+   6,
+   16,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Colour",
+   "Fold depth",
+   "Sheen"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Light Slit Open",
+  "id": "rv-slit",
+  "desc": "A hot line of light draws across the black, then splits open into a widening window onto the clip, its edges burning bright.",
+  "events": [
+   6,
+   7,
+   15,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Direction",
+   "Glow",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Iris Open",
+  "id": "rv-iris",
+  "desc": "Brushed-metal camera aperture blades turn and open out of the centre, with a warm rim of light on the opening edge.",
+  "events": [
+   6,
+   7,
+   15,
+   8,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Blades",
+   "Metal tone",
+   "Edge glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Shatter Reveal",
+  "id": "rv-shatter",
+  "desc": "A dark glass panel cracks from the centre and breaks into tumbling shards that fall away to reveal the clip.",
+  "events": [
+   6,
+   15,
+   7,
+   9,
+   10
+  ],
+  "weight": "medium",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Shard size",
+   "Glass",
+   "Edge shine",
+   "Crack glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Particle Assemble",
+  "id": "rv-assemble",
+  "desc": "Thousands of glowing particles swirl in from everywhere and settle into place, building the clip dot by dot until it is whole.",
+  "events": [
+   6,
+   15,
+   5,
+   14,
+   19
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Particle size",
+   "Swirl",
+   "Spread",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Scan Line Reveal",
+  "id": "rv-scan",
+  "desc": "A bright scanning beam sweeps the screen and the clip builds behind it as a glowing hologram that settles into the real picture.",
+  "events": [
+   6,
+   5,
+   14,
+   10,
+   15
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Direction",
+   "Colour",
+   "Grid",
+   "Hologram"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Glow Fade Up",
+  "id": "rv-glowup",
+  "desc": "The clip rises out of black like stage lights coming up: highlights bloom in first, shadows last, pulling from soft focus to sharp.",
+  "events": [
+   7,
+   4,
+   8,
+   16,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Warmth",
+   "Bloom",
+   "Focus pull"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Diagonal Blinds",
+  "id": "rv-blinds",
+  "desc": "Glossy slats turn open in a wave across the screen like giant venetian blinds, light slicing between them onto the clip.",
+  "events": [
+   7,
+   8,
+   5,
+   6,
+   4
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Slats",
+   "Angle",
+   "Slat colour",
+   "Stagger"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Shutter Doors",
+  "id": "rv-doors",
+  "desc": "Heavy panelled metal doors glow at the seam, then slide apart with light pouring through the gap onto the clip.",
+  "events": [
+   6,
+   15,
+   10,
+   9,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Doors",
+   "Metal tone",
+   "Seam light",
+   "Detail"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Ink Spread Reveal",
+  "id": "rv-ink",
+  "desc": "Blots of ink bloom across the screen with feathered, wet edges and the clip appears inside them until the page is full.",
+  "events": [
+   4,
+   8,
+   16,
+   19,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Blots",
+   "Roughness",
+   "Backdrop",
+   "Edge darkness"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Box Unfold",
+  "id": "rv-unfold",
+  "desc": "The clip arrives on panels that swing down flat one after another on their hinges, with perspective and light catching each panel.",
+  "events": [
+   6,
+   15,
+   14,
+   5,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Panels",
+   "Direction",
+   "Shading",
+   "Hinge glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Reveal",
+  "file": "IMMINENCE_EvReveals",
+  "group": "Reveals & Drops",
+  "kind": "effect",
+  "style": "Pixel Resolve",
+  "id": "rv-pixel",
+  "desc": "Big glowing blocks pop on at random, then split again and again into finer pixels until the clip is sharp.",
+  "events": [
+   10,
+   6,
+   15,
+   3,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Reveal",
+   "Auto play",
+   "Length (beats)",
+   "Start size",
+   "Block look",
+   "Random pop",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Catwalk Light Strip",
+  "id": "rw-strip",
+  "desc": "A thin line of light runs along the runway edge at the models' pace, with a comet tail and a soft spill of light onto the picture.",
+  "events": [
+   8,
+   15,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Height",
+   "Pace",
+   "Tail length",
+   "Colour",
+   "Tint",
+   "Glow",
+   "Strips",
+   "Lock to beat"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Monochrome Chic",
+  "id": "rw-mono",
+  "desc": "High-contrast editorial black and white that keeps one chosen colour alive, so a red dress or a brand colour leaps out.",
+  "events": [
+   8,
+   15,
+   6,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Keep colour",
+   "Colour width",
+   "Contrast",
+   "Grain",
+   "Accent boost"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Fashion Flash",
+  "id": "rw-flash",
+  "desc": "A soft camera-flash pop on the beat (or at random like a photographer), then a quick recovery; never more than 3 flashes a second with Safe flash on.",
+  "events": [
+   8,
+   15,
+   6,
+   7,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Every",
+   "Pattern",
+   "Strength",
+   "Decay",
+   "Cool flash",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Editorial Grain",
+  "id": "rw-editorial",
+  "desc": "Magazine-page grade: matte blacks, muted colour, warm highlights over cool shadows, crisp detail and visible film grain.",
+  "events": [
+   8,
+   15,
+   16,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Grain",
+   "Matte fade",
+   "Split tone",
+   "Muted colour",
+   "Crispness"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Mirror Runway",
+  "id": "rw-mirror",
+  "desc": "Turns the lower part of the screen into a glossy black runway floor that reflects the picture, softening and rippling with distance.",
+  "events": [
+   8,
+   15,
+   6,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Floor line",
+   "Gloss",
+   "Soften with distance",
+   "Ripple",
+   "Dark glass",
+   "Floor sheen"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Chrome Fade",
+  "id": "rw-chrome",
+  "desc": "The picture turns to polished chrome (silver, gold, rose gold or pearl) with a light sheen that sweeps across; fade it in with Chrome amount.",
+  "events": [
+   8,
+   15,
+   6,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Chrome amount",
+   "Metal",
+   "Relief",
+   "Sheen speed",
+   "Contrast"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Silhouette Pop",
+  "id": "rw-silhouette",
+  "desc": "Pop-art silhouette: bright shapes become one flat colour against a bold dotted backdrop; the colour pairs change every 4 bars.",
+  "events": [
+   8,
+   15,
+   6,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Threshold",
+   "Softness",
+   "Figure",
+   "Backdrop colour",
+   "Dots",
+   "Change every 4 bars",
+   "Invert"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Paparazzi Sparks",
+  "id": "rw-paparazzi",
+  "desc": "Little camera flashes pop around the frame like photographers in the crowd, each a bright star with a soft glow; rate is capped with Safe flash on.",
+  "events": [
+   8,
+   7,
+   15,
+   6,
+   17
+  ],
+  "weight": "medium",
+  "controls": [
+   "Density",
+   "Size",
+   "Brightness",
+   "Star streaks",
+   "Where",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Couture Blur Edge",
+  "id": "rw-couture",
+  "desc": "Keeps the centre sharp while the edges melt into a dreamy, softly coloured blur with a prism fringe, like a lens made for fashion film.",
+  "events": [
+   8,
+   4,
+   15,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Sharp area",
+   "Blur",
+   "Prism fringe",
+   "Edge colour",
+   "Edge tint",
+   "Shape"
+  ]
+ },
+ {
+  "plugin": "IM Runway",
+  "file": "IMMINENCE_EvRunway",
+  "group": "Fashion",
+  "kind": "effect",
+  "style": "Gloss Highlights",
+  "id": "rw-gloss",
+  "desc": "Glossy, expensive highlights: bright points bloom into fine star streaks that twinkle, and a slow sheen glides across.",
+  "events": [
+   8,
+   7,
+   15,
+   6,
+   4
+  ],
+  "weight": "medium",
+  "controls": [
+   "Threshold",
+   "Star length",
+   "Star shape",
+   "Sparkle",
+   "Sheen",
+   "Strength"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Score Flash Frame",
+  "id": "sp-score",
+  "desc": "A broadcast-style frame in your team colour with a gold inner line and a light that races round the edge and flashes on the bar.",
+  "events": [
+   9,
+   10,
+   11,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour",
+   "Accent",
+   "Thickness",
+   "Every",
+   "Flash",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Speed Lines",
+  "id": "sp-speed",
+  "desc": "Streaks of motion rush out from the centre or sideways across the picture for fast-break moments, surging on the beat.",
+  "events": [
+   9,
+   10,
+   3,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Mode",
+   "Density",
+   "Amount",
+   "Colour",
+   "Team colour",
+   "Beat surge",
+   "Clear centre"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Stadium Lights Glow",
+  "id": "sp-stadium",
+  "desc": "Banks of floodlights blaze along the top with starburst glare, throwing hazy beams of light down across the picture.",
+  "events": [
+   9,
+   13,
+   1,
+   2,
+   10
+  ],
+  "weight": "light",
+  "controls": [
+   "Light banks",
+   "Glare",
+   "Haze",
+   "Warmth",
+   "Beam angle"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Team Colour Wash",
+  "id": "sp-team",
+  "desc": "Washes the picture in two team colours: a duotone, a split down a glowing diagonal, or slow sweeping bands.",
+  "events": [
+   9,
+   10,
+   13,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Colour 1",
+   "Colour 1 shade",
+   "Colour 2",
+   "Colour 2 shade",
+   "Look",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Replay Look",
+  "id": "sp-replay",
+  "desc": "Turns the clip into an action replay: cooler grade, a slow-motion ghost, broadcast corner marks, a replay badge and a running timeline.",
+  "events": [
+   9,
+   10,
+   11
+  ],
+  "weight": "light",
+  "controls": [
+   "Grade",
+   "Ghosting",
+   "Badge",
+   "Badge corner",
+   "Colour",
+   "Frame marks"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Goal Burst",
+  "id": "sp-goal",
+  "desc": "A celebration explosion: a hot flash, a shockwave ring, light spokes and a fountain of sparks that arc and fall, on launch or on the bar.",
+  "events": [
+   9,
+   10,
+   17,
+   18,
+   1
+  ],
+  "weight": "medium",
+  "controls": [
+   "Fire",
+   "Size",
+   "Colours",
+   "Team colour",
+   "Sparks",
+   "Flash",
+   "Safe flash"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Field Lines Overlay",
+  "id": "sp-field",
+  "desc": "Glowing pitch, court or track markings laid over the clip in perspective, with tactic arrows that draw themselves on.",
+  "events": [
+   9,
+   10,
+   11,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Sport",
+   "Line glow",
+   "Perspective",
+   "Colour",
+   "Tint",
+   "Tactic arrows"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Victory Gold",
+  "id": "sp-victory",
+  "desc": "The champions' moment: a rich gold grade, rays from above, gold confetti tumbling down and glints sparkling on the highlights.",
+  "events": [
+   9,
+   7,
+   10,
+   13,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Gold grade",
+   "Confetti",
+   "Rays",
+   "Sparkle",
+   "Fall speed"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Crowd Wave Light",
+  "id": "sp-crowdwave",
+  "desc": "Rows of crowd lights along the bottom rise and blaze as a stadium wave rolls across the screen in time with the music.",
+  "events": [
+   9,
+   1,
+   2,
+   13,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Rows",
+   "One pass every",
+   "Colour",
+   "Tint",
+   "Height",
+   "Wave width"
+  ]
+ },
+ {
+  "plugin": "IM Sports",
+  "file": "IMMINENCE_EvSports",
+  "group": "Sports & Halftime",
+  "kind": "effect",
+  "style": "Ticker Band",
+  "id": "sp-ticker",
+  "desc": "A glossy broadcast band with flowing chevrons and your typed word scrolling along it, at the bottom or top of the screen.",
+  "events": [
+   9,
+   11,
+   10,
+   5,
+   13
+  ],
+  "weight": "light",
+  "controls": [
+   "Position",
+   "Height",
+   "Speed",
+   "Colour",
+   "Accent",
+   "Chevrons"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Lower Third Bar",
+  "id": "tt-lower",
+  "desc": "A clean lower third: an accent bar grows, a frosted dark plate slides out and your word slides in, sized to fit the word.",
+  "events": [
+   5,
+   11,
+   6,
+   14,
+   7,
+   4
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Position",
+   "Size",
+   "Height",
+   "Accent colour",
+   "Plate",
+   "Accent",
+   "Animate in",
+   "Replay"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Name Plate Gold",
+  "id": "tt-gold",
+  "desc": "Your word in polished gold with a moving shine, framed by fine gold rules with diamond tips on a soft dark band; elegant for galas and weddings.",
+  "events": [
+   7,
+   4,
+   17,
+   5,
+   13
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Height",
+   "Size",
+   "Shine",
+   "Backing",
+   "Rules",
+   "Animate in",
+   "Metal"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Big Title Reveal",
+  "id": "tt-reveal",
+  "desc": "A line of light opens across the screen and the big word unfolds from it, going from soft to sharp with a flare; replays on bar phrases if you like.",
+  "events": [
+   6,
+   7,
+   5,
+   11,
+   15,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Replay",
+   "Speed",
+   "Dim clip",
+   "Colour",
+   "Colour amount",
+   "Flare"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Kinetic Pop",
+  "id": "tt-pop",
+  "desc": "Pop-art word with stacked colour shadows that bounces and tilts on the beat, flipping its lean every bar.",
+  "events": [
+   17,
+   3,
+   6,
+   15,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Bounce",
+   "Tilt",
+   "Depth",
+   "Palette",
+   "Dim clip"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Neon Sign Word",
+  "id": "tt-neon",
+  "desc": "Your word as bent neon tubing: a white-hot core, coloured glass and a halo that washes the scene; ignites softly when launched and hums gently.",
+  "events": [
+   17,
+   3,
+   6,
+   15,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Neon colour",
+   "Glow",
+   "Tube width",
+   "Wall tint",
+   "Ignite on launch"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Typewriter Wipe",
+  "id": "tt-type",
+  "desc": "The word types itself on letter by letter behind a blinking caret, in clean white, terminal green or amber, then holds and starts again.",
+  "events": [
+   5,
+   14,
+   6,
+   11,
+   19
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Size",
+   "Type speed",
+   "Colour",
+   "Hold",
+   "Caret",
+   "Dim clip",
+   "Height"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Word Glow Pulse",
+  "id": "tt-glow",
+  "desc": "A soft, deep bloom around your word that breathes with the beat and slowly drifts in colour, the scene dimmed just enough behind it.",
+  "events": [
+   4,
+   7,
+   17,
+   12,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Glow",
+   "Beat pulse",
+   "Colour",
+   "Colour drift",
+   "Dim clip"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Stacked Repeat",
+  "id": "tt-stack",
+  "desc": "Rows of your word fill the screen like a poster, outlined rows sliding in opposite directions around one solid coloured row.",
+  "events": [
+   6,
+   15,
+   8,
+   3,
+   14
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Rows",
+   "Speed",
+   "Outline weight",
+   "Colour",
+   "Opacity",
+   "Dim clip",
+   "Beat step"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Outline Scroll Ticker",
+  "id": "tt-ticker",
+  "desc": "A broadcast-style band with your word scrolling past, solid and outlined in turn with small diamonds between, accent lines and soft fades at the ends.",
+  "events": [
+   9,
+   11,
+   5,
+   14,
+   13,
+   10
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Position",
+   "Band height",
+   "Speed",
+   "Accent colour",
+   "Backing",
+   "Direction"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Chrome Title",
+  "id": "tt-chrome",
+  "desc": "A big polished-chrome word with bevelled edges reflecting a sky and horizon, a sweeping highlight and a sparkle on the edge.",
+  "events": [
+   6,
+   3,
+   9,
+   10,
+   1
+  ],
+  "weight": "medium",
+  "controls": [
+   "Size",
+   "Shine sweep",
+   "Metal",
+   "Bevel",
+   "Dim clip",
+   "Sparkle"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Center Stamp",
+  "id": "tt-stamp",
+  "desc": "Your word slams onto the picture like an ink stamp in a double box, slightly tilted with a rough ink texture, a jolt and a dust ring.",
+  "events": [
+   9,
+   17,
+   6,
+   15,
+   10
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Size",
+   "Ink",
+   "Angle",
+   "Roughness",
+   "Repeat",
+   "Shake"
+  ]
+ },
+ {
+  "plugin": "IM Titles",
+  "file": "IMMINENCE_EvTitles",
+  "group": "Titles & Text",
+  "kind": "effect",
+  "style": "Spotlight Word",
+  "id": "tt-spot",
+  "desc": "The scene drops into darkness and a soft spotlight sweeps across your big word, then opens to light it fully; replays on bar phrases.",
+  "events": [
+   7,
+   16,
+   4,
+   6,
+   13
+  ],
+  "weight": "heavy",
+  "controls": [
+   "Size",
+   "Darkness",
+   "Spot size",
+   "Replay",
+   "Warmth",
+   "Haze"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Echo Trails",
+  "id": "tr-echo",
+  "desc": "Classic video echo: moving bright shapes leave a fading trail behind them; choose lighten, blend or soft add, and tint the trail.",
+  "events": [
+   3,
+   16,
+   19,
+   2,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Length",
+   "Mode",
+   "Trail colour",
+   "Tint",
+   "Clear on bar"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Zoom Feedback",
+  "id": "tr-zoom",
+  "desc": "The last frame is zoomed a little every frame, so light streams outward (or inward) from a centre point, with an optional colour drift.",
+  "events": [
+   3,
+   2,
+   19,
+   1
+  ],
+  "weight": "light",
+  "controls": [
+   "Zoom",
+   "Length",
+   "Direction",
+   "Colour drift",
+   "Centre X",
+   "Centre Y",
+   "Beat push"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Rotate Feedback",
+  "id": "tr-rotate",
+  "desc": "Each frame the trail turns and shrinks slightly, so moving light spirals around the centre; the spin can flip direction every 4 bars.",
+  "events": [
+   3,
+   2,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Spin",
+   "Zoom",
+   "Length",
+   "Colour drift",
+   "Flip every 4 bars"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Smear Drift",
+  "id": "tr-smear",
+  "desc": "The picture smears in the wind: trails stream in one direction with a little turbulence, like paint pulled across the screen.",
+  "events": [
+   16,
+   19,
+   3,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Direction",
+   "Strength",
+   "Turbulence",
+   "Length",
+   "Mix"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Colour Echo",
+  "id": "tr-colour",
+  "desc": "Every echo shifts hue, so movement leaves a rainbow of trails behind it; only parts brighter than the threshold leave trails.",
+  "events": [
+   3,
+   2,
+   19,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Length",
+   "Hue step",
+   "Saturation",
+   "Threshold",
+   "Offset"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Motion Ghost",
+  "id": "tr-ghost",
+  "desc": "Moving people leave soft, pale ghosts that rise and blur as they fade, while the live picture stays sharp on top.",
+  "events": [
+   16,
+   19,
+   1,
+   12
+  ],
+  "weight": "light",
+  "controls": [
+   "Length",
+   "Rise",
+   "Blur",
+   "Ghost colour",
+   "Ghost amount"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Fluid Smear",
+  "id": "tr-fluid",
+  "desc": "The picture melts into curling liquid: the trail is carried by slow swirling currents, with the bright parts of the clip feeding in fresh colour.",
+  "events": [
+   19,
+   3,
+   16,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Swirl",
+   "Scale",
+   "Length",
+   "Feed",
+   "Colour shift",
+   "Beat stir"
+  ]
+ },
+ {
+  "plugin": "IM Trails",
+  "file": "IMMINENCE_EvTrails",
+  "group": "Feedback",
+  "kind": "effect",
+  "style": "Infinity Tunnel",
+  "id": "tr-infinity",
+  "desc": "The picture holds a smaller copy of itself, which holds another, forever: an endless picture-in-picture tunnel behind the live picture, which can spin, with glowing frame edges.",
+  "events": [
+   19,
+   3,
+   2,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Size",
+   "Spin",
+   "Frame glow",
+   "Colour drift",
+   "Shape",
+   "Frame colour"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Light Sweep Wipe",
+  "id": "wp-sweep",
+  "desc": "A bright bar of light with an anamorphic streak sweeps across at an angle and leaves the new clip behind it.",
+  "events": [
+   6,
+   7,
+   5,
+   15,
+   1,
+   8
+  ],
+  "weight": "light",
+  "controls": [
+   "Angle",
+   "Width",
+   "Glow",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Gold Shimmer Wipe",
+  "id": "wp-gold",
+  "desc": "A wavy band of twinkling gold glitter sweeps across, warming both pictures as it passes and leaving the new clip.",
+  "events": [
+   4,
+   7,
+   17,
+   8,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Direction",
+   "Sparkle",
+   "Band width",
+   "Warmth"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Confetti Wipe",
+  "id": "wp-confetti",
+  "desc": "A shower of tumbling paper confetti falls through the screen and the new clip is waiting behind it.",
+  "events": [
+   17,
+   4,
+   7,
+   9,
+   18
+  ],
+  "weight": "light",
+  "controls": [
+   "Density",
+   "Size",
+   "Colours",
+   "Direction",
+   "Spin"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Radial Clock Wipe",
+  "id": "wp-clock",
+  "desc": "One, two or four glowing hands sweep round from twelve o'clock like a clock, painting in the new clip behind them.",
+  "events": [
+   18,
+   5,
+   9,
+   11,
+   6
+  ],
+  "weight": "light",
+  "controls": [
+   "Hands",
+   "Softness",
+   "Glow",
+   "Direction",
+   "Colour",
+   "Tint"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Heart Iris",
+  "id": "wp-heart",
+  "desc": "The new clip opens out of a heart shape with a soft glowing rim that beats gently with the music.",
+  "events": [
+   4,
+   17,
+   7
+  ],
+  "weight": "light",
+  "controls": [
+   "Rim colour",
+   "Glow",
+   "Heartbeat",
+   "Rim width"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Star Iris",
+  "id": "wp-star",
+  "desc": "A spinning star grows out of the centre with a sparkling rim and opens up onto the new clip.",
+  "events": [
+   17,
+   7,
+   18,
+   9,
+   2
+  ],
+  "weight": "light",
+  "controls": [
+   "Points",
+   "Spin",
+   "Glow",
+   "Sharpness",
+   "Colour"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Ink Bleed",
+  "id": "wp-ink",
+  "desc": "The new clip bleeds in like wet ink on paper, creeping forward in fingers with a dark pigment edge and a damp halo ahead of it.",
+  "events": [
+   4,
+   8,
+   16,
+   12,
+   19,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Direction",
+   "Bleed",
+   "Pigment",
+   "Wet halo"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Burn Edge",
+  "id": "wp-burn",
+  "desc": "The old clip burns away like paper: a glowing ember edge eats across it, leaving a charred rim, and the new clip shows through the hole.",
+  "events": [
+   1,
+   2,
+   16,
+   19,
+   20
+  ],
+  "weight": "light",
+  "controls": [
+   "Start",
+   "Ember glow",
+   "Char width",
+   "Roughness"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Shard Wipe",
+  "id": "wp-shard",
+  "desc": "The old clip breaks into glass shards that twist and fall away, uncovering the new clip underneath.",
+  "events": [
+   6,
+   15,
+   10,
+   9,
+   3
+  ],
+  "weight": "medium",
+  "controls": [
+   "Shard size",
+   "Direction",
+   "Edge shine",
+   "Spin"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Blinds Wipe",
+  "id": "wp-blinds",
+  "desc": "Giant slats flip over one after another like venetian blinds, the old clip on their front and the new clip on their back.",
+  "events": [
+   5,
+   7,
+   8,
+   11,
+   14
+  ],
+  "weight": "light",
+  "controls": [
+   "Slats",
+   "Direction",
+   "Stagger",
+   "Shading"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Wave Wipe",
+  "id": "wp-wave",
+  "desc": "A liquid wave rolls across with a foaming bright crest, bending both pictures as it passes and leaving ripples behind.",
+  "events": [
+   2,
+   19,
+   20,
+   15,
+   9
+  ],
+  "weight": "light",
+  "controls": [
+   "Direction",
+   "Wave height",
+   "Refraction",
+   "Crest glow"
+  ]
+ },
+ {
+  "plugin": "IM Event Wipes",
+  "file": "IMMINENCE_EvWipes",
+  "group": "Transitions",
+  "kind": "mixer",
+  "style": "Glow Dissolve",
+  "id": "wp-glow",
+  "desc": "The new clip glows in through the old one, brightest parts first, inside a soft warm bloom that settles into the clean picture.",
+  "events": [
+   4,
+   7,
+   12,
+   16,
+   8,
+   5
+  ],
+  "weight": "light",
+  "controls": [
+   "Glow",
+   "Warmth",
+   "Order",
+   "Softness"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Heavenly Rays",
+  "id": "wo-rays",
+  "desc": "Soft god-rays pour down from above through a gentle haze and drift very slowly.",
+  "events": [
+   12,
+   4,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Ray detail",
+   "Drift speed",
+   "Brightness",
+   "Palette",
+   "Haze",
+   "Spread",
+   "Dust motes"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Soft Clouds",
+  "id": "wo-clouds",
+  "desc": "Three layers of soft clouds drift slowly past each other, lit warmly from a hidden sun.",
+  "events": [
+   12,
+   4,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Cloud cover",
+   "Speed",
+   "Palette",
+   "Sun glow",
+   "Softness",
+   "Sun position"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Gentle Light Particles",
+  "id": "wo-motes",
+  "desc": "Soft orbs of light rise and float very slowly through a warm glow, near ones large and blurred, far ones small.",
+  "events": [
+   12,
+   4,
+   16,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Amount",
+   "Size",
+   "Rise speed",
+   "Palette",
+   "Background",
+   "Glow"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Dawn Horizon",
+  "id": "wo-dawn",
+  "desc": "A sun glows on a hazy horizon above layered soft hills, with gentle streaks of cloud across a dawn sky.",
+  "events": [
+   12,
+   4,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Sun height",
+   "Palette",
+   "Hills",
+   "Haze",
+   "Cloud streaks",
+   "Sun glow",
+   "Slow rise"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Water Ripple Calm",
+  "id": "wo-water",
+  "desc": "A calm water surface with slow ripples, soft rings and gentle light patterns dancing underneath.",
+  "events": [
+   12,
+   4,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Ripples",
+   "Speed",
+   "Palette",
+   "Caustic light",
+   "Drop rings",
+   "Sparkle"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Stained Light",
+  "id": "wo-glass",
+  "desc": "Abstract panes of coloured glass glow softly as light slowly moves across them. Shapes only, no symbols.",
+  "events": [
+   12,
+   4,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Pane size",
+   "Light drift",
+   "Colour",
+   "Lead lines",
+   "Glow",
+   "Palette"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Candle Glow Field",
+  "id": "wo-candles",
+  "desc": "A field of small candle flames flickers gently, sharp in the middle distance and soft bokeh behind.",
+  "events": [
+   12,
+   4,
+   16,
+   17
+  ],
+  "weight": "light",
+  "controls": [
+   "Candles",
+   "Flicker",
+   "Warmth",
+   "Depth blur",
+   "Glow",
+   "Darkness"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Mountain Mist",
+  "id": "wo-mist",
+  "desc": "Layered mountain ridges fade into soft mist that drifts slowly between them under a pale sky.",
+  "events": [
+   12,
+   4,
+   16,
+   19
+  ],
+  "weight": "medium",
+  "controls": [
+   "Ridges",
+   "Mist",
+   "Drift speed",
+   "Palette",
+   "Light",
+   "Peak height"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Starry Night Calm",
+  "id": "wo-stars",
+  "desc": "A deep, quiet night sky: stars twinkle softly, a faint milky band glows and the sky turns very slowly.",
+  "events": [
+   12,
+   4,
+   16,
+   19
+  ],
+  "weight": "light",
+  "controls": [
+   "Stars",
+   "Twinkle",
+   "Milky band",
+   "Rotation",
+   "Sky",
+   "Horizon glow",
+   "Shooting stars"
+  ]
+ },
+ {
+  "plugin": "IM Worship",
+  "file": "IMMINENCE_EvWorship",
+  "group": "Worship & Calm",
+  "kind": "source",
+  "style": "Breath Pulse",
+  "id": "wo-breath",
+  "desc": "A very slow two-colour glow that swells and settles like calm breathing, about six breaths a minute.",
+  "events": [
+   12,
+   4,
+   16
+  ],
+  "weight": "light",
+  "controls": [
+   "Breaths per minute",
+   "Depth",
+   "Colour A",
+   "Colour B",
+   "Glow",
+   "Drift"
+  ]
+ }
+]
