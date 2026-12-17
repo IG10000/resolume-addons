@@ -43,7 +43,7 @@ vec3 fx(vec2 uv){
   col+=lc*(core*uP2*1.3+streak+halo*.25)*fe;
   return col;
 }
-@style {"id":"wp-gold","label":"Gold Shimmer Wipe","desc":"A wavy band of twinkling gold glitter sweeps across, warming both pictures as it passes and leaving the new clip.","events":[4,7,17,8,18],"weight":"medium","params":[["Direction",0,{"steps":["Left to right","Right to left","Bottom up","Top down","Diagonal"]}],["Sparkle",0.6],["Band width",0.5],["Warmth",0.5]]}
+@style {"id":"wp-gold","label":"Gold Shimmer Wipe","desc":"A wavy band of twinkling gold glitter sweeps across, warming both pictures as it passes and leaving the new clip.","events":[4,7,17,8,18],"weight":"light","params":[["Direction",0,{"steps":["Left to right","Right to left","Bottom up","Top down","Diagonal"]}],["Sparkle",0.6],["Band width",0.5],["Warmth",0.5]]}
 vec3 fx(vec2 uv){
   float pr=prog();if(pr<=0.)return TA(uv).rgb;if(pr>=1.)return TB(uv).rgb;
   vec2 A=aspect();int dk=opt(uP0,5);
@@ -77,7 +77,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }
-@style {"id":"wp-confetti","label":"Confetti Wipe","desc":"A shower of tumbling paper confetti falls through the screen and the new clip is waiting behind it.","events":[17,4,7,9,18],"weight":"medium","params":[["Density",0.7],["Size",0.6],["Colours",0,{"steps":["Party","Gold and white","Silver and blue","Brand colours"]}],["Direction",0,{"steps":["Falling","Rising"]}],["Spin",0.5]]}
+@style {"id":"wp-confetti","label":"Confetti Wipe","desc":"A shower of tumbling paper confetti falls through the screen and the new clip is waiting behind it.","events":[17,4,7,9,18],"weight":"light","params":[["Density",0.7],["Size",0.6],["Colours",0,{"steps":["Party","Gold and white","Silver and blue","Brand colours"]}],["Direction",0,{"steps":["Falling","Rising"]}],["Spin",0.5]]}
 vec3 wpConfCol(int k,float h){
   if(k==0){int i=int(h*6.);return i==0?vec3(1.,.82,.3):i==1?vec3(1.,.42,.62):i==2?vec3(.35,.85,1.):i==3?vec3(.62,.45,1.):i==4?vec3(.98,.96,.9):vec3(.45,1.,.7);}
   if(k==1)return h<.6?gold(.5+h*.8):vec3(.97,.96,.92);
@@ -194,7 +194,7 @@ vec3 fx(vec2 uv){
   col+=rc*(rim+tw)*uP2*fe;
   return col;
 }
-@style {"id":"wp-ink","label":"Ink Bleed","desc":"The new clip bleeds in like wet ink on paper, creeping forward in fingers with a dark pigment edge and a damp halo ahead of it.","events":[4,8,16,12,19,20],"weight":"medium","params":[["Direction",0,{"steps":["Left to right","Right to left","Bottom up","Top down"]}],["Bleed",0.6],["Pigment",0.6],["Wet halo",0.4]]}
+@style {"id":"wp-ink","label":"Ink Bleed","desc":"The new clip bleeds in like wet ink on paper, creeping forward in fingers with a dark pigment edge and a damp halo ahead of it.","events":[4,8,16,12,19,20],"weight":"light","params":[["Direction",0,{"steps":["Left to right","Right to left","Bottom up","Top down"]}],["Bleed",0.6],["Pigment",0.6],["Wet halo",0.4]]}
 vec3 fx(vec2 uv){
   float pr=prog();if(pr<=0.)return TA(uv).rgb;if(pr>=1.)return TB(uv).rgb;
   vec2 A=aspect();int dk=opt(uP0,4);
@@ -216,7 +216,7 @@ vec3 fx(vec2 uv){
   b=mix(b,b*vec3(.75,.8,.95),pig*.5);
   return mix(a,b,m);
 }
-@style {"id":"wp-burn","label":"Burn Edge","desc":"The old clip burns away like paper: a glowing ember edge eats across it, leaving a charred rim, and the new clip shows through the hole.","events":[1,2,16,19,20],"weight":"medium","params":[["Start",0,{"steps":["Centre","Bottom","Several spots"]}],["Ember glow",0.7],["Char width",0.5],["Roughness",0.6]]}
+@style {"id":"wp-burn","label":"Burn Edge","desc":"The old clip burns away like paper: a glowing ember edge eats across it, leaving a charred rim, and the new clip shows through the hole.","events":[1,2,16,19,20],"weight":"light","params":[["Start",0,{"steps":["Centre","Bottom","Several spots"]}],["Ember glow",0.7],["Char width",0.5],["Roughness",0.6]]}
 vec3 fx(vec2 uv){
   float pr=prog();if(pr<=0.)return TA(uv).rgb;if(pr>=1.)return TB(uv).rgb;
   vec2 A=aspect();vec2 p=(uv-.5)*A;
@@ -249,7 +249,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.6,.2)*sp*uP1*fe*1.5;
   return col;
 }
-@style {"id":"wp-shard","label":"Shard Wipe","desc":"The old clip breaks into glass shards that twist and fall away, uncovering the new clip underneath.","events":[6,15,10,9,3],"weight":"heavy","params":[["Shard size",0.45],["Direction",0,{"steps":["From centre","Left to right","Top down"]}],["Edge shine",0.6],["Spin",0.5]]}
+@style {"id":"wp-shard","label":"Shard Wipe","desc":"The old clip breaks into glass shards that twist and fall away, uncovering the new clip underneath.","events":[6,15,10,9,3],"weight":"medium","params":[["Shard size",0.45],["Direction",0,{"steps":["From centre","Left to right","Top down"]}],["Edge shine",0.6],["Spin",0.5]]}
 vec3 fx(vec2 uv){
   float pr=prog();if(pr<=0.)return TA(uv).rgb;if(pr>=1.)return TB(uv).rgb;
   vec2 A=aspect();vec2 p=(uv-.5)*A;

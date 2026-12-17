@@ -19,7 +19,7 @@ float rvTri(vec2 p,vec2 a,vec2 b,vec2 c){
 }
 // jittered lattice vertex for the shard grid
 vec2 rvVert(vec2 id,float c){return (id+(h22(id+17.3)-.5)*.62)*c;}
-@style {"id":"rv-curtain","label":"Curtain Open","desc":"Heavy theatre velvet curtains with deep lit folds part from the middle and gather to the sides, leaving the clip on stage.","events":[7,4,6,16,8],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Colour",0,{"steps":["Deep red","Royal blue","Black velvet","Champagne"]}],["Fold depth",0.6],["Sheen",0.5]]}
+@style {"id":"rv-curtain","label":"Curtain Open","desc":"Heavy theatre velvet curtains with deep lit folds part from the middle and gather to the sides, leaving the clip on stage.","events":[7,4,6,16,8],"weight":"light","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Colour",0,{"steps":["Deep red","Royal blue","Black velvet","Champagne"]}],["Fold depth",0.6],["Sheen",0.5]]}
 vec3 fx(vec2 uv){
   float r=rvAmt();vec3 clip=src(uv).rgb;if(r>=1.)return clip;
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -88,7 +88,7 @@ vec3 fx(vec2 uv){
   col+=lc*exp(-d/.25)*.06*lenT*fade*uP4;
   return col;
 }
-@style {"id":"rv-iris","label":"Iris Open","desc":"Brushed-metal camera aperture blades turn and open out of the centre, with a warm rim of light on the opening edge.","events":[6,7,15,8,4],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Blades",2,{"ints":[5,10]}],["Metal tone",0.45],["Edge glow",0.5]]}
+@style {"id":"rv-iris","label":"Iris Open","desc":"Brushed-metal camera aperture blades turn and open out of the centre, with a warm rim of light on the opening edge.","events":[6,7,15,8,4],"weight":"light","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Blades",2,{"ints":[5,10]}],["Metal tone",0.45],["Edge glow",0.5]]}
 vec3 fx(vec2 uv){
   float r=rvAmt();vec3 clip=src(uv).rgb;if(r>=1.)return clip;
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -119,7 +119,7 @@ vec3 fx(vec2 uv){
   vec3 open=clip*mix(.55,1.,smoothstep(0.,.12,-dp)*(1.-.3*(1.-o))+o*.3);
   return mix(open,metal,cover)+rim*fade*step(.001,o);
 }
-@style {"id":"rv-shatter","label":"Shatter Reveal","desc":"A dark glass panel cracks from the centre and breaks into tumbling shards that fall away to reveal the clip.","events":[6,15,7,9,10],"weight":"heavy","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Shard size",0.45],["Glass",0,{"steps":["Smoke black","Deep blue","Frost white"]}],["Edge shine",0.6],["Crack glow",0.5]]}
+@style {"id":"rv-shatter","label":"Shatter Reveal","desc":"A dark glass panel cracks from the centre and breaks into tumbling shards that fall away to reveal the clip.","events":[6,15,7,9,10],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Shard size",0.45],["Glass",0,{"steps":["Smoke black","Deep blue","Frost white"]}],["Edge shine",0.6],["Crack glow",0.5]]}
 vec3 fx(vec2 uv){
   float r=rvAmt();vec3 clip=src(uv).rgb;if(r>=1.)return clip;
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -292,7 +292,7 @@ vec3 fx(vec2 uv){
   bk+=vec3(1.,.95,.85)*exp(-max(abs(v)-hw,0.)*sw/.006)*(1.-m)*sin(e*PI)*.25;
   return mix(bk,slat,m);
 }
-@style {"id":"rv-doors","label":"Shutter Doors","desc":"Heavy panelled metal doors glow at the seam, then slide apart with light pouring through the gap onto the clip.","events":[6,15,10,9,14],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Doors",0,{"steps":["Two doors","Four doors"]}],["Metal tone",0.45],["Seam light",0.58],["Detail",0.6]]}
+@style {"id":"rv-doors","label":"Shutter Doors","desc":"Heavy panelled metal doors glow at the seam, then slide apart with light pouring through the gap onto the clip.","events":[6,15,10,9,14],"weight":"light","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Doors",0,{"steps":["Two doors","Four doors"]}],["Metal tone",0.45],["Seam light",0.58],["Detail",0.6]]}
 vec3 rvDoor(vec2 lp,float side,float tone,float det){
   vec3 m=mix(vec3(.11,.12,.14),vec3(.3,.26,.21),tone);
   float br=vnoise(vec2(lp.x*4.,lp.y*260.))*.6+vnoise(vec2(lp.x*12.,lp.y*900.))*.4;
@@ -337,7 +337,7 @@ vec3 fx(vec2 uv){
   col+=lc*(exp(-sl/.0025)*1.2+exp(-sl/.03)*.35)*leak*(1.-o)*(1.-o);
   return col;
 }
-@style {"id":"rv-ink","label":"Ink Spread Reveal","desc":"Blots of ink bloom across the screen with feathered, wet edges and the clip appears inside them until the page is full.","events":[4,8,16,19,12],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Blots",3,{"ints":[1,7]}],["Roughness",0.6],["Backdrop",0,{"steps":["Black","Paper white","Deep ink blue"]}],["Edge darkness",0.6]]}
+@style {"id":"rv-ink","label":"Ink Spread Reveal","desc":"Blots of ink bloom across the screen with feathered, wet edges and the clip appears inside them until the page is full.","events":[4,8,16,19,12],"weight":"light","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Blots",3,{"ints":[1,7]}],["Roughness",0.6],["Backdrop",0,{"steps":["Black","Paper white","Deep ink blue"]}],["Edge darkness",0.6]]}
 vec3 fx(vec2 uv){
   float r=rvAmt();vec3 clip=src(uv).rgb;if(r>=1.)return clip;
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -368,7 +368,7 @@ vec3 fx(vec2 uv){
   outside+=vec3(.25,.3,.4)*fringe*uP6*(bi==0?.5:0.);
   return mix(outside,inside,rev);
 }
-@style {"id":"rv-unfold","label":"Box Unfold","desc":"The clip arrives on panels that swing down flat one after another on their hinges, with perspective and light catching each panel.","events":[6,15,14,5,10],"weight":"medium","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Panels",2,{"ints":[2,8]}],["Direction",0,{"steps":["Left to right","From centre","Top down"]}],["Shading",0.6],["Hinge glow",0.4]]}
+@style {"id":"rv-unfold","label":"Box Unfold","desc":"The clip arrives on panels that swing down flat one after another on their hinges, with perspective and light catching each panel.","events":[6,15,14,5,10],"weight":"light","params":[["Reveal",0.5],["Auto play",1,"toggle"],["Length (beats)",7,{"ints":[1,16]}],["Panels",2,{"ints":[2,8]}],["Direction",0,{"steps":["Left to right","From centre","Top down"]}],["Shading",0.6],["Hinge glow",0.4]]}
 vec3 fx(vec2 uv){
   float r=rvAmt();vec3 clip=src(uv).rgb;if(r>=1.)return clip;
   vec2 A=aspect();vec2 p=(uv-.5)*A;

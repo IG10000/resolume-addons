@@ -16,7 +16,7 @@ vec3 elVor(vec2 q,float t){
   }
   return vec3(d1,d2-d1,id);
 }
-@style {"id":"el-firewall","label":"Fire Wall","desc":"A wall of roaring flames rises from the bottom edge, licking and curling, flaring higher on the beat.","events":[1,2,9,18,16],"weight":"medium","params":[["Height",0.55],["Speed",0.5],["Turbulence",0.5],["Flame colour",0,{"steps":["Natural","Blue gas","Violet","Green"]}],["Beat flare",0.4],["Brightness",0.45]]}
+@style {"id":"el-firewall","label":"Fire Wall","desc":"A wall of roaring flames rises from the bottom edge, licking and curling, flaring higher on the beat.","events":[1,2,9,18,16],"weight":"light","params":[["Height",0.55],["Speed",0.5],["Turbulence",0.5],["Flame colour",0,{"steps":["Natural","Blue gas","Violet","Green"]}],["Beat flare",0.4],["Brightness",0.45]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float t=uTime*mix(.3,1.6,uP1);
@@ -34,7 +34,7 @@ vec3 fx(vec2 uv){
   c=elFlameCol(c,opt(uP3,4));
   return elTone(c,mix(.4,1.6,uP5));
 }
-@style {"id":"el-coals","label":"Ember Field","desc":"A bed of glowing coals stretches away on the floor, each piece breathing with heat between dark ash, with sparks drifting up.","events":[1,2,16,20,19],"weight":"medium","params":[["Glow",0.6],["Breathing",0.35],["Coal size",0.5],["Perspective",0.6],["Sparks",0.5],["Colour",0.04],["Brightness",0.6]]}
+@style {"id":"el-coals","label":"Ember Field","desc":"A bed of glowing coals stretches away on the floor, each piece breathing with heat between dark ash, with sparks drifting up.","events":[1,2,16,20,19],"weight":"light","params":[["Glow",0.6],["Breathing",0.35],["Coal size",0.5],["Perspective",0.6],["Sparks",0.5],["Colour",0.04],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float hor=mix(.5,.15,uP3);                 // where the coal bed meets the dark
@@ -69,7 +69,7 @@ vec3 fx(vec2 uv){
   c+=vec3(1.,.6,.2)*sp*smoothstep(.6,-.3,p.y);
   return elTone(c,mix(.6,2.2,uP6));
 }
-@style {"id":"el-water","label":"Water Surface","desc":"Moving water with sparkling sun glints, seen from above or stretching to the horizon, in a colour you choose.","events":[16,19,4,12,15],"weight":"medium","params":[["View",1,{"steps":["From above","To the horizon"]}],["Wave size",0.5],["Speed",0.4],["Choppy",0.5],["Glints",0.6],["Water colour",0.55],["Depth",0.5],["Brightness",0.6]]}
+@style {"id":"el-water","label":"Water Surface","desc":"Moving water with sparkling sun glints, seen from above or stretching to the horizon, in a colour you choose.","events":[16,19,4,12,15],"weight":"light","params":[["View",1,{"steps":["From above","To the horizon"]}],["Wave size",0.5],["Speed",0.4],["Choppy",0.5],["Glints",0.6],["Water colour",0.55],["Depth",0.5],["Brightness",0.6]]}
 float elH(vec2 q,float t,float ch){
   float h=fbm(q+vec2(t*.3,t*.2))*.6;
   h+=fbm(q*2.3-vec2(t*.4,-t*.25))*.3*ch;
@@ -107,7 +107,7 @@ vec3 fx(vec2 uv){
   c+=vec3(1.,.97,.9)*gl*mix(.2,2.5,uP4);
   return elTone(c*fade,mix(.6,2.2,uP7));
 }
-@style {"id":"el-caustic","label":"Underwater Caustic Light","desc":"Dancing caustic light nets ripple over a sandy sea floor while soft sun shafts slant down through blue water.","events":[16,19,4,12,15],"weight":"medium","params":[["Scale",0.5],["Speed",0.4],["Sun shafts",0.55],["Water colour",0.54],["Sharpness",0.5],["Brightness",0.6]]}
+@style {"id":"el-caustic","label":"Underwater Caustic Light","desc":"Dancing caustic light nets ripple over a sandy sea floor while soft sun shafts slant down through blue water.","events":[16,19,4,12,15],"weight":"light","params":[["Scale",0.5],["Speed",0.4],["Sun shafts",0.55],["Water colour",0.54],["Sharpness",0.5],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float t=uTime*mix(.2,1.4,uP1);
@@ -134,7 +134,7 @@ vec3 fx(vec2 uv){
   c+=hsv(uP3,.5,1.)*exp(-(.5-p.y)*3.)*.15;
   return elTone(c*(1.+k*.1),mix(.6,2.2,uP5));
 }
-@style {"id":"el-storm","label":"Lightning Storm (safe)","desc":"Heavy storm clouds roll overhead and branching lightning strikes on the beat; Safe flash keeps strikes to 3 a second or slower.","events":[1,2,9,16,18],"weight":"medium","params":[["Strike every",1,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Chance",0.7],["Branches",0.5],["Cloud glow",0.5],["Cloud speed",0.3],["Colour",0.62],["Safe flash",1,"toggle"]]}
+@style {"id":"el-storm","label":"Lightning Storm (safe)","desc":"Heavy storm clouds roll overhead and branching lightning strikes on the beat; Safe flash keeps strikes to 3 a second or slower.","events":[1,2,9,16,18],"weight":"light","params":[["Strike every",1,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Chance",0.7],["Branches",0.5],["Cloud glow",0.5],["Cloud speed",0.3],["Colour",0.62],["Safe flash",1,"toggle"]]}
 float elBoltX(float y,float seed,float x0){return x0+(fbm(vec2(y*2.5,seed*7.1))-.5)*.5+(vnoise(vec2(y*22.,seed*3.3))-.5)*.05+(vnoise(vec2(y*70.,seed))-.5)*.012;}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
@@ -215,7 +215,7 @@ vec3 fx(vec2 uv){
   }
   return elTone(c,mix(.6,2.2,uP7));
 }
-@style {"id":"el-clouds","label":"Clouds Timelapse","desc":"Lit clouds race across the sky in timelapse, with real light and shade from the sun, by day, at sunset or under the moon.","events":[19,4,12,16,6],"weight":"medium","params":[["Sky",1,{"steps":["Day","Sunset","Night"]}],["Speed",0.45],["Cover",0.5],["Detail",0.5],["Sun glow",0.5],["Sun height",0.6],["Brightness",0.6]]}
+@style {"id":"el-clouds","label":"Clouds Timelapse","desc":"Lit clouds race across the sky in timelapse, with real light and shade from the sun, by day, at sunset or under the moon.","events":[19,4,12,16,6],"weight":"light","params":[["Sky",1,{"steps":["Day","Sunset","Night"]}],["Speed",0.45],["Cover",0.5],["Detail",0.5],["Sun glow",0.5],["Sun height",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int sky=opt(uP0,3);
@@ -242,7 +242,7 @@ vec3 fx(vec2 uv){
   c=mix(c,cc,dens);
   return elTone(c,mix(.6,2.2,uP6));
 }
-@style {"id":"el-smoke","label":"Smoke Plumes","desc":"Thick billowing plumes rise from the floor, lit from below in stage colours, swelling and curling as they climb.","events":[1,2,16,9,3],"weight":"heavy","params":[["Plumes",2,{"ints":[1,5]}],["Rise",0.45],["Density",0.55],["Spread",0.5],["Billow",0.5],["Light colour",0.6],["Second colour",0.9],["Brightness",0.6]]}
+@style {"id":"el-smoke","label":"Smoke Plumes","desc":"Thick billowing plumes rise from the floor, lit from below in stage colours, swelling and curling as they climb.","events":[1,2,16,9,3],"weight":"light","params":[["Plumes",2,{"ints":[1,5]}],["Rise",0.45],["Density",0.55],["Spread",0.5],["Billow",0.5],["Light colour",0.6],["Second colour",0.9],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float n=irange(uP0,1.,5.);
@@ -267,7 +267,7 @@ vec3 fx(vec2 uv){
   }
   return elTone(c,mix(.6,2.2,uP7));
 }
-@style {"id":"el-lava","label":"Lava Flow","desc":"Molten rock creeps downward: dark cooling crust plates drift apart over a bright orange river that pulses with heat.","events":[1,2,3,16,19],"weight":"medium","params":[["Flow speed",0.35],["Scale",0.5],["Crust",0.5],["Glow",0.6],["Colour",0.04],["Brightness",0.6]]}
+@style {"id":"el-lava","label":"Lava Flow","desc":"Molten rock creeps downward: dark cooling crust plates drift apart over a bright orange river that pulses with heat.","events":[1,2,3,16,19],"weight":"light","params":[["Flow speed",0.35],["Scale",0.5],["Crust",0.5],["Glow",0.6],["Colour",0.04],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float t=uTime*mix(.03,.35,uP0);
@@ -286,7 +286,7 @@ vec3 fx(vec2 uv){
   c+=vec3(.06,.03,.025)*plate*n;                                // the crust, barely lit
   return elTone(c,mix(.6,2.2,uP5));
 }
-@style {"id":"el-ice","label":"Ice Crystals","desc":"Six-armed ice crystals glint and turn slowly over a frosted, faceted glass texture, cold blue and white.","events":[4,17,18,16,7],"weight":"medium","params":[["Crystals",3,{"ints":[1,6]}],["Frost",0.35],["Sparkle",0.5],["Spin",0.2],["Size",0.5],["Colour",0.56],["Brightness",0.6]]}
+@style {"id":"el-ice","label":"Ice Crystals","desc":"Six-armed ice crystals glint and turn slowly over a frosted, faceted glass texture, cold blue and white.","events":[4,17,18,16,7],"weight":"light","params":[["Crystals",3,{"ints":[1,6]}],["Frost",0.35],["Sparkle",0.5],["Spin",0.2],["Size",0.5],["Colour",0.56],["Brightness",0.6]]}
 float elFlake(vec2 q,float R){
   float a=atan(q.y,q.x);float r=length(q);
   a=mod(a,PI/3.)-PI/6.;

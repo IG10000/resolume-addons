@@ -25,7 +25,7 @@ vec3 fx(vec2 uv){
   vec3 c=src(drM(u2)).rgb*.4+src(drM(u2+vel)).rgb*.3+src(drM(u2-vel)).rgb*.3;
   return c*(1.+env*uP0*.12);
 }
-@style {"id":"dr-zoom","label":"Zoom Punch","desc":"On each hit the picture punches in toward the viewer with a radial blur and darkened edges, then eases back.","events":[3,2,1,9,18],"weight":"medium","params":[["Amount",0.5],["Every",0,{"steps":["1 beat","2 beats","4 beats","8 beats"]}],["Blur",0.6],["Centre",0,{"steps":["Middle","Random point"]}],["Vignette",0.5],["Decay",0.5]]}
+@style {"id":"dr-zoom","label":"Zoom Punch","desc":"On each hit the picture punches in toward the viewer with a radial blur and darkened edges, then eases back.","events":[3,2,1,9,18],"weight":"light","params":[["Amount",0.5],["Every",0,{"steps":["1 beat","2 beats","4 beats","8 beats"]}],["Blur",0.6],["Centre",0,{"steps":["Middle","Random point"]}],["Vignette",0.5],["Decay",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();
   float per=drPer(uP1);float t=drSince(per);float n=bindex(per);
@@ -105,7 +105,7 @@ vec3 fx(vec2 uv){
   vec3 burn=min(c*(1.+3.*lv)+lv*.15,vec3(1.));
   return mix(c,burn*fc,env);
 }
-@style {"id":"dr-freeze","label":"Freeze Stutter","desc":"On random beats the picture catches and repeats a slice of itself in tight loops, like a DJ stutter, then lets go.","events":[3,2,10,1],"weight":"medium","params":[["Rate",1,{"steps":["1/2 beat","1/4 beat","1/8 beat","1/16 beat"]}],["Chance",0.6],["Mix",1.0],["Jitter",0.3],["Colour shift",0.3]]}
+@style {"id":"dr-freeze","label":"Freeze Stutter","desc":"On random beats the picture catches and repeats a slice of itself in tight loops, like a DJ stutter, then lets go.","events":[3,2,10,1],"weight":"light","params":[["Rate",1,{"steps":["1/2 beat","1/4 beat","1/8 beat","1/16 beat"]}],["Chance",0.6],["Mix",1.0],["Jitter",0.3],["Colour shift",0.3]]}
 vec3 fx(vec2 uv){
   vec3 c=src(uv).rgb;
   float div=exp2(float(opt(uP0,4))+1.);
@@ -120,7 +120,7 @@ vec3 fx(vec2 uv){
   h=vec3(hist(uv+j+vec2(s,0.),age).r,h.g,hist(uv+j-vec2(s,0.),age).b);
   return mix(c,h,uP2);
 }
-@style {"id":"dr-tunnel","label":"Tunnel Slam","desc":"The clip wraps into an endless tunnel that rushes toward you and slams forward on every hit, with the original picture glowing at its heart.","events":[3,2,19,1],"weight":"medium","params":[["Mix",0.8],["Speed",0.35],["Slam",0.6],["Shape",0,{"steps":["Round","Square"]}],["Depth fog",0.5],["Every",0,{"steps":["1 beat","2 beats","4 beats","8 beats"]}]]}
+@style {"id":"dr-tunnel","label":"Tunnel Slam","desc":"The clip wraps into an endless tunnel that rushes toward you and slams forward on every hit, with the original picture glowing at its heart.","events":[3,2,19,1],"weight":"light","params":[["Mix",0.8],["Speed",0.35],["Slam",0.6],["Shape",0,{"steps":["Round","Square"]}],["Depth fog",0.5],["Every",0,{"steps":["1 beat","2 beats","4 beats","8 beats"]}]]}
 vec3 fx(vec2 uv){
   vec3 c0=src(uv).rgb;
   vec2 A=aspect();vec2 p=(uv-.5)*A;

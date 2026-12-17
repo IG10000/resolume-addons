@@ -20,7 +20,9 @@ vec3 fx(vec2 uv){
 
 - The `@family` and `@style` lines are one-line JSON: numbers need a leading zero (`0.5`, never `.5`).
 - `kind`: `effect` (on a clip, reads it with `src(uv)`), `source` (its own clip, nothing to read), `mixer` (transition).
-- `events`: the event types (numbers 1 to 20 below) the style is made for. `weight`: `light`, `medium` or `heavy`.
+- `events`: the event types (numbers 1 to 20 below) the style is made for. `weight`: `light`, `medium` or `heavy`,
+  set from measurement: `tools/host/cost.py` times every look, and a look under 1.5x a typical IMMINENCE look (median of
+  the 43 original plugins' looks) is light, 1.5x to 3x medium, 3x or more heavy. The multiples are in `cost.json`.
 - `id` must be unique across all files. `label` is what the VJ sees (keep it short, plain English).
 - **Controls** (`params`), at most 8 per style, in order they become `uP0`, `uP1`, ...:
   - `["Speed", 0.4]`: slider 0..1, read `uP0`.

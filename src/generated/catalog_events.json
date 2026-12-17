@@ -13,7 +13,7 @@
    15,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Room depth",
    "Grid",
@@ -39,7 +39,7 @@
    15,
    19
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Size",
    "Pop out",
@@ -65,7 +65,7 @@
    19,
    14
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Water level",
    "Wave size",
@@ -92,7 +92,7 @@
    15,
    7
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Light size",
    "Spacing",
@@ -119,7 +119,7 @@
    15,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Scene",
    "Drift",
@@ -146,7 +146,7 @@
    19,
    3
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Pillar size",
    "Wave speed",
@@ -173,7 +173,7 @@
    14,
    9
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Balls",
    "Size",
@@ -200,7 +200,7 @@
    9,
    18
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Cycle",
    "Hole size",
@@ -227,7 +227,7 @@
    4,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Drift",
@@ -304,7 +304,7 @@
    12,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Height",
    "Density",
@@ -330,7 +330,7 @@
    8,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Glow size",
@@ -354,7 +354,7 @@
    19,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Size",
@@ -378,7 +378,7 @@
    4,
    12
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Rain",
    "Blur behind",
@@ -476,7 +476,7 @@
    13,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Beams",
    "Speed",
@@ -503,7 +503,7 @@
    13,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Beams",
    "Motion",
@@ -555,7 +555,7 @@
    19,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Speed",
    "Ring density",
@@ -609,7 +609,7 @@
    16,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Gobo",
    "Layout",
@@ -636,7 +636,7 @@
    7,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Angle",
    "Ray detail",
@@ -690,7 +690,7 @@
    13,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Fixtures",
    "Motion",
@@ -744,7 +744,7 @@
    16,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Density",
    "Motion",
@@ -797,7 +797,7 @@
    9,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Feathers",
    "Spread",
@@ -822,7 +822,7 @@
    9,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Sequin size",
    "Wave speed",
@@ -871,7 +871,7 @@
    9,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Drums",
    "Ring speed",
@@ -896,7 +896,7 @@
    2,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Size",
    "Glitter",
@@ -946,7 +946,7 @@
    17,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Swirl speed",
@@ -995,7 +995,7 @@
    17,
    15
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Burst every",
    "Cloud size",
@@ -1019,7 +1019,7 @@
    4,
    9
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Strings",
    "Pattern",
@@ -1046,7 +1046,7 @@
    6,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Fire every",
    "From",
@@ -1075,7 +1075,7 @@
    1,
    13
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Fall speed",
@@ -1104,7 +1104,7 @@
    1,
    7
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Burst every",
    "Shells",
@@ -1132,7 +1132,7 @@
    12,
    16
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Burst every",
    "Shells",
@@ -1160,7 +1160,7 @@
    1,
    17
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Burst every",
    "Size",
@@ -1187,7 +1187,7 @@
    9,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Rise speed",
@@ -1216,7 +1216,7 @@
    17,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Rise speed",
@@ -1242,7 +1242,7 @@
    20,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Fall speed",
@@ -1268,7 +1268,7 @@
    7,
    13
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Sparklers",
    "Path",
@@ -1297,7 +1297,7 @@
    2,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Density",
    "Fall speed",
@@ -1325,7 +1325,7 @@
    18,
    15
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Spin speed",
    "Spots",
@@ -1352,7 +1352,7 @@
    7,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Number",
    "Digits",
@@ -1378,7 +1378,7 @@
    6,
    11
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colours",
    "Speed",
@@ -1475,7 +1475,7 @@
    6,
    11
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colours",
    "Draw time",
@@ -1524,7 +1524,7 @@
    14,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colours",
    "Amount",
@@ -1548,7 +1548,7 @@
    10,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colours",
    "Scale",
@@ -1573,7 +1573,7 @@
    11,
    13
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Colours",
    "Size",
@@ -1598,7 +1598,7 @@
    11,
    4
   ],
-  "weight": "light",
+  "weight": "medium",
   "controls": [
    "Colours",
    "Lines",
@@ -1678,7 +1678,7 @@
    13,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1703,7 +1703,7 @@
    9,
    15
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1754,7 +1754,7 @@
    3,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1779,7 +1779,7 @@
    4,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1805,7 +1805,7 @@
    13,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1857,7 +1857,7 @@
    6,
    2
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Count by",
    "Start at",
@@ -1976,7 +1976,7 @@
    9,
    6
   ],
-  "weight": "light",
+  "weight": "medium",
   "controls": [
    "Direction",
    "Easing",
@@ -1999,7 +1999,7 @@
    17,
    10
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Turns",
    "Zoom",
@@ -2093,7 +2093,7 @@
    9,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Every",
@@ -2190,7 +2190,7 @@
    10,
    1
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Rate",
    "Chance",
@@ -2213,7 +2213,7 @@
    19,
    1
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Mix",
    "Speed",
@@ -2359,7 +2359,7 @@
    18,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Height",
    "Speed",
@@ -2384,7 +2384,7 @@
    20,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Glow",
    "Breathing",
@@ -2410,7 +2410,7 @@
    12,
    15
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "View",
    "Wave size",
@@ -2437,7 +2437,7 @@
    12,
    15
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Scale",
    "Speed",
@@ -2462,7 +2462,7 @@
    16,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Strike every",
    "Chance",
@@ -2515,7 +2515,7 @@
    16,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Sky",
    "Speed",
@@ -2541,7 +2541,7 @@
    9,
    3
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Plumes",
    "Rise",
@@ -2568,7 +2568,7 @@
    16,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Flow speed",
    "Scale",
@@ -2593,7 +2593,7 @@
    16,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Crystals",
    "Frost",
@@ -2640,7 +2640,7 @@
    3,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Curvature",
    "Scan lines",
@@ -2664,7 +2664,7 @@
    3,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Hex size",
    "Colour",
@@ -2687,7 +2687,7 @@
    3,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Burst every",
@@ -2807,7 +2807,7 @@
    3,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Hue",
    "Flicker",
@@ -2880,7 +2880,7 @@
    6,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Burst every",
    "Rays",
@@ -2906,7 +2906,7 @@
    7,
    9
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Size",
@@ -2930,7 +2930,7 @@
    17,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colour",
    "Frame inset",
@@ -2955,7 +2955,7 @@
    17,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colour",
    "Second colour",
@@ -2981,7 +2981,7 @@
    2,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Height",
@@ -3054,7 +3054,7 @@
    17,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Darkness",
    "Spot size",
@@ -3104,7 +3104,7 @@
    13,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Inset",
    "Width",
@@ -3155,7 +3155,7 @@
    6,
    2
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Width",
    "Dot pitch",
@@ -3205,7 +3205,7 @@
    10,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Safe guide",
    "Timecode",
@@ -3282,7 +3282,7 @@
    4,
    13
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Bulb spacing",
    "Inset",
@@ -3307,7 +3307,7 @@
    8,
    20
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Palette",
    "Inset",
@@ -3382,7 +3382,7 @@
    9,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Layout",
    "Gutter",
@@ -3407,7 +3407,7 @@
    2,
    3
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Speed",
    "Swirl scale",
@@ -3433,7 +3433,7 @@
    3,
    2
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Pattern size",
    "Morph speed",
@@ -3460,7 +3460,7 @@
    3,
    10
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Cell size",
    "Speed",
@@ -3486,7 +3486,7 @@
    15,
    7
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Flow speed",
    "Scale",
@@ -3511,7 +3511,7 @@
    6,
    8
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Speed",
    "Scale",
@@ -3537,7 +3537,7 @@
    16,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Ribbons",
    "Speed",
@@ -3615,7 +3615,7 @@
    2,
    6
   ],
-  "weight": "heavy",
+  "weight": "light",
   "controls": [
    "Speed",
    "Zoom depth",
@@ -4065,7 +4065,7 @@
    19,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Facet size",
    "Shift",
@@ -4090,7 +4090,7 @@
    4,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Segments",
    "Rings",
@@ -4211,7 +4211,7 @@
    3,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Folds",
    "Angle",
@@ -4236,7 +4236,7 @@
    12,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Segments",
    "Bloom",
@@ -4488,7 +4488,7 @@
    17,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Bubbles",
    "Rise speed",
@@ -4513,7 +4513,7 @@
    8,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Colour",
    "Shot colour",
@@ -4538,7 +4538,7 @@
    8,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Stone",
    "Scale",
@@ -4562,7 +4562,7 @@
    7,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Strands",
    "Sway",
@@ -4612,7 +4612,7 @@
    8,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Look",
    "Iridescence",
@@ -4662,7 +4662,7 @@
    8,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Layout",
    "Facets",
@@ -4713,7 +4713,7 @@
    18,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Speed",
    "Density",
@@ -4739,7 +4739,7 @@
    16,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Size",
@@ -4766,7 +4766,7 @@
    17,
    20
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Rise speed",
@@ -4792,7 +4792,7 @@
    16,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Fall speed",
@@ -4819,7 +4819,7 @@
    17,
    15
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Drift",
@@ -4846,7 +4846,7 @@
    18,
    6
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Fountains",
    "Height",
@@ -4873,7 +4873,7 @@
    3,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Shape",
    "Tilt",
@@ -4900,7 +4900,7 @@
    6,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Hit every",
    "Burst size",
@@ -4953,7 +4953,7 @@
    19,
    12
   ],
-  "weight": "light",
+  "weight": "medium",
   "controls": [
    "Count",
    "Wander",
@@ -4978,7 +4978,7 @@
    6,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Comets",
    "Speed",
@@ -5150,7 +5150,7 @@
    17,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Motif size",
    "Drift",
@@ -5197,7 +5197,7 @@
    7,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Relief size",
    "Light speed",
@@ -5293,7 +5293,7 @@
    17,
    20
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Size",
    "Turn speed",
@@ -5318,7 +5318,7 @@
    16,
    8
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5368,7 +5368,7 @@
    8,
    4
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5393,7 +5393,7 @@
    9,
    10
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5522,7 +5522,7 @@
    9,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5548,7 +5548,7 @@
    19,
    12
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5574,7 +5574,7 @@
    5,
    10
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Reveal",
    "Auto play",
@@ -5745,7 +5745,7 @@
    6,
    7
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Chrome amount",
    "Metal",
@@ -5917,7 +5917,7 @@
    2,
    10
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Light banks",
    "Glare",
@@ -5963,7 +5963,7 @@
    10,
    11
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Grade",
    "Ghosting",
@@ -6013,7 +6013,7 @@
    11,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Sport",
    "Line glow",
@@ -6038,7 +6038,7 @@
    13,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Gold grade",
    "Confetti",
@@ -6113,7 +6113,7 @@
    7,
    4
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Position",
    "Size",
@@ -6140,7 +6140,7 @@
    5,
    13
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Height",
    "Size",
@@ -6167,7 +6167,7 @@
    15,
    14
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Size",
    "Replay",
@@ -6218,7 +6218,7 @@
    15,
    1
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Size",
    "Neon colour",
@@ -6243,7 +6243,7 @@
    11,
    19
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Size",
    "Type speed",
@@ -6294,7 +6294,7 @@
    3,
    14
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Rows",
    "Speed",
@@ -6321,7 +6321,7 @@
    13,
    10
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Position",
    "Band height",
@@ -6371,7 +6371,7 @@
    15,
    10
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Size",
    "Ink",
@@ -6396,7 +6396,7 @@
    6,
    13
   ],
-  "weight": "medium",
+  "weight": "heavy",
   "controls": [
    "Size",
    "Darkness",
@@ -6560,7 +6560,7 @@
    16,
    2
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Swirl",
    "Scale",
@@ -6634,7 +6634,7 @@
    8,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Direction",
    "Sparkle",
@@ -6657,7 +6657,7 @@
    9,
    18
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Density",
    "Size",
@@ -6752,7 +6752,7 @@
    19,
    20
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Direction",
    "Bleed",
@@ -6775,7 +6775,7 @@
    19,
    20
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Start",
    "Ember glow",
@@ -6798,7 +6798,7 @@
    9,
    3
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Shard size",
    "Direction",
@@ -6914,7 +6914,7 @@
    16,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Cloud cover",
    "Speed",
@@ -6938,7 +6938,7 @@
    16,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Amount",
    "Size",
@@ -6961,7 +6961,7 @@
    4,
    16
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Sun height",
    "Palette",
@@ -6986,7 +6986,7 @@
    16,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Ripples",
    "Speed",
@@ -7034,7 +7034,7 @@
    16,
    17
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Candles",
    "Flicker",
@@ -7058,7 +7058,7 @@
    16,
    19
   ],
-  "weight": "heavy",
+  "weight": "medium",
   "controls": [
    "Ridges",
    "Mist",
@@ -7082,7 +7082,7 @@
    16,
    19
   ],
-  "weight": "medium",
+  "weight": "light",
   "controls": [
    "Stars",
    "Twinkle",

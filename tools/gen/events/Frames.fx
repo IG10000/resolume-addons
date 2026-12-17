@@ -17,7 +17,7 @@ vec3 frMetal(int m,float t){
   if(m==3)return mix(vec3(.6),vec3(1.),t);
   return gold(t);
 }
-@style {"id":"fr-filigree","label":"Gold Filigree Border","desc":"An ornate gold border of original scrollwork: fine rules, curling C-scrolls on a sinuous stem, rosettes in the corners and a shimmer travelling round.","events":[4,7,8,13,17],"weight":"medium","params":[["Inset",0.25],["Width",0.45],["Metal",0,{"steps":["Gold","Silver","Rose gold"]}],["Backing",0.6],["Shimmer",0.5],["Detail",0.5]]}
+@style {"id":"fr-filigree","label":"Gold Filigree Border","desc":"An ornate gold border of original scrollwork: fine rules, curling C-scrolls on a sinuous stem, rosettes in the corners and a shimmer travelling round.","events":[4,7,8,13,17],"weight":"light","params":[["Inset",0.25],["Width",0.45],["Metal",0,{"steps":["Gold","Silver","Rose gold"]}],["Backing",0.6],["Shimmer",0.5],["Detail",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -90,7 +90,7 @@ vec3 fx(vec2 uv){
   col+=c2*(t2*.9+h2*g*.8*(1.+k))*(1.+(1.-chase)*.3)+vec3(1.)*c2c*.6;
   return col;
 }
-@style {"id":"fr-led","label":"LED Bezel","desc":"A dark bezel made of real-looking LED dots round the picture, running colour waves, chases or sparkles, with a fine bright inner edge.","events":[3,10,14,6,2],"weight":"medium","params":[["Width",0.35],["Dot pitch",0.5],["Pattern",0,{"steps":["Rainbow wave","Colour chase","Sparkle","Beat flash"]}],["Colour",0.6],["Speed",0.4],["Safe flash",1,"toggle"]]}
+@style {"id":"fr-led","label":"LED Bezel","desc":"A dark bezel made of real-looking LED dots round the picture, running colour waves, chases or sparkles, with a fine bright inner edge.","events":[3,10,14,6,2],"weight":"light","params":[["Width",0.35],["Dot pitch",0.5],["Pattern",0,{"steps":["Rainbow wave","Colour chase","Sparkle","Beat flash"]}],["Colour",0.6],["Speed",0.4],["Safe flash",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -153,7 +153,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.9,.7)*exp(-abs(gd)/.004)*.05;
   return col;
 }
-@style {"id":"fr-broadcast","label":"Broadcast Safe Frame","desc":"A TV-studio look: fine title-safe corner marks, a centre cross, a pulsing live dot, a running timecode and audio meters that bounce with the music.","events":[11,5,9,10,14],"weight":"medium","params":[["Safe guide",1,"toggle"],["Timecode",1,"toggle"],["Live dot",1,"toggle"],["Meters",1,"toggle"],["Line opacity",0.6],["Accent colour",0.0]]}
+@style {"id":"fr-broadcast","label":"Broadcast Safe Frame","desc":"A TV-studio look: fine title-safe corner marks, a centre cross, a pulsing live dot, a running timecode and audio meters that bounce with the music.","events":[11,5,9,10,14],"weight":"light","params":[["Safe guide",1,"toggle"],["Timecode",1,"toggle"],["Live dot",1,"toggle"],["Meters",1,"toggle"],["Line opacity",0.6],["Accent colour",0.0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -260,7 +260,7 @@ vec3 fx(vec2 uv){
   col+=c*exp(-max(d,0.)/(.006+.01*k))*(.25+.5*k);
   return col;
 }
-@style {"id":"fr-marquee","label":"Light Bulb Marquee","desc":"A theatre marquee border: a painted panel lined with warm glass bulbs that chase, alternate or twinkle, each with a glowing filament.","events":[17,7,16,4,13],"weight":"medium","params":[["Bulb spacing",0.45],["Inset",0.2],["Pattern",0,{"steps":["Chase","Alternate","Twinkle","All on"]}],["Speed",0.4],["Panel",0,{"steps":["Deep red","Black","Navy","Gold"]}],["Glow",0.5]]}
+@style {"id":"fr-marquee","label":"Light Bulb Marquee","desc":"A theatre marquee border: a painted panel lined with warm glass bulbs that chase, alternate or twinkle, each with a glowing filament.","events":[17,7,16,4,13],"weight":"light","params":[["Bulb spacing",0.45],["Inset",0.2],["Pattern",0,{"steps":["Chase","Alternate","Twinkle","All on"]}],["Speed",0.4],["Panel",0,{"steps":["Deep red","Black","Navy","Gold"]}],["Glow",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -296,7 +296,7 @@ vec3 fx(vec2 uv){
   col=mix(col,gold(.5),smoothstep(px,-px,abs(d-.002)-.0012)*.7);
   return col;
 }
-@style {"id":"fr-vine","label":"Floral Vine Border","desc":"Original botanical border: a vine grows round the picture from the top, with leaves on both sides and small five-petal blossoms, fuller in the corners.","events":[4,17,12,8,20],"weight":"medium","params":[["Palette",0,{"steps":["Garden","Blush","White and gold"]}],["Inset",0.3],["Leaf size",0.5],["Blossoms",0.5],["Grow in",1,"toggle"],["Sway",0.3]]}
+@style {"id":"fr-vine","label":"Floral Vine Border","desc":"Original botanical border: a vine grows round the picture from the top, with leaves on both sides and small five-petal blossoms, fuller in the corners.","events":[4,17,12,8,20],"weight":"light","params":[["Palette",0,{"steps":["Garden","Blush","White and gold"]}],["Inset",0.3],["Leaf size",0.5],["Blossoms",0.5],["Grow in",1,"toggle"],["Sway",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -397,7 +397,7 @@ vec3 fx(vec2 uv){
   col+=mc*exp(-max(min(d1,dm),0.)/.006)*.12;
   return col;
 }
-@style {"id":"fr-split","label":"Split Screen Frame","desc":"One clip shown as two, three or four framed panels, each a different crop like a multi-camera wall, split by thin glowing gutters.","events":[11,5,10,9,14],"weight":"medium","params":[["Layout",0,{"steps":["Two side by side","Three across","Four grid","Main and two"]}],["Gutter",0.35],["Line colour",0.55],["Zoom variety",0.5],["Roundness",0.25],["Line glow",0.5]]}
+@style {"id":"fr-split","label":"Split Screen Frame","desc":"One clip shown as two, three or four framed panels, each a different crop like a multi-camera wall, split by thin glowing gutters.","events":[11,5,10,9,14],"weight":"light","params":[["Layout",0,{"steps":["Two side by side","Three across","Four grid","Main and two"]}],["Gutter",0.35],["Line colour",0.55],["Zoom variety",0.5],["Roundness",0.25],["Line glow",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   int ly=opt(uP0,4);

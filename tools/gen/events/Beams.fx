@@ -36,7 +36,7 @@ vec3 bmTint(float h,float s){return hsv(h,s,1.);}
 vec3 bmTone(vec3 c,float exposure){c=max(c,0.)*exposure;c=1.-exp(-c*1.2);
   // fine film grain that only lives in the light (black stays see-through)
   return c*(1.+(h21(gl_FragCoord.xy+fract(uTime*7.3)*vec2(97.,61.))-.5)*.06);}
-@style {"id":"bm-sky","label":"Sky Trackers","desc":"Tall searchlight beams rise from below the screen and sweep the night sky through drifting haze, like a premiere or a festival skyline.","events":[1,2,7,13,18],"weight":"medium","params":[["Beams",4,{"ints":[2,12]}],["Speed",0.35],["Motion",0,{"steps":["Sweep","Cross","Wander"]}],["Beam width",0.3],["Haze",0.6],["Colour",0.58],["Tint",0.12],["Brightness",0.6]]}
+@style {"id":"bm-sky","label":"Sky Trackers","desc":"Tall searchlight beams rise from below the screen and sweep the night sky through drifting haze, like a premiere or a festival skyline.","events":[1,2,7,13,18],"weight":"light","params":[["Beams",4,{"ints":[2,12]}],["Speed",0.35],["Motion",0,{"steps":["Sweep","Cross","Wander"]}],["Beam width",0.3],["Haze",0.6],["Colour",0.58],["Tint",0.12],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,2.,12.);int mode=opt(uP2,3);
@@ -61,7 +61,7 @@ vec3 fx(vec2 uv){
   col+=c*.05*L*exp(-(p.y+.5)*2.);
   return bmTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"bm-searchfan","label":"Searchlight Fan","desc":"A fan of bright searchlights from one point at the bottom opens and closes with the music, with a hot lens flare at the base.","events":[1,7,9,13,18],"weight":"medium","params":[["Beams",5,{"ints":[3,15]}],["Motion",0,{"steps":["Breathe","Open on bars","Ripple"]}],["Speed",0.4],["Fan width",0.65],["Haze",0.55],["Colour",0.1],["Tint",0.25],["Brightness",0.6]]}
+@style {"id":"bm-searchfan","label":"Searchlight Fan","desc":"A fan of bright searchlights from one point at the bottom opens and closes with the music, with a hot lens flare at the base.","events":[1,7,9,13,18],"weight":"light","params":[["Beams",5,{"ints":[3,15]}],["Motion",0,{"steps":["Breathe","Open on bars","Ripple"]}],["Speed",0.4],["Fan width",0.65],["Haze",0.55],["Colour",0.1],["Tint",0.25],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,3.,15.);int mode=opt(uP1,3);
@@ -115,7 +115,7 @@ vec3 fx(vec2 uv){
   col+=hsv(uP6,.9,1.)*bmLens(p,o,.008)*.8;
   return bmTone(col,1.6);
 }
-@style {"id":"bm-lasertunnel","label":"Laser Tunnel","desc":"A thin laser cone seen head-on: fine rings stream outward from the centre into a tunnel while scanning spokes turn through them.","events":[2,3,19,18],"weight":"medium","params":[["Speed",0.4],["Ring density",0.5],["Pattern",0,{"steps":["Rings","Spiral","Spokes"]}],["Spokes",3,{"ints":[3,12]}],["Twist",0.4],["Haze",0.45],["Colour",0.48],["Tint",0.9]]}
+@style {"id":"bm-lasertunnel","label":"Laser Tunnel","desc":"A thin laser cone seen head-on: fine rings stream outward from the centre into a tunnel while scanning spokes turn through them.","events":[2,3,19,18],"weight":"light","params":[["Speed",0.4],["Ring density",0.5],["Pattern",0,{"steps":["Rings","Spiral","Spokes"]}],["Spokes",3,{"ints":[3,12]}],["Twist",0.4],["Haze",0.45],["Colour",0.48],["Tint",0.9]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float t=uTime*mix(.1,1.2,uP0);float k=kick();int pat=opt(uP2,3);
@@ -165,7 +165,7 @@ vec3 fx(vec2 uv){
   vec3 col=c*(band*hz+edge*(.6+.4*hz))*(1.+k*.3)+mix(c,vec3(1.),.6)*streak;
   return bmTone(col,mix(.6,2.2,uP7));
 }
-@style {"id":"bm-gobo","label":"Gobo Spin","desc":"Projected gobo pools turn slowly on black, with soft focus and a faint colour fringe like real glass gobos.","events":[4,7,12,16,17],"weight":"medium","params":[["Gobo",2,{"steps":["Radial slots","Dot rings","Breakup","Starburst"]}],["Layout",0,{"steps":["Row of 3","Single","Scatter 5"]}],["Spin",0.35],["Size",0.5],["Focus",0.7],["Colour",0.1],["Tint",0.3],["Brightness",0.6]]}
+@style {"id":"bm-gobo","label":"Gobo Spin","desc":"Projected gobo pools turn slowly on black, with soft focus and a faint colour fringe like real glass gobos.","events":[4,7,12,16,17],"weight":"light","params":[["Gobo",2,{"steps":["Radial slots","Dot rings","Breakup","Starburst"]}],["Layout",0,{"steps":["Row of 3","Single","Scatter 5"]}],["Spin",0.35],["Size",0.5],["Focus",0.7],["Colour",0.1],["Tint",0.3],["Brightness",0.6]]}
 float bmGoboPat(vec2 q,int g,float rotA,float seed){
   float r=length(q);float a=atan(q.y,q.x)+rotA;
   float px=mix(.07,.006,uP4);                    // soft focus widens every edge
@@ -213,7 +213,7 @@ vec3 fx(vec2 uv){
   col*=bmHaze(p*2.,.25)*(1.+k*.25);
   return bmTone(col,mix(.3,1.5,uP7));
 }
-@style {"id":"bm-shafts","label":"Volumetric Shafts","desc":"God rays pour down from a high window through thick haze, slowly shifting, with dust glittering in the light.","events":[12,16,4,7,19],"weight":"medium","params":[["Angle",0.4],["Ray detail",0.5],["Speed",0.3],["Haze",0.6],["Dust",0.5],["Colour",0.12],["Tint",0.3],["Brightness",0.6]]}
+@style {"id":"bm-shafts","label":"Volumetric Shafts","desc":"God rays pour down from a high window through thick haze, slowly shifting, with dust glittering in the light.","events":[12,16,4,7,19],"weight":"light","params":[["Angle",0.4],["Ray detail",0.5],["Speed",0.3],["Haze",0.6],["Dust",0.5],["Colour",0.12],["Tint",0.3],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float t=uTime*mix(.03,.4,uP2);
@@ -271,7 +271,7 @@ vec3 fx(vec2 uv){
   col+=c*lvl*exp(-abs(q.x)/(bw*.35))*body*.4;
   return min(bmTone(col,1.3),vec3(.92));
 }
-@style {"id":"bm-scanner","label":"Scanner Chase","desc":"Moving-head beams hang from a top truss and chase in waves, mirrors or crossfire, each landing as a bright pool on the floor.","events":[1,3,9,13,16],"weight":"medium","params":[["Fixtures",4,{"ints":[3,12]}],["Motion",0,{"steps":["Wave","Mirror","Crossfire"]}],["Speed",0.45],["Swing",0.5],["Colours",1,{"steps":["One colour","Two colours","Rainbow"]}],["Haze",0.55],["Colour",0.55],["Second colour",0.88]]}
+@style {"id":"bm-scanner","label":"Scanner Chase","desc":"Moving-head beams hang from a top truss and chase in waves, mirrors or crossfire, each landing as a bright pool on the floor.","events":[1,3,9,13,16],"weight":"light","params":[["Fixtures",4,{"ints":[3,12]}],["Motion",0,{"steps":["Wave","Mirror","Crossfire"]}],["Speed",0.45],["Swing",0.5],["Colours",1,{"steps":["One colour","Two colours","Rainbow"]}],["Haze",0.55],["Colour",0.55],["Second colour",0.88]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,3.,12.);int mode=opt(uP1,3);int cm=opt(uP4,3);
@@ -325,7 +325,7 @@ vec3 fx(vec2 uv){
   col*=bmHaze(p,.3)*(1.+k*.2);
   return bmTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"bm-curtain","label":"Light Curtain","desc":"A dense curtain of thin parallel beams falls from the top edge and ripples like fabric, with beat waves running down it.","events":[1,4,7,16,12],"weight":"medium","params":[["Density",0.5],["Motion",0,{"steps":["Ripple","Fan","Still"]}],["Speed",0.35],["Sway",0.45],["Beat wave",0.5],["Haze",0.5],["Colour",0.62],["Tint",0.35]]}
+@style {"id":"bm-curtain","label":"Light Curtain","desc":"A dense curtain of thin parallel beams falls from the top edge and ripples like fabric, with beat waves running down it.","events":[1,4,7,16,12],"weight":"light","params":[["Density",0.5],["Motion",0,{"steps":["Ripple","Fan","Still"]}],["Speed",0.35],["Sway",0.45],["Beat wave",0.5],["Haze",0.5],["Colour",0.62],["Tint",0.35]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int mode=opt(uP1,3);float k=kick();

@@ -34,7 +34,7 @@ vec3 fx(vec2 uv){
   col+=c*m*uP6*(rays*2.+.15);
   return woFinish(col,uv);
 }
-@style {"id":"wo-clouds","label":"Soft Clouds","desc":"Three layers of soft clouds drift slowly past each other, lit warmly from a hidden sun.","events":[12,4,16,19],"weight":"medium","params":[["Cloud cover",0.5],["Speed",0.2],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Sun glow",0.55],["Softness",0.5],["Sun position",0.65]]}
+@style {"id":"wo-clouds","label":"Soft Clouds","desc":"Three layers of soft clouds drift slowly past each other, lit warmly from a hidden sun.","events":[12,4,16,19],"weight":"light","params":[["Cloud cover",0.5],["Speed",0.2],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Sun glow",0.55],["Softness",0.5],["Sun position",0.65]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec3 a,b,c;woPal(opt(uP2,5),a,b,c);
   float t=uTime*mix(.01,.12,uP1);
@@ -56,7 +56,7 @@ vec3 fx(vec2 uv){
   }
   return woFinish(col*.95,uv);
 }
-@style {"id":"wo-motes","label":"Gentle Light Particles","desc":"Soft orbs of light rise and float very slowly through a warm glow, near ones large and blurred, far ones small.","events":[12,4,16,17],"weight":"medium","params":[["Amount",0.5],["Size",0.5],["Rise speed",0.25],["Palette",0,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Background",0.5],["Glow",0.55]]}
+@style {"id":"wo-motes","label":"Gentle Light Particles","desc":"Soft orbs of light rise and float very slowly through a warm glow, near ones large and blurred, far ones small.","events":[12,4,16,17],"weight":"light","params":[["Amount",0.5],["Size",0.5],["Rise speed",0.25],["Palette",0,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Background",0.5],["Glow",0.55]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec3 a,b,c;woPal(opt(uP3,5),a,b,c);
   vec3 col=woRamp(.18+.35*exp(-dot(p,p)*2.),a,b,c)*uP4*1.3;
@@ -80,7 +80,7 @@ vec3 fx(vec2 uv){
   }
   return woFinish(col,uv);
 }
-@style {"id":"wo-dawn","label":"Dawn Horizon","desc":"A sun glows on a hazy horizon above layered soft hills, with gentle streaks of cloud across a dawn sky.","events":[12,4,16],"weight":"medium","params":[["Sun height",0.35],["Palette",2,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Hills",0.6],["Haze",0.5],["Cloud streaks",0.45],["Sun glow",0.6],["Slow rise",0]]}
+@style {"id":"wo-dawn","label":"Dawn Horizon","desc":"A sun glows on a hazy horizon above layered soft hills, with gentle streaks of cloud across a dawn sky.","events":[12,4,16],"weight":"light","params":[["Sun height",0.35],["Palette",2,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Hills",0.6],["Haze",0.5],["Cloud streaks",0.45],["Sun glow",0.6],["Slow rise",0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec3 a,b,c;woPal(opt(uP1,5),a,b,c);
   float hz=-.12;
@@ -106,7 +106,7 @@ vec3 fx(vec2 uv){
   col+=c*uP3*.2*exp(-abs(p.y-hz+.03)*10.);
   return woFinish(col,uv);
 }
-@style {"id":"wo-water","label":"Water Ripple Calm","desc":"A calm water surface with slow ripples, soft rings and gentle light patterns dancing underneath.","events":[12,4,16,19],"weight":"medium","params":[["Ripples",0.4],["Speed",0.25],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Caustic light",0.5],["Drop rings",0.4],["Sparkle",0.3]]}
+@style {"id":"wo-water","label":"Water Ripple Calm","desc":"A calm water surface with slow ripples, soft rings and gentle light patterns dancing underneath.","events":[12,4,16,19],"weight":"light","params":[["Ripples",0.4],["Speed",0.25],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Caustic light",0.5],["Drop rings",0.4],["Sparkle",0.3]]}
 float woWave(vec2 p,float t,float amp,float rings){
   float h=0.;
   h+=sin(dot(p,vec2(1.,.3))*6.+t*1.1)*.3+sin(dot(p,vec2(-.4,1.))*8.-t*1.3)*.2+sin(dot(p,vec2(.7,-.7))*11.+t*1.7)*.12;
@@ -164,7 +164,7 @@ vec3 fx(vec2 uv){
   col*=.9+.1*sin(uTime*.1+hv*20.);
   return woFinish(col*.85,uv);
 }
-@style {"id":"wo-candles","label":"Candle Glow Field","desc":"A field of small candle flames flickers gently, sharp in the middle distance and soft bokeh behind.","events":[12,4,16,17],"weight":"medium","params":[["Candles",0.5],["Flicker",0.4],["Warmth",0.6],["Depth blur",0.5],["Glow",0.6],["Darkness",0.5]]}
+@style {"id":"wo-candles","label":"Candle Glow Field","desc":"A field of small candle flames flickers gently, sharp in the middle distance and soft bokeh behind.","events":[12,4,16,17],"weight":"light","params":[["Candles",0.5],["Flicker",0.4],["Warmth",0.6],["Depth blur",0.5],["Glow",0.6],["Darkness",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 fl=mix(vec3(1.,.82,.6),vec3(1.,.62,.25),uP2);
@@ -197,7 +197,7 @@ vec3 fx(vec2 uv){
   }
   return woFinish(col,uv);
 }
-@style {"id":"wo-mist","label":"Mountain Mist","desc":"Layered mountain ridges fade into soft mist that drifts slowly between them under a pale sky.","events":[12,4,16,19],"weight":"heavy","params":[["Ridges",2,{"ints":[3,6]}],["Mist",0.6],["Drift speed",0.2],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Light",0.5],["Peak height",0.5]]}
+@style {"id":"wo-mist","label":"Mountain Mist","desc":"Layered mountain ridges fade into soft mist that drifts slowly between them under a pale sky.","events":[12,4,16,19],"weight":"medium","params":[["Ridges",2,{"ints":[3,6]}],["Mist",0.6],["Drift speed",0.2],["Palette",1,{"steps":["Warm gold","Heaven blue","Dawn rose","Soft violet","Pure white"]}],["Light",0.5],["Peak height",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec3 a,b,c;woPal(opt(uP3,5),a,b,c);
   float n=irange(uP0,3.,6.);float t=uTime*mix(.003,.04,uP2);float px=1.5/uRes.y;
@@ -220,7 +220,7 @@ vec3 fx(vec2 uv){
   }
   return woFinish(col*.95,uv);
 }
-@style {"id":"wo-stars","label":"Starry Night Calm","desc":"A deep, quiet night sky: stars twinkle softly, a faint milky band glows and the sky turns very slowly.","events":[12,4,16,19],"weight":"medium","params":[["Stars",0.6],["Twinkle",0.4],["Milky band",0.5],["Rotation",0.2],["Sky",0,{"steps":["Night blue","Violet","Teal","Black"]}],["Horizon glow",0.4],["Shooting stars",0.2]]}
+@style {"id":"wo-stars","label":"Starry Night Calm","desc":"A deep, quiet night sky: stars twinkle softly, a faint milky band glows and the sky turns very slowly.","events":[12,4,16,19],"weight":"light","params":[["Stars",0.6],["Twinkle",0.4],["Milky band",0.5],["Rotation",0.2],["Sky",0,{"steps":["Night blue","Violet","Teal","Black"]}],["Horizon glow",0.4],["Shooting stars",0.2]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int sk=opt(uP4,4);
   vec3 top=sk==0?vec3(.005,.01,.04):sk==1?vec3(.015,.005,.04):sk==2?vec3(.0,.02,.03):vec3(.004);

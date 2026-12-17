@@ -100,7 +100,7 @@ vec3 fx(vec2 uv){
   c+=vec3(.9,.93,1.)*(sh+strk*.03*uP5);
   return c;
 }
-@style {"id":"rw-chrome","label":"Chrome Fade","desc":"The picture turns to polished chrome (silver, gold, rose gold or pearl) with a light sheen that sweeps across; fade it in with Chrome amount.","events":[8,15,6,7],"weight":"medium","params":[["Chrome amount",0.8],["Metal",0,{"steps":["Silver","Gold","Rose gold","Pearl"]}],["Relief",0.5],["Sheen speed",0.35],["Contrast",0.5]]}
+@style {"id":"rw-chrome","label":"Chrome Fade","desc":"The picture turns to polished chrome (silver, gold, rose gold or pearl) with a light sheen that sweeps across; fade it in with Chrome amount.","events":[8,15,6,7],"weight":"light","params":[["Chrome amount",0.8],["Metal",0,{"steps":["Silver","Gold","Rose gold","Pearl"]}],["Relief",0.5],["Sheen speed",0.35],["Contrast",0.5]]}
 float rwL(vec2 uv){return luma(textureLod(uSrc,uv,1.6).rgb);}
 vec3 fx(vec2 uv){
   vec3 s=src(uv).rgb;vec2 A=aspect();vec2 px=2./uRes;

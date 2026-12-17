@@ -38,7 +38,7 @@ float ttClock(float bars){
 }
 // the word's outline from a blurred copy: 1 on the edge, 0 away from it
 float ttEdge(float s,float w){return exp(-pow((s-.5)/max(w,1e-3),2.));}
-@style {"id":"tt-lower","label":"Lower Third Bar","desc":"A clean lower third: an accent bar grows, a frosted dark plate slides out and your word slides in, sized to fit the word.","events":[5,11,6,14,7,4],"weight":"medium","params":[["Position",0,{"steps":["Left","Centre","Right"]}],["Size",0.55],["Height",0.15],["Accent colour",0.58],["Plate",0.7],["Accent",0,{"steps":["Side bar","Underline","Pill"]}],["Animate in",1,"toggle"],["Replay",0,{"steps":["Once","Every 8 bars","Every 16 bars"]}]]}
+@style {"id":"tt-lower","label":"Lower Third Bar","desc":"A clean lower third: an accent bar grows, a frosted dark plate slides out and your word slides in, sized to fit the word.","events":[5,11,6,14,7,4],"weight":"heavy","params":[["Position",0,{"steps":["Left","Centre","Right"]}],["Size",0.55],["Height",0.15],["Accent colour",0.58],["Plate",0.7],["Accent",0,{"steps":["Side bar","Underline","Pill"]}],["Animate in",1,"toggle"],["Replay",0,{"steps":["Once","Every 8 bars","Every 16 bars"]}]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 clip=src(uv).rgb;
@@ -80,7 +80,7 @@ vec3 fx(vec2 uv){
   col=mix(col,vec3(1.),w*clipm*plate);
   return col;
 }
-@style {"id":"tt-gold","label":"Name Plate Gold","desc":"Your word in polished gold with a moving shine, framed by fine gold rules with diamond tips on a soft dark band; elegant for galas and weddings.","events":[7,4,17,5,13],"weight":"medium","params":[["Height",0.22],["Size",0.5],["Shine",0.6],["Backing",0.6],["Rules",1,"toggle"],["Animate in",1,"toggle"],["Metal",0,{"steps":["Yellow gold","Rose gold","Silver"]}]]}
+@style {"id":"tt-gold","label":"Name Plate Gold","desc":"Your word in polished gold with a moving shine, framed by fine gold rules with diamond tips on a soft dark band; elegant for galas and weddings.","events":[7,4,17,5,13],"weight":"heavy","params":[["Height",0.22],["Size",0.5],["Shine",0.6],["Backing",0.6],["Rules",1,"toggle"],["Animate in",1,"toggle"],["Metal",0,{"steps":["Yellow gold","Rose gold","Silver"]}]]}
 vec3 ttMet(int m,float t){if(m==1)return mix(vec3(.4,.17,.12),vec3(1.,.8,.7),t)+vec3(.15,.08,.05)*smoothstep(.8,1.,t);if(m==2)return mix(vec3(.3,.32,.36),vec3(1.),t);return gold(t);}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -122,7 +122,7 @@ vec3 fx(vec2 uv){
   col+=ttMet(m,.8)*ttW(p,tc,h,3.)*.18*rv;
   return col;
 }
-@style {"id":"tt-reveal","label":"Big Title Reveal","desc":"A line of light opens across the screen and the big word unfolds from it, going from soft to sharp with a flare; replays on bar phrases if you like.","events":[6,7,5,11,15,14],"weight":"medium","params":[["Size",0.6],["Replay",0,{"steps":["Once","Every 4 bars","Every 8 bars","Every 16 bars"]}],["Speed",0.5],["Dim clip",0.4],["Colour",0.1],["Colour amount",0.0],["Flare",0.6]]}
+@style {"id":"tt-reveal","label":"Big Title Reveal","desc":"A line of light opens across the screen and the big word unfolds from it, going from soft to sharp with a flare; replays on bar phrases if you like.","events":[6,7,5,11,15,14],"weight":"light","params":[["Size",0.6],["Replay",0,{"steps":["Once","Every 4 bars","Every 8 bars","Every 16 bars"]}],["Speed",0.5],["Dim clip",0.4],["Colour",0.1],["Colour amount",0.0],["Flare",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 clip=src(uv).rgb;
@@ -185,7 +185,7 @@ vec3 fx(vec2 uv){
   col=mix(col,vec3(.05),e*.5*step(.5,float(pl!=3)));
   return col;
 }
-@style {"id":"tt-neon","label":"Neon Sign Word","desc":"Your word as bent neon tubing: a white-hot core, coloured glass and a halo that washes the scene; ignites softly when launched and hums gently.","events":[17,3,6,15,1],"weight":"medium","params":[["Size",0.5],["Neon colour",0,{"steps":["Hot pink","Cyan","Lime","Amber","Violet","Warm white"]}],["Glow",0.6],["Tube width",0.45],["Wall tint",0.45],["Ignite on launch",1,"toggle"]]}
+@style {"id":"tt-neon","label":"Neon Sign Word","desc":"Your word as bent neon tubing: a white-hot core, coloured glass and a halo that washes the scene; ignites softly when launched and hums gently.","events":[17,3,6,15,1],"weight":"light","params":[["Size",0.5],["Neon colour",0,{"steps":["Hot pink","Cyan","Lime","Amber","Violet","Warm white"]}],["Glow",0.6],["Tube width",0.45],["Wall tint",0.45],["Ignite on launch",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 clip=src(uv).rgb;
@@ -207,7 +207,7 @@ vec3 fx(vec2 uv){
   col+=c*ttEdge(ttW(p,vec2(0.),h,4.2),.25)*.35*uP2*ig*hum;
   return col;
 }
-@style {"id":"tt-type","label":"Typewriter Wipe","desc":"The word types itself on letter by letter behind a blinking caret, in clean white, terminal green or amber, then holds and starts again.","events":[5,14,6,11,19],"weight":"medium","params":[["Size",0.45],["Type speed",0.45],["Colour",0,{"steps":["White","Terminal green","Amber"]}],["Hold",0.5],["Caret",1,"toggle"],["Dim clip",0.3],["Height",0.5]]}
+@style {"id":"tt-type","label":"Typewriter Wipe","desc":"The word types itself on letter by letter behind a blinking caret, in clean white, terminal green or amber, then holds and starts again.","events":[5,14,6,11,19],"weight":"heavy","params":[["Size",0.45],["Type speed",0.45],["Colour",0,{"steps":["White","Terminal green","Amber"]}],["Hold",0.5],["Caret",1,"toggle"],["Dim clip",0.3],["Height",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   int cm=opt(uP2,3);
@@ -259,7 +259,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.)*w*k*.15;
   return col;
 }
-@style {"id":"tt-stack","label":"Stacked Repeat","desc":"Rows of your word fill the screen like a poster, outlined rows sliding in opposite directions around one solid coloured row.","events":[6,15,8,3,14],"weight":"medium","params":[["Rows",2,{"ints":[3,9]}],["Speed",0.3],["Outline weight",0.45],["Colour",0.02],["Opacity",0.8],["Dim clip",0.5],["Beat step",0,"toggle"]]}
+@style {"id":"tt-stack","label":"Stacked Repeat","desc":"Rows of your word fill the screen like a poster, outlined rows sliding in opposite directions around one solid coloured row.","events":[6,15,8,3,14],"weight":"heavy","params":[["Rows",2,{"ints":[3,9]}],["Speed",0.3],["Outline weight",0.45],["Colour",0.02],["Opacity",0.8],["Dim clip",0.5],["Beat step",0,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,3.,9.);
@@ -282,7 +282,7 @@ vec3 fx(vec2 uv){
   if(ri==mid)col+=c*ttWRep(q,yc,h,ex.x,ex.y,.08,3.)*.3*uP4;
   return col;
 }
-@style {"id":"tt-ticker","label":"Outline Scroll Ticker","desc":"A broadcast-style band with your word scrolling past, solid and outlined in turn with small diamonds between, accent lines and soft fades at the ends.","events":[9,11,5,14,13,10],"weight":"medium","params":[["Position",0,{"steps":["Bottom","Top","Middle"]}],["Band height",0.4],["Speed",0.4],["Accent colour",0.55],["Backing",0.75],["Direction",0,{"steps":["Left","Right"]}]]}
+@style {"id":"tt-ticker","label":"Outline Scroll Ticker","desc":"A broadcast-style band with your word scrolling past, solid and outlined in turn with small diamonds between, accent lines and soft fades at the ends.","events":[9,11,5,14,13,10],"weight":"heavy","params":[["Position",0,{"steps":["Bottom","Top","Middle"]}],["Band height",0.4],["Speed",0.4],["Accent colour",0.55],["Backing",0.75],["Direction",0,{"steps":["Left","Right"]}]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 col=src(uv).rgb;
@@ -346,7 +346,7 @@ vec3 fx(vec2 uv){
     col+=vec3(1.)*spk*sin(fract(tt)*PI)*smoothstep(.1,.5,near);}
   return col;
 }
-@style {"id":"tt-stamp","label":"Center Stamp","desc":"Your word slams onto the picture like an ink stamp in a double box, slightly tilted with a rough ink texture, a jolt and a dust ring.","events":[9,17,6,15,10],"weight":"medium","params":[["Size",0.5],["Ink",0,{"steps":["Red","White","Black","Gold"]}],["Angle",0.35],["Roughness",0.5],["Repeat",1,{"steps":["On launch","Every bar","Every 4 bars","Every 8 bars"]}],["Shake",0.4]]}
+@style {"id":"tt-stamp","label":"Center Stamp","desc":"Your word slams onto the picture like an ink stamp in a double box, slightly tilted with a rough ink texture, a jolt and a dust ring.","events":[9,17,6,15,10],"weight":"heavy","params":[["Size",0.5],["Ink",0,{"steps":["Red","White","Black","Gold"]}],["Angle",0.35],["Roughness",0.5],["Repeat",1,{"steps":["On launch","Every bar","Every 4 bars","Every 8 bars"]}],["Shake",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();
   int rp=opt(uP4,4);
@@ -381,7 +381,7 @@ vec3 fx(vec2 uv){
   col+=vec3(.9,.85,.8)*exp(-abs(dr)/.02)*hit*.25*fbm(p*12.);
   return col;
 }
-@style {"id":"tt-spot","label":"Spotlight Word","desc":"The scene drops into darkness and a soft spotlight sweeps across your big word, then opens to light it fully; replays on bar phrases.","events":[7,16,4,6,13],"weight":"medium","params":[["Size",0.55],["Darkness",0.7],["Spot size",0.5],["Replay",1,{"steps":["Every 4 bars","Every 8 bars","Every 16 bars","Once"]}],["Warmth",0.4],["Haze",0.5]]}
+@style {"id":"tt-spot","label":"Spotlight Word","desc":"The scene drops into darkness and a soft spotlight sweeps across your big word, then opens to light it fully; replays on bar phrases.","events":[7,16,4,6,13],"weight":"heavy","params":[["Size",0.55],["Darkness",0.7],["Spot size",0.5],["Replay",1,{"steps":["Every 4 bars","Every 8 bars","Every 16 bars","Once"]}],["Warmth",0.4],["Haze",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 clip=src(uv).rgb;

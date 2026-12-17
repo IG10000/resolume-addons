@@ -86,7 +86,7 @@ vec3 fx(vec2 uv){
   }
   return col+lc*lines*amt*1.2;
 }
-@style {"id":"sp-stadium","label":"Stadium Lights Glow","desc":"Banks of floodlights blaze along the top with starburst glare, throwing hazy beams of light down across the picture.","events":[9,13,1,2,10],"weight":"medium","params":[["Light banks",2,{"ints":[2,8]}],["Glare",0.6],["Haze",0.5],["Warmth",0.25],["Beam angle",0.5]]}
+@style {"id":"sp-stadium","label":"Stadium Lights Glow","desc":"Banks of floodlights blaze along the top with starburst glare, throwing hazy beams of light down across the picture.","events":[9,13,1,2,10],"weight":"light","params":[["Light banks",2,{"ints":[2,8]}],["Glare",0.6],["Haze",0.5],["Warmth",0.25],["Beam angle",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 col=src(uv).rgb;
@@ -148,7 +148,7 @@ vec3 fx(vec2 uv){
   }
   return mix(c,o,uP5);
 }
-@style {"id":"sp-replay","label":"Replay Look","desc":"Turns the clip into an action replay: cooler grade, a slow-motion ghost, broadcast corner marks, a replay badge and a running timeline.","events":[9,10,11],"weight":"medium","params":[["Grade",0.6],["Ghosting",0.4],["Badge",0,{"steps":["On","Off"]}],["Badge corner",0,{"steps":["Top left","Top right"]}],["Colour",0.58],["Frame marks",0.5]]}
+@style {"id":"sp-replay","label":"Replay Look","desc":"Turns the clip into an action replay: cooler grade, a slow-motion ghost, broadcast corner marks, a replay badge and a running timeline.","events":[9,10,11],"weight":"light","params":[["Grade",0.6],["Ghosting",0.4],["Badge",0,{"steps":["On","Off"]}],["Badge corner",0,{"steps":["Top left","Top right"]}],["Colour",0.58],["Frame marks",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   vec3 c=src(uv).rgb;
@@ -243,7 +243,7 @@ vec3 fx(vec2 uv){
   col+=c1*exp(-r/(.1*sz))*exp(-t*3.)*.5;
   return col;
 }
-@style {"id":"sp-field","label":"Field Lines Overlay","desc":"Glowing pitch, court or track markings laid over the clip in perspective, with tactic arrows that draw themselves on.","events":[9,10,11,14],"weight":"medium","params":[["Sport",0,{"steps":["Football pitch","Basketball court","Running track"]}],["Line glow",0.6],["Perspective",0.5],["Colour",0.35],["Tint",0.0],["Tactic arrows",0.6]]}
+@style {"id":"sp-field","label":"Field Lines Overlay","desc":"Glowing pitch, court or track markings laid over the clip in perspective, with tactic arrows that draw themselves on.","events":[9,10,11,14],"weight":"light","params":[["Sport",0,{"steps":["Football pitch","Basketball court","Running track"]}],["Line glow",0.6],["Perspective",0.5],["Colour",0.35],["Tint",0.0],["Tactic arrows",0.6]]}
 float spLine(float d,float w){float aa=fwidth(d)*1.2+1e-5;return smoothstep(w+aa,w-aa,abs(d));}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
@@ -323,7 +323,7 @@ vec3 fx(vec2 uv){
   col+=acol*(max(spLine(ad,.004)*mix(.55,1.,dash),hf)+exp(-min(ad,max(hd,0.))/.015)*.2)*uP5*fadeA*step(.001,draw);
   return col;
 }
-@style {"id":"sp-victory","label":"Victory Gold","desc":"The champions' moment: a rich gold grade, rays from above, gold confetti tumbling down and glints sparkling on the highlights.","events":[9,7,10,13,18],"weight":"medium","params":[["Gold grade",0.5],["Confetti",0.45],["Rays",0.5],["Sparkle",0.6],["Fall speed",0.4]]}
+@style {"id":"sp-victory","label":"Victory Gold","desc":"The champions' moment: a rich gold grade, rays from above, gold confetti tumbling down and glints sparkling on the highlights.","events":[9,7,10,13,18],"weight":"light","params":[["Gold grade",0.5],["Confetti",0.45],["Rays",0.5],["Sparkle",0.6],["Fall speed",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 c=src(uv).rgb;float l=luma(c);

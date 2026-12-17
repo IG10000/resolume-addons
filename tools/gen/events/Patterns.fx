@@ -190,7 +190,7 @@ vec3 fx(vec2 uv){
   col=mix(vec3(.11,.1,.09)*(.8+.4*vnoise(p*80.)),col,tile);
   return ptFinish(col,uv,p,uP3);
 }
-@style {"id":"pt-batik","label":"Batik Wax Crackle","desc":"Batik-style dyed cloth: blooming flower and leaf shapes held back by wax, with fine dark crackle lines where dye crept into the cracks.","events":[20,4,17,19],"weight":"medium","params":[["Motif size",0.5],["Drift",0.15],["Colours",0,{"steps":["Indigo and cream","Brown and ochre","Red and black","Green and gold"]}],["Hue shift",0],["Crackle",0.55],["Dye depth",0.5]]}
+@style {"id":"pt-batik","label":"Batik Wax Crackle","desc":"Batik-style dyed cloth: blooming flower and leaf shapes held back by wax, with fine dark crackle lines where dye crept into the cracks.","events":[20,4,17,19],"weight":"light","params":[["Motif size",0.5],["Drift",0.15],["Colours",0,{"steps":["Indigo and cream","Brown and ochre","Red and black","Green and gold"]}],["Hue shift",0],["Crackle",0.55],["Dye depth",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP2,4);
   vec3 bg,m1,m2;
@@ -252,7 +252,7 @@ vec3 fx(vec2 uv){
   col*=1.+.15*ptSheen(p,uTime*.02);
   return ptFinish(col*1.05,uv,p,uP3);
 }
-@style {"id":"pt-bronze","label":"Bronze Relief","desc":"A cast-metal relief of interlocking rings and studs, lit by a slowly circling light, with green patina in the hollows.","events":[20,13,7,19],"weight":"medium","params":[["Relief size",0.5],["Light speed",0.3],["Metal",0,{"steps":["Bronze","Brass","Copper","Silver"]}],["Hue shift",0],["Patina",0.5],["Depth",0.6]]}
+@style {"id":"pt-bronze","label":"Bronze Relief","desc":"A cast-metal relief of interlocking rings and studs, lit by a slowly circling light, with green patina in the hollows.","events":[20,13,7,19],"weight":"light","params":[["Relief size",0.5],["Light speed",0.3],["Metal",0,{"steps":["Bronze","Brass","Copper","Silver"]}],["Hue shift",0],["Patina",0.5],["Depth",0.6]]}
 float ptRelief(vec2 q){
   vec2 f=fract(q)-.5;vec2 g=fract(q+.5)-.5;
   float h=0.;
@@ -396,7 +396,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.)*sw*uP5*.15*(1.-bands);
   return ptFinish(col,uv,p,uP3);
 }
-@style {"id":"pt-mandala","label":"Mandala Bloom","desc":"An original layered mandala of petal rings that turn gently in opposite directions and slowly breathe open.","events":[19,4,17,20],"weight":"medium","params":[["Size",0.55],["Turn speed",0.2],["Colours",0,{"steps":["Sunset","Lotus","Ocean","Gold on black"]}],["Hue shift",0],["Bloom",0.5],["Line glow",0.5]]}
+@style {"id":"pt-mandala","label":"Mandala Bloom","desc":"An original layered mandala of petal rings that turn gently in opposite directions and slowly breathe open.","events":[19,4,17,20],"weight":"light","params":[["Size",0.55],["Turn speed",0.2],["Colours",0,{"steps":["Sunset","Lotus","Ocean","Gold on black"]}],["Hue shift",0],["Bloom",0.5],["Line glow",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP2,4);
   vec3 c0,c1,c2,c3;

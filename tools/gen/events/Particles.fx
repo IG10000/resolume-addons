@@ -13,7 +13,7 @@ vec4 paCell(vec2 q,float seed,float jit){vec2 id=floor(q);vec2 s=id+seed*31.7;ve
 float paWin(vec2 q){vec2 f=abs(fract(q)-.5);return (1.-smoothstep(.3,.5,f.x))*(1.-smoothstep(.3,.5,f.y));}
 // a smooth beat surge that never jumps: grows by about 1 on every beat, fast at the start of the beat
 float paSurge(){return bindex(1.)+1.-exp(-uBeat*4.);}
-@style {"id":"pa-warp","label":"Starfield Warp","desc":"Stars stream out of the centre and stretch into light streaks as you fly through space, surging forward on every beat.","events":[2,3,6,18,19],"weight":"medium","params":[["Speed",0.4],["Density",0.6],["Streak",0.5],["Beat surge",0.4],["Colour",0.6],["Tint",0.2],["Brightness",0.6]]}
+@style {"id":"pa-warp","label":"Starfield Warp","desc":"Stars stream out of the centre and stretch into light streaks as you fly through space, surging forward on every beat.","events":[2,3,6,18,19],"weight":"light","params":[["Speed",0.4],["Density",0.6],["Streak",0.5],["Beat surge",0.4],["Colour",0.6],["Tint",0.2],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float r=max(length(p),1e-4);float a=atan(p.y,p.x);
@@ -43,7 +43,7 @@ vec3 fx(vec2 uv){
   col+=hsv(uP4,uP5*.6,1.)*exp(-r/.05)*.08;
   return paTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"pa-dust","label":"Dust Motes","desc":"Warm dust floats slowly through a soft shaft of light, sharp specks up close and creamy out-of-focus discs in front.","events":[1,4,12,16,19],"weight":"medium","params":[["Amount",0.5],["Size",0.45],["Drift",0.3],["Depth blur",0.6],["Light shaft",0.6],["Colour",0.1],["Tint",0.3],["Brightness",0.55]]}
+@style {"id":"pa-dust","label":"Dust Motes","desc":"Warm dust floats slowly through a soft shaft of light, sharp specks up close and creamy out-of-focus discs in front.","events":[1,4,12,16,19],"weight":"light","params":[["Amount",0.5],["Size",0.45],["Drift",0.3],["Depth blur",0.6],["Light shaft",0.6],["Colour",0.1],["Tint",0.3],["Brightness",0.55]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float t=uTime*mix(.02,.25,uP2);
@@ -69,7 +69,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col*lit,mix(.6,2.4,uP7));
 }
-@style {"id":"pa-embers","label":"Rising Embers","desc":"Glowing embers rise and sway from a hot glow at the bottom, flickering and cooling from yellow to deep red as they climb.","events":[1,2,16,17,20],"weight":"medium","params":[["Amount",0.55],["Rise speed",0.45],["Size",0.45],["Sway",0.5],["Heat glow",0.35],["Colour",0.05],["Brightness",0.6]]}
+@style {"id":"pa-embers","label":"Rising Embers","desc":"Glowing embers rise and sway from a hot glow at the bottom, flickering and cooling from yellow to deep red as they climb.","events":[1,2,16,17,20],"weight":"light","params":[["Amount",0.55],["Rise speed",0.45],["Size",0.45],["Sway",0.5],["Heat glow",0.35],["Colour",0.05],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float rs=mix(.05,.5,uP1);
@@ -96,7 +96,7 @@ vec3 fx(vec2 uv){
   col+=hsv(uP5,.95,1.)*hg*uP4*.6*(1.+k*.3);
   return paTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"pa-snow","label":"Snow Fall","desc":"Layered snowflakes drift down in the wind, tiny and crisp in the distance, big and soft right in front of the lens.","events":[4,17,18,16,12],"weight":"medium","params":[["Amount",0.5],["Fall speed",0.4],["Wind",0.55],["Size",0.45],["Depth blur",0.6],["Colour",0.58],["Tint",0.1],["Brightness",0.6]]}
+@style {"id":"pa-snow","label":"Snow Fall","desc":"Layered snowflakes drift down in the wind, tiny and crisp in the distance, big and soft right in front of the lens.","events":[4,17,18,16,12],"weight":"light","params":[["Amount",0.5],["Fall speed",0.4],["Wind",0.55],["Size",0.45],["Depth blur",0.6],["Colour",0.58],["Tint",0.1],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float fs=mix(.04,.35,uP1);float wind=(uP2-.5)*1.2;
@@ -119,7 +119,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"pa-pollen","label":"Pollen Drift","desc":"Glowing spores swirl lazily on a warm breeze, each with a bright seed and a soft halo, in two blended colours.","events":[4,19,12,17,15],"weight":"medium","params":[["Amount",0.45],["Drift",0.35],["Swirl",0.5],["Size",0.5],["Halo",0.5],["Colour",0.13],["Second colour",0.95],["Brightness",0.55]]}
+@style {"id":"pa-pollen","label":"Pollen Drift","desc":"Glowing spores swirl lazily on a warm breeze, each with a bright seed and a soft halo, in two blended colours.","events":[4,19,12,17,15],"weight":"light","params":[["Amount",0.45],["Drift",0.35],["Swirl",0.5],["Size",0.5],["Halo",0.5],["Colour",0.13],["Second colour",0.95],["Brightness",0.55]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float t=uTime*mix(.03,.3,uP1);
@@ -141,7 +141,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"pa-fountain","label":"Spark Fountain","desc":"Cold-spark fountains shoot dense glittering streaks up from the floor that slow and fade at the top, leaping higher on the beat.","events":[4,7,17,18,6],"weight":"medium","params":[["Fountains",1,{"ints":[1,4]}],["Height",0.6],["Spread",0.4],["Density",0.6],["Beat lift",0.4],["Colour",0.1],["Tint",0.45],["Brightness",0.6]]}
+@style {"id":"pa-fountain","label":"Spark Fountain","desc":"Cold-spark fountains shoot dense glittering streaks up from the floor that slow and fade at the top, leaping higher on the beat.","events":[4,7,17,18,6],"weight":"light","params":[["Fountains",1,{"ints":[1,4]}],["Height",0.6],["Spread",0.4],["Density",0.6],["Beat lift",0.4],["Colour",0.1],["Tint",0.45],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float nf=irange(uP0,1.,4.);float k=kick();
@@ -188,7 +188,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"pa-orbit","label":"Orbit Swarm","desc":"Thousands of points circle a glowing core on tilted orbits, faster near the middle, as a swarm, a spiral galaxy or clean rings.","events":[6,19,2,3,14],"weight":"medium","params":[["Shape",1,{"steps":["Swarm","Galaxy","Rings"]}],["Tilt",0.55],["Speed",0.35],["Density",0.55],["Core glow",0.5],["Colour",0.6],["Colour spread",0.35],["Brightness",0.6]]}
+@style {"id":"pa-orbit","label":"Orbit Swarm","desc":"Thousands of points circle a glowing core on tilted orbits, faster near the middle, as a swarm, a spiral galaxy or clean rings.","events":[6,19,2,3,14],"weight":"light","params":[["Shape",1,{"steps":["Swarm","Galaxy","Rings"]}],["Tilt",0.55],["Speed",0.35],["Density",0.55],["Core glow",0.5],["Colour",0.6],["Colour spread",0.35],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int sh=opt(uP0,3);float k=kick();
@@ -225,7 +225,7 @@ vec3 fx(vec2 uv){
   col+=hsv(uP5,.4,1.)*core*uP4*.9*(1.+k*.3);
   return paTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"pa-burst","label":"Particle Burst (on beat)","desc":"On the beat or the bar a burst of streaking particles explodes from the centre, slows, droops and fades before the next hit.","events":[1,2,3,6,18],"weight":"medium","params":[["Hit every",1,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Burst size",0.6],["Particles",0.6],["Gravity",0.35],["Streak",0.5],["Colour",0.12],["Rainbow",0.3],["Brightness",0.6]]}
+@style {"id":"pa-burst","label":"Particle Burst (on beat)","desc":"On the beat or the bar a burst of streaking particles explodes from the centre, slows, droops and fades before the next hit.","events":[1,2,3,6,18],"weight":"light","params":[["Hit every",1,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Burst size",0.6],["Particles",0.6],["Gravity",0.35],["Streak",0.5],["Colour",0.12],["Rainbow",0.3],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int hm=opt(uP0,4);float per=hm==0?1.:hm==1?2.:hm==2?4.:8.;
@@ -289,7 +289,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"pa-fireflies","label":"Fireflies","desc":"Soft green-gold fireflies wander in slow loops and glow on and off one by one, a calm summer-night mood.","events":[4,16,17,19,12],"weight":"light","params":[["Count",16,{"ints":[4,24]}],["Wander",0.5],["Blink speed",0.35],["Size",0.5],["Colour",0.2],["Brightness",0.6]]}
+@style {"id":"pa-fireflies","label":"Fireflies","desc":"Soft green-gold fireflies wander in slow loops and glow on and off one by one, a calm summer-night mood.","events":[4,16,17,19,12],"weight":"medium","params":[["Count",16,{"ints":[4,24]}],["Wander",0.5],["Blink speed",0.35],["Size",0.5],["Colour",0.2],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,4.,24.);
@@ -308,7 +308,7 @@ vec3 fx(vec2 uv){
   }
   return paTone(col,mix(.6,2.4,uP5));
 }
-@style {"id":"pa-comets","label":"Comet Trails","desc":"Comets streak across the sky in a meteor shower, white-hot heads trailing long tinted tails that shed sparkling debris.","events":[2,18,19,6,17],"weight":"medium","params":[["Comets",4,{"ints":[1,8]}],["Speed",0.45],["Tail length",0.55],["Angle",0.3],["Colour",0.58],["Tint",0.5],["Brightness",0.6]]}
+@style {"id":"pa-comets","label":"Comet Trails","desc":"Comets streak across the sky in a meteor shower, white-hot heads trailing long tinted tails that shed sparkling debris.","events":[2,18,19,6,17],"weight":"light","params":[["Comets",4,{"ints":[1,8]}],["Speed",0.45],["Tail length",0.55],["Angle",0.3],["Colour",0.58],["Tint",0.5],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,1.,8.);

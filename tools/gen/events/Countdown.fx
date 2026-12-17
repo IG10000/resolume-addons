@@ -137,7 +137,7 @@ vec3 fx(vec2 uv){
   if(after>=0.){float b=exp(-after*tk*1.5);col+=c*exp(-dr/.05)*b*.8;}
   return col;
 }
-@style {"id":"cd-flip","label":"Flip Clock","desc":"Graphite split-flap cards, one per digit: the top flap falls on each tick to show the next number, with a hinge, soft shading and shadows.","events":[18,7,17,13,6],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Cards",0,{"steps":["Graphite","Ivory","Midnight"]}],["Size",0.55],["Flip speed",0.5],["Digit glow",0.3]]}
+@style {"id":"cd-flip","label":"Flip Clock","desc":"Graphite split-flap cards, one per digit: the top flap falls on each tick to show the next number, with a hinge, soft shading and shadows.","events":[18,7,17,13,6],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Cards",0,{"steps":["Graphite","Ivory","Midnight"]}],["Size",0.55],["Flip speed",0.5],["Digit glow",0.3]]}
 // one card: local q (card units, height 1 centred), digit shown, card colours
 vec3 cdCardFace(vec2 q,int dg,vec3 cc,vec3 dc,float px){
   float d=(cdGlyph(q/.78,dg)-.085)*.78;
@@ -226,7 +226,7 @@ vec3 fx(vec2 uv){
   if(after>=0.)col+=dc*exp(-after*tk*2.)*.15*inCard;
   return col;
 }
-@style {"id":"cd-rocket","label":"Rocket Count","desc":"The number rides on a roaring exhaust cone with shock diamonds that grows as zero gets closer, a shock ring on every tick; at zero it lifts off in a streak of light.","events":[18,6,9,15],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Plume",0.6],["Size",0.5],["Flame colour",0,{"steps":["Fire","Plasma blue","Gold"]}],["Shock rings",0.5]]}
+@style {"id":"cd-rocket","label":"Rocket Count","desc":"The number rides on a roaring exhaust cone with shock diamonds that grows as zero gets closer, a shock ring on every tick; at zero it lifts off in a streak of light.","events":[18,6,9,15],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Plume",0.6],["Size",0.5],["Flame colour",0,{"steps":["Fire","Plasma blue","Gold"]}],["Shock rings",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   float num,ph,tk,left,after;bool tm;cdStd(num,ph,tk,left,after,tm);
@@ -312,7 +312,7 @@ vec3 fx(vec2 uv){
     col+=mix(c,vec3(1.),.5)*rays*1.2+c*exp(-length(p)*4.)*.3*(1.-ph);}
   return col;
 }
-@style {"id":"cd-neon","label":"Ten to One Neon","desc":"Bent-glass neon numbers with a white-hot core and coloured halo; each new number ignites softly while the last one cools off, with a faint reflection below.","events":[18,17,3,7],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Neon colour",0,{"steps":["Hot pink","Cyan","Lime","Amber","Violet"]}],["Change colour each number",0,"toggle"],["Size",0.6],["Glow",0.6]]}
+@style {"id":"cd-neon","label":"Ten to One Neon","desc":"Bent-glass neon numbers with a white-hot core and coloured halo; each new number ignites softly while the last one cools off, with a faint reflection below.","events":[18,17,3,7],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Neon colour",0,{"steps":["Hot pink","Cyan","Lime","Amber","Violet"]}],["Change colour each number",0,"toggle"],["Size",0.6],["Glow",0.6]]}
 vec3 cdNeonC(int k){return k==0?vec3(1.,.18,.62):k==1?vec3(.1,.85,1.):k==2?vec3(.55,1.,.2):k==3?vec3(1.,.6,.1):vec3(.62,.3,1.);}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -347,7 +347,7 @@ vec3 fx(vec2 uv){
   col+=c*exp(-length((p-o)*vec2(.6,1.))*2.6)*.12*ig*uP6;
   return col;
 }
-@style {"id":"cd-gold","label":"Gold Count","desc":"Thick polished gold numbers with a bevel that catches a moving light, twinkling glints and drifting gold dust, for galas and New Year.","events":[18,7,4,17],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Size",0.6],["Shine",0.6],["Glints",0.6],["Gold dust",0.5],["Metal",0,{"steps":["Yellow gold","Rose gold","Platinum"]}]]}
+@style {"id":"cd-gold","label":"Gold Count","desc":"Thick polished gold numbers with a bevel that catches a moving light, twinkling glints and drifting gold dust, for galas and New Year.","events":[18,7,4,17],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Size",0.6],["Shine",0.6],["Glints",0.6],["Gold dust",0.5],["Metal",0,{"steps":["Yellow gold","Rose gold","Platinum"]}]]}
 vec3 cdMetal(int m,float t){
   if(m==1)return mix(vec3(.35,.14,.1),vec3(1.,.78,.68),smoothstep(0.,1.,t))+vec3(.2,.1,.08)*smoothstep(.8,1.,t);
   if(m==2)return mix(vec3(.25,.27,.3),vec3(.97,.98,1.),smoothstep(0.,1.,t));
@@ -398,7 +398,7 @@ vec3 fx(vec2 uv){
   if(after>=0.){float b=exp(-after*tk);col+=cdMetal(m,.9)*b*(exp(-length(p)*2.)*.3);}
   return col;
 }
-@style {"id":"cd-clock","label":"Midnight Clock","desc":"An elegant clock face whose hands close in on twelve as the count runs out, with a small digital count below; at zero the hands meet and the face glows.","events":[18,7,13,17],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Finish",1,{"steps":["Silver","Gold","Night blue"]}],["Size",0.65],["Ticking",0,{"steps":["Sweep","Tick"]}],["Show number",1,"toggle"]]}
+@style {"id":"cd-clock","label":"Midnight Clock","desc":"An elegant clock face whose hands close in on twelve as the count runs out, with a small digital count below; at zero the hands meet and the face glows.","events":[18,7,13,17],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Finish",1,{"steps":["Silver","Gold","Night blue"]}],["Size",0.65],["Ticking",0,{"steps":["Sweep","Tick"]}],["Show number",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   float num,ph,tk,left,after;bool tm;cdStd(num,ph,tk,left,after,tm);
@@ -476,7 +476,7 @@ vec3 fx(vec2 uv){
   if(after>=0.){float b=.5+.5*cos(after*tk*PI*1.2);col+=c*exp(-max(track,0.)/.02)*b*.6*exp(-after*tk*.3);}
   return col;
 }
-@style {"id":"cd-burst","label":"Number Burst","desc":"Each number shatters into glowing shards and a ring of sparks as the next one assembles out of light; colours shift with every number.","events":[18,3,17,6,2],"weight":"medium","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Size",0.6],["Burst",0.6],["Colour",0.62],["Colour shift",0.5]]}
+@style {"id":"cd-burst","label":"Number Burst","desc":"Each number shatters into glowing shards and a ring of sparks as the next one assembles out of light; colours shift with every number.","events":[18,3,17,6,2],"weight":"light","params":[["Count by",0,{"steps":["Seconds","Beats","Bars","Minutes"]}],["Start at",9,{"ints":[1,60]}],["At zero",0,{"steps":["Hold","Loop"]}],["Size",0.6],["Burst",0.6],["Colour",0.62],["Colour shift",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   float num,ph,tk,left,after;bool tm;cdStd(num,ph,tk,left,after,tm);

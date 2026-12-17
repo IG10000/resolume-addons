@@ -13,7 +13,7 @@ vec3 coPal(int k,float t){
   return t<.6?mix(a,b,t/.6):mix(b,c,(t-.6)/.4);
 }
 float coAA(float d,float w){float f=fwidth(d)*.8+1e-5;return smoothstep(w+f,w-f,abs(d));}
-@style {"id":"co-grid","label":"Data Grid Flow","desc":"A calm grid floor stretching to a glowing horizon, with points of light running along its lines like data on the move.","events":[5,14,6,11],"weight":"medium","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Speed",0.3],["Pulses",0.5],["Grid size",0.5],["Horizon glow",0.6],["Tilt",0.5]]}
+@style {"id":"co-grid","label":"Data Grid Flow","desc":"A calm grid floor stretching to a glowing horizon, with points of light running along its lines like data on the move.","events":[5,14,6,11],"weight":"light","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Speed",0.3],["Pulses",0.5],["Grid size",0.5],["Horizon glow",0.6],["Tilt",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int pk=opt(uP0,5);
@@ -151,7 +151,7 @@ vec3 fx(vec2 uv){
   col+=grainN(uv)*.06*uP4;
   return max(col,0.);
 }
-@style {"id":"co-line","label":"Line Graph Glow","desc":"A glowing line graph draws itself across the screen over a soft filled area, data points popping as it passes, then holds and redraws with new data.","events":[5,14,6,11],"weight":"medium","params":[["Colours",1,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Draw time",0,{"steps":["4 bars","8 bars","16 bars"]}],["Rise",0.6],["Fill",0.6],["Points",1,"toggle"],["Grid",0.5]]}
+@style {"id":"co-line","label":"Line Graph Glow","desc":"A glowing line graph draws itself across the screen over a soft filled area, data points popping as it passes, then holds and redraws with new data.","events":[5,14,6,11],"weight":"light","params":[["Colours",1,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Draw time",0,{"steps":["4 bars","8 bars","16 bars"]}],["Rise",0.6],["Fill",0.6],["Points",1,"toggle"],["Grid",0.5]]}
 float coSer(float x,float ep,float rise){float v=.5+.22*(vnoise(vec2(x*5.,ep*7.))-.5)*2.+.12*(vnoise(vec2(x*13.,ep*3.))-.5)*2.;return v+rise*(x-.5)*.5;}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
@@ -221,7 +221,7 @@ vec3 fx(vec2 uv){
   col+=coPal(pk,.3)*smoothstep(0.,-.4,hd)*.06*uP5*vig;
   return col;
 }
-@style {"id":"co-bokeh","label":"Soft Bokeh Brand","desc":"Big, slow out-of-focus discs of light in two brand-style colours drifting over a soft glow: elegant and calm behind speakers and logos.","events":[5,6,7,14,4],"weight":"medium","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Amount",0.5],["Size",0.5],["Speed",0.25],["Background glow",0.5],["Rims",0.4]]}
+@style {"id":"co-bokeh","label":"Soft Bokeh Brand","desc":"Big, slow out-of-focus discs of light in two brand-style colours drifting over a soft glow: elegant and calm behind speakers and logos.","events":[5,6,7,14,4],"weight":"light","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Amount",0.5],["Size",0.5],["Speed",0.25],["Background glow",0.5],["Rims",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int pk=opt(uP0,5);
@@ -244,7 +244,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }
-@style {"id":"co-circuit","label":"Circuit Traces","desc":"A dark circuit board of fine traces with round pads; pulses of light race along the traces like signals through a chip.","events":[5,14,10,6],"weight":"medium","params":[["Colours",1,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Scale",0.65],["Pulse speed",0.4],["Pulses",0.6],["Trace glow",0.4],["Pads",1,"toggle"]]}
+@style {"id":"co-circuit","label":"Circuit Traces","desc":"A dark circuit board of fine traces with round pads; pulses of light race along the traces like signals through a chip.","events":[5,14,10,6],"weight":"light","params":[["Colours",1,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Scale",0.65],["Pulse speed",0.4],["Pulses",0.6],["Trace glow",0.4],["Pads",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int pk=opt(uP0,5);
@@ -272,7 +272,7 @@ vec3 fx(vec2 uv){
   col+=coPal(pk,1.)*tr*pulse*1.4+coPal(pk,.8)*exp(-d*6.)*pulse*.5;
   return col;
 }
-@style {"id":"co-globe","label":"Globe Dots","desc":"A slowly turning globe made of dots with an atmosphere rim, glowing arcs looping between points on it: global reach without any real map.","events":[5,14,6,11,13],"weight":"heavy","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Size",0.6],["Spin",0.3],["Arcs",1,"toggle"],["Dot density",0.5],["Atmosphere",0.6]]}
+@style {"id":"co-globe","label":"Globe Dots","desc":"A slowly turning globe made of dots with an atmosphere rim, glowing arcs looping between points on it: global reach without any real map.","events":[5,14,6,11,13],"weight":"medium","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Size",0.6],["Spin",0.3],["Arcs",1,"toggle"],["Dot density",0.5],["Atmosphere",0.6]]}
 vec3 coRotY(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);}
 vec3 coTilt(vec3 v){float c=cos(.35),s=sin(.35);return vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);}
 vec3 fx(vec2 uv){
@@ -328,7 +328,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }
-@style {"id":"co-waves","label":"Minimal Waves","desc":"A ribbon of fine parallel lines flowing in slow waves across the screen with a soft colour gradient: minimal, modern, easy under text.","events":[5,6,14,11,4],"weight":"light","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Lines",0.6],["Speed",0.3],["Wave height",0.5],["Line glow",0.4],["Position",0.45]]}
+@style {"id":"co-waves","label":"Minimal Waves","desc":"A ribbon of fine parallel lines flowing in slow waves across the screen with a soft colour gradient: minimal, modern, easy under text.","events":[5,6,14,11,4],"weight":"medium","params":[["Colours",0,{"steps":["Blue","Teal","Violet","Gold","Red"]}],["Lines",0.6],["Speed",0.3],["Wave height",0.5],["Line glow",0.4],["Position",0.45]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int pk=opt(uP0,5);

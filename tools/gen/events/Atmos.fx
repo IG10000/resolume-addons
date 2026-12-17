@@ -11,7 +11,7 @@ vec3 atBloom(vec2 uv,float thr,float size){
     vec3 c=atLod(uv,l);b+=max(c-thr,0.)/(1.-thr+1e-3)*w;wsum+=w;}
   return b/wsum;
 }
-@style {"id":"at-haze","label":"Haze Layer","desc":"A soft drifting haze settles over the clip, thicker higher up and lit by the bright parts of the picture, like a hazer in a dark room.","events":[1,16,19,4,7],"weight":"medium","params":[["Amount",0.6],["Drift",0.3],["Texture",0.55],["Light scatter",0.6],["Height",0.5],["Tint",0.58],["Tint amount",0.2]]}
+@style {"id":"at-haze","label":"Haze Layer","desc":"A soft drifting haze settles over the clip, thicker higher up and lit by the bright parts of the picture, like a hazer in a dark room.","events":[1,16,19,4,7],"weight":"light","params":[["Amount",0.6],["Drift",0.3],["Texture",0.55],["Light scatter",0.6],["Height",0.5],["Tint",0.58],["Tint amount",0.2]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 s=src(uv).rgb;
@@ -62,7 +62,7 @@ vec3 fx(vec2 uv){
   vec3 add=(b*mix(.3,3.,uP1)+st*vec3(.6,.8,1.2)*uP3*2.)*warm*(1.+k*uP5);
   return atGrain(screenB(s,add),.012);
 }
-@style {"id":"at-fog","label":"Fog Roll","desc":"Low fog rolls across the bottom of the picture, thick at the floor and wisping upward, lit by the colours of the clip.","events":[1,4,16,12,19],"weight":"medium","params":[["Height",0.4],["Density",0.6],["Speed",0.3],["Brightness",0.5],["Lit by clip",0.5],["Tint",0.6],["Tint amount",0.15]]}
+@style {"id":"at-fog","label":"Fog Roll","desc":"Low fog rolls across the bottom of the picture, thick at the floor and wisping upward, lit by the colours of the clip.","events":[1,4,16,12,19],"weight":"light","params":[["Height",0.4],["Density",0.6],["Speed",0.3],["Brightness",0.5],["Lit by clip",0.5],["Tint",0.6],["Tint amount",0.15]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 s=src(uv).rgb;float k=kick();
@@ -81,7 +81,7 @@ vec3 fx(vec2 uv){
   vec3 c=mix(s,fogc+s*.25,dens);
   return atGrain(c,.015);
 }
-@style {"id":"at-dreamy","label":"Dreamy Diffusion","desc":"A diffusion-filter look: highlights halate softly, shadows lift a touch and edges melt, while faces stay sharp underneath.","events":[4,12,16,8,17],"weight":"medium","params":[["Amount",0.5],["Glow size",0.5],["Halation",0.4],["Shadow lift",0.3],["Warmth",0.55]]}
+@style {"id":"at-dreamy","label":"Dreamy Diffusion","desc":"A diffusion-filter look: highlights halate softly, shadows lift a touch and edges melt, while faces stay sharp underneath.","events":[4,12,16,8,17],"weight":"light","params":[["Amount",0.5],["Glow size",0.5],["Halation",0.4],["Shadow lift",0.3],["Warmth",0.55]]}
 vec3 fx(vec2 uv){
   vec3 s=src(uv).rgb;
   float gs=mix(2.,5.,uP1);
@@ -97,7 +97,7 @@ vec3 fx(vec2 uv){
   c*=mix(vec3(.94,.98,1.06),vec3(1.06,1.,.92),uP4);
   return atGrain(c,.015);
 }
-@style {"id":"at-dustlight","label":"Dust in Light","desc":"Specks of dust float only where the clip is lit, glittering in the bright parts and vanishing in the shadows.","events":[1,12,16,19,4],"weight":"medium","params":[["Amount",0.6],["Size",0.5],["Drift",0.3],["Light needed",0.25],["Brightness",0.55],["Haze",0.3]]}
+@style {"id":"at-dustlight","label":"Dust in Light","desc":"Specks of dust float only where the clip is lit, glittering in the bright parts and vanishing in the shadows.","events":[1,12,16,19,4],"weight":"light","params":[["Amount",0.6],["Size",0.5],["Drift",0.3],["Light needed",0.25],["Brightness",0.55],["Haze",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 s=src(uv).rgb;
@@ -125,7 +125,7 @@ vec3 fx(vec2 uv){
   vec3 c=s+lc*lit*(dust*mix(.6,3.,uP4)+uP5*.12*fbm(p*2.+t*2.));
   return atGrain(c,.012);
 }
-@style {"id":"at-rain","label":"Rain on Glass","desc":"The clip seen through a rainy window: drops bend the light, fresh drops slide down leaving trails, and the glass behind is soft and misted.","events":[16,19,4,12],"weight":"heavy","params":[["Rain",0.5],["Blur behind",0.35],["Drop size",0.5],["Slide speed",0.4],["Mist",0.35]]}
+@style {"id":"at-rain","label":"Rain on Glass","desc":"The clip seen through a rainy window: drops bend the light, fresh drops slide down leaving trails, and the glass behind is soft and misted.","events":[16,19,4,12],"weight":"light","params":[["Rain",0.5],["Blur behind",0.35],["Drop size",0.5],["Slide speed",0.4],["Mist",0.35]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float ds=mix(.6,1.6,uP2);

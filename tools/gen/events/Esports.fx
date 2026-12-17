@@ -46,7 +46,7 @@ vec3 fx(vec2 uv){
   col+=hc*(br*(1.+k*.8)+br2*.7+tick*.6+scan+bars*.8+rings+cm+cgl*(1.+k));
   return col;
 }
-@style {"id":"es-crt","label":"Scan Lines CRT","desc":"Turns the clip into an arcade monitor: curved glass, scan lines, phosphor stripes, soft glow and a slow rolling bar.","events":[10,3,19],"weight":"medium","params":[["Curvature",0.4],["Scan lines",0.5],["Phosphor mask",0.4],["Glow",0.5],["Rolling bar",0.3],["Colour fringe",0.3],["Line size",0.5]]}
+@style {"id":"es-crt","label":"Scan Lines CRT","desc":"Turns the clip into an arcade monitor: curved glass, scan lines, phosphor stripes, soft glow and a slow rolling bar.","events":[10,3,19],"weight":"light","params":[["Curvature",0.4],["Scan lines",0.5],["Phosphor mask",0.4],["Glow",0.5],["Rolling bar",0.3],["Colour fringe",0.3],["Line size",0.5]]}
 vec3 fx(vec2 uv){
   vec2 c=uv-.5;float cv=uP0*.32;
   vec2 cu=c*(1.+cv*dot(c,c)*1.2);cu*=1.-cv*.12;
@@ -70,7 +70,7 @@ vec3 fx(vec2 uv){
   col*=ins;
   return col*1.08;
 }
-@style {"id":"es-hex","label":"Hex Shield Overlay","desc":"A glowing hexagon force field over the clip, strongest at the edges, rippling out from impacts on the beat.","events":[10,3,6],"weight":"medium","params":[["Hex size",0.4],["Colour",0,{"steps":["Cyan","Magenta","Lime","Orange","Gold","White"]}],["Shield strength",0.5],["Impacts on beat",0.6],["Edge glow",0.5],["Bend",0.3]]}
+@style {"id":"es-hex","label":"Hex Shield Overlay","desc":"A glowing hexagon force field over the clip, strongest at the edges, rippling out from impacts on the beat.","events":[10,3,6],"weight":"light","params":[["Hex size",0.4],["Colour",0,{"steps":["Cyan","Magenta","Lime","Orange","Gold","White"]}],["Shield strength",0.5],["Impacts on beat",0.6],["Edge glow",0.5],["Bend",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;vec3 hc=esCol(opt(uP1,6));
   float S=mix(40.,12.,uP0);
@@ -100,7 +100,7 @@ vec3 fx(vec2 uv){
   col+=hc*wave*.35;
   return col;
 }
-@style {"id":"es-glitch","label":"Data Glitch","desc":"Bursts of digital corruption on the beat: shifted slices, colour-split edges and blocky data errors, rate-limited for safety.","events":[10,3,6],"weight":"medium","params":[["Amount",0.5],["Burst every",0,{"steps":["Beat","2 beats","Bar"]}],["Colour split",0.5],["Blocks",0.5],["Slice size",0.5],["Constant noise",0.15],["Safe flash",1,"toggle"]]}
+@style {"id":"es-glitch","label":"Data Glitch","desc":"Bursts of digital corruption on the beat: shifted slices, colour-split edges and blocky data errors, rate-limited for safety.","events":[10,3,6],"weight":"light","params":[["Amount",0.5],["Burst every",0,{"steps":["Beat","2 beats","Bar"]}],["Colour split",0.5],["Blocks",0.5],["Slice size",0.5],["Constant noise",0.15],["Safe flash",1,"toggle"]]}
 vec3 fx(vec2 uv){
   float per=opt(uP1,3)==0?1.:opt(uP1,3)==1?2.:4.;
   float env=flashEnv(per,5.,uP6);
@@ -245,7 +245,7 @@ vec3 fx(vec2 uv){
   vec3 col=mix(orig,blk,pix);
   return col;
 }
-@style {"id":"es-holo","label":"Hologram Flicker","desc":"Turns the clip into a flickering projected hologram: one-colour glow, moving scan lines, glitchy jitter and glowing edges, with flicker limited for safety.","events":[10,6,3,19],"weight":"medium","params":[["Hue",0.52],["Flicker",0.4],["Scan lines",0.5],["Jitter",0.4],["Edge glow",0.5],["Mix",0.9],["Safe flash",1,"toggle"]]}
+@style {"id":"es-holo","label":"Hologram Flicker","desc":"Turns the clip into a flickering projected hologram: one-colour glow, moving scan lines, glitchy jitter and glowing edges, with flicker limited for safety.","events":[10,6,3,19],"weight":"light","params":[["Hue",0.52],["Flicker",0.4],["Scan lines",0.5],["Jitter",0.4],["Edge glow",0.5],["Mix",0.9],["Safe flash",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec3 hc=hsv(uP0,.75,1.);
   float tq=floor(uTime*12.);
@@ -318,7 +318,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.9,.7)*spk*uP4*.8;
   return col;
 }
-@style {"id":"es-victory","label":"Victory Burst","desc":"A golden victory moment on every phrase: rays, a shockwave ring and flying sparks burst from the centre and warm the whole picture, then settle.","events":[10,9,6,7],"weight":"medium","params":[["Burst every",2,{"steps":["Bar","2 bars","4 bars","8 bars"]}],["Rays",0.6],["Sparks",0.6],["Gold grade",0.5],["Shockwave",0.5],["Intensity",0.6],["Safe flash",1,"toggle"]]}
+@style {"id":"es-victory","label":"Victory Burst","desc":"A golden victory moment on every phrase: rays, a shockwave ring and flying sparks burst from the centre and warm the whole picture, then settle.","events":[10,9,6,7],"weight":"light","params":[["Burst every",2,{"steps":["Bar","2 bars","4 bars","8 bars"]}],["Rays",0.6],["Sparks",0.6],["Gold grade",0.5],["Shockwave",0.5],["Intensity",0.6],["Safe flash",1,"toggle"]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int bo=opt(uP0,4);float per=bo==0?4.:bo==1?8.:bo==2?16.:32.;

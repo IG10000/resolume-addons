@@ -78,7 +78,7 @@ vec3 fx(vec2 uv){
   vec3 c=s+max(gh-s,0.)*uP4;
   return trTone(c);
 }
-@style {"id":"tr-fluid","label":"Fluid Smear","desc":"The picture melts into curling liquid: the trail is carried by slow swirling currents, with the bright parts of the clip feeding in fresh colour.","events":[19,3,16,2],"weight":"medium","params":[["Swirl",0.5],["Scale",0.4],["Length",0.7],["Feed",0.5],["Colour shift",0.15],["Beat stir",0.3]]}
+@style {"id":"tr-fluid","label":"Fluid Smear","desc":"The picture melts into curling liquid: the trail is carried by slow swirling currents, with the bright parts of the clip feeding in fresh colour.","events":[19,3,16,2],"weight":"light","params":[["Swirl",0.5],["Scale",0.4],["Length",0.7],["Feed",0.5],["Colour shift",0.15],["Beat stir",0.3]]}
 float trN(vec2 p){return fbm(p)+.5*vnoise(p*2.3);}
 vec3 fx(vec2 uv){
   vec3 s=src(uv).rgb;vec2 A=aspect();vec2 p=(uv-.5)*A*mix(1.5,5.,uP1);

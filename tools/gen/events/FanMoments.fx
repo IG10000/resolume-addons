@@ -27,7 +27,7 @@ vec4 fmHeartLayer(vec2 p,float sc,float spd,float size,float dens,float soft,flo
   vec3 col=base*(.72+.35*(.5-hq.y*.5))+vec3(1.)*hl*.55;
   return vec4(col,a);
 }
-@style {"id":"fm-hearts","label":"Heart Rain","desc":"Glossy hearts drift down over the picture in three depths, near ones soft and big, far ones small, swaying and turning gently.","events":[4,17,1,7,9],"weight":"medium","params":[["Amount",0.5],["Size",0.5],["Speed",0.4],["Palette",0,{"steps":["Romance","Candy","Gold and white","Rainbow"]}],["Warm tint",0.3],["Beat pulse",0.3]]}
+@style {"id":"fm-hearts","label":"Heart Rain","desc":"Glossy hearts drift down over the picture in three depths, near ones soft and big, far ones small, swaying and turning gently.","events":[4,17,1,7,9],"weight":"light","params":[["Amount",0.5],["Size",0.5],["Speed",0.4],["Palette",0,{"steps":["Romance","Candy","Gold and white","Rainbow"]}],["Warm tint",0.3],["Beat pulse",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 col=src(uv).rgb;
@@ -42,7 +42,7 @@ vec3 fx(vec2 uv){
   l=fmHeartLayer(p+vec2(.11,0.),4.,sp*1.2,sz*.9,dn*.55,.03,13.,pm);col=mix(col,l.rgb*1.05,l.a*.85);
   return col;
 }
-@style {"id":"fm-kisscam","label":"Kiss Cam Frame","desc":"A glowing rounded frame studded with little heart bulbs that chase around it, with a big heart badge on top that beats with the music.","events":[9,1,17,4],"weight":"medium","params":[["Colour",0,{"steps":["Pink","Red","Gold","Violet"]}],["Frame inset",0.35],["Bulbs",0.5],["Chase speed",0.4],["Badge",1,"toggle"],["Beat pulse",0.5],["Warm clip",0.3]]}
+@style {"id":"fm-kisscam","label":"Kiss Cam Frame","desc":"A glowing rounded frame studded with little heart bulbs that chase around it, with a big heart badge on top that beats with the music.","events":[9,1,17,4],"weight":"light","params":[["Colour",0,{"steps":["Pink","Red","Gold","Violet"]}],["Frame inset",0.35],["Bulbs",0.5],["Chase speed",0.4],["Badge",1,"toggle"],["Beat pulse",0.5],["Warm clip",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float px=1.5/uRes.y;
   int ck=opt(uP0,4);
@@ -80,7 +80,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }
-@style {"id":"fm-ring","label":"Crowd Glow Ring","desc":"A big halo of light circles the middle of the shot: a smooth glowing ring, orbiting light points and soft rays, pulsing outward on the beat.","events":[1,9,17,7],"weight":"medium","params":[["Colour",0.55],["Second colour",0.85],["Ring size",0.55],["Points",0.6],["Rays",0.5],["Beat pulse",0.5],["Focus dim",0.35]]}
+@style {"id":"fm-ring","label":"Crowd Glow Ring","desc":"A big halo of light circles the middle of the shot: a smooth glowing ring, orbiting light points and soft rays, pulsing outward on the beat.","events":[1,9,17,7],"weight":"light","params":[["Colour",0.55],["Second colour",0.85],["Ring size",0.55],["Points",0.6],["Rays",0.5],["Beat pulse",0.5],["Focus dim",0.35]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 col=src(uv).rgb;
@@ -109,7 +109,7 @@ vec3 fx(vec2 uv){
   col+=rc*exp(-abs(r-R-uBeat*.4)/.02)*k*.4;
   return col;
 }
-@style {"id":"fm-phones","label":"Phone Light Sea","desc":"The bottom of the picture fills with a sea of phone torches and lighters held up by the crowd, swaying slowly, near ones big soft bokeh, far ones tiny points.","events":[1,4,17,2,12],"weight":"medium","params":[["Amount",0.6],["Height",0.3],["Sway",0.5],["Warmth",0.2],["Bokeh",0.5],["Twinkle",0.4]]}
+@style {"id":"fm-phones","label":"Phone Light Sea","desc":"The bottom of the picture fills with a sea of phone torches and lighters held up by the crowd, swaying slowly, near ones big soft bokeh, far ones tiny points.","events":[1,4,17,2,12],"weight":"light","params":[["Amount",0.6],["Height",0.3],["Sway",0.5],["Warmth",0.2],["Bokeh",0.5],["Twinkle",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 col=src(uv).rgb;
@@ -195,7 +195,7 @@ vec3 fx(vec2 uv){
   }
   return col;
 }
-@style {"id":"fm-search","label":"Spotlight Search","desc":"The crowd shot drops into darkness while spotlights hunt across it, then lock together on the centre at every phrase with a ring and a burst of light.","events":[9,1,17,7],"weight":"medium","params":[["Darkness",0.65],["Spot size",0.55],["Spots",1,{"ints":[1,3]}],["Search speed",0.4],["Lock on phrase",1,"toggle"],["Warmth",0.35]]}
+@style {"id":"fm-search","label":"Spotlight Search","desc":"The crowd shot drops into darkness while spotlights hunt across it, then lock together on the centre at every phrase with a ring and a burst of light.","events":[9,1,17,7],"weight":"light","params":[["Darkness",0.65],["Spot size",0.55],["Spots",1,{"ints":[1,3]}],["Search speed",0.4],["Lock on phrase",1,"toggle"],["Warmth",0.35]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 clip=src(uv).rgb;

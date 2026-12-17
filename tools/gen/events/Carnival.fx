@@ -13,7 +13,7 @@ vec3 cvCol(int s,float i){
 }
 vec3 cvFinish(vec3 c,vec2 uv){c=aces(max(c,0.)*1.1);return max(c+grainN(uv)*.01,0.);}
 float cvStar(vec2 d,float s){float r=length(d)/s;vec2 a=abs(d)/s;return exp(-r*r*50.)+exp(-r*8.)*.2+exp(-a.x*60.)*exp(-a.y*3.)+exp(-a.y*60.)*exp(-a.x*3.);}
-@style {"id":"cv-feathers","label":"Feather Fans","desc":"Big carnival plume fans: feathers with fine barbs and shimmering eye tips that sway and open wider on the beat.","events":[20,2,9,17],"weight":"medium","params":[["Feathers",6,{"ints":[7,21]}],["Spread",0.55],["Sway",0.4],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Beat open",0.5],["Shimmer",0.5],["Fans",1,{"steps":["One","Three"]}]]}
+@style {"id":"cv-feathers","label":"Feather Fans","desc":"Big carnival plume fans: feathers with fine barbs and shimmering eye tips that sway and open wider on the beat.","events":[20,2,9,17],"weight":"light","params":[["Feathers",6,{"ints":[7,21]}],["Spread",0.55],["Sway",0.4],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Beat open",0.5],["Shimmer",0.5],["Fans",1,{"steps":["One","Three"]}]]}
 vec3 cvFeather(vec2 p,vec2 c,float sc,float n,float spread,float sway,int cs,float k,float fanId,inout float cover){
   vec2 d=(p-c)/sc;
   float a=atan(d.x,d.y);float r=length(d);
@@ -62,7 +62,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.95,.9)*cvStar(g-gi-.5-(h22(gi)-.5)*.5,.7)*tw*cover;
   return cvFinish(col*1.1,uv);
 }
-@style {"id":"cv-sequins","label":"Sequin Shimmer","desc":"A wall of overlapping sequins that tilt in rolling waves, catching the light in bright glints that ripple on the beat.","events":[20,2,9,17],"weight":"medium","params":[["Sequin size",0.6],["Wave speed",0.4],["Colours",2,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Colour mix",0.15],["Sparkle",0.6],["Beat ripple",0.5],["Metal",0,{"steps":["Coloured","Gold","Silver"]}]]}
+@style {"id":"cv-sequins","label":"Sequin Shimmer","desc":"A wall of overlapping sequins that tilt in rolling waves, catching the light in bright glints that ripple on the beat.","events":[20,2,9,17],"weight":"light","params":[["Sequin size",0.6],["Wave speed",0.4],["Colours",2,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Colour mix",0.15],["Sparkle",0.6],["Beat ripple",0.5],["Metal",0,{"steps":["Coloured","Gold","Silver"]}]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP2,6);float k=kick()*uP5;int mt=opt(uP6,3);
   float S=mix(50.,12.,uP0);
@@ -122,7 +122,7 @@ vec3 fx(vec2 uv){
   }
   return cvFinish(col*1.15,uv);
 }
-@style {"id":"cv-drums","label":"Drum Pulse Rings","desc":"Rings of light burst out from drum hit points in turn on each beat, trailing sparks of coloured dust.","events":[20,2,9,17],"weight":"medium","params":[["Drums",2,{"ints":[1,6]}],["Ring speed",0.5],["Ring width",0.4],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Dust",0.5],["Core glow",0.5],["Hit every",0,{"steps":["Beat","2 beats","Bar"]}]]}
+@style {"id":"cv-drums","label":"Drum Pulse Rings","desc":"Rings of light burst out from drum hit points in turn on each beat, trailing sparks of coloured dust.","events":[20,2,9,17],"weight":"light","params":[["Drums",2,{"ints":[1,6]}],["Ring speed",0.5],["Ring width",0.4],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Dust",0.5],["Core glow",0.5],["Hit every",0,{"steps":["Beat","2 beats","Bar"]}]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP3,6);
   float n=irange(uP0,1.,6.);float per=opt(uP6,3)==0?1.:opt(uP6,3)==1?2.:4.;
@@ -157,7 +157,7 @@ vec3 fx(vec2 uv){
   }
   return cvFinish(col,uv);
 }
-@style {"id":"cv-glitter","label":"Mask Glitter","desc":"An abstract mirrored ornament of sweeping wings and plumes, filled with twinkling glitter, outlined in gold and set with gems. No faces.","events":[20,17,2,4],"weight":"medium","params":[["Size",0.55],["Glitter",0.6],["Twinkle speed",0.5],["Colours",2,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Gems",0.6],["Beat sparkle",0.45],["Sway",0.3]]}
+@style {"id":"cv-glitter","label":"Mask Glitter","desc":"An abstract mirrored ornament of sweeping wings and plumes, filled with twinkling glitter, outlined in gold and set with gems. No faces.","events":[20,17,2,4],"weight":"light","params":[["Size",0.55],["Glitter",0.6],["Twinkle speed",0.5],["Colours",2,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Gems",0.6],["Beat sparkle",0.45],["Sway",0.3]]}
 float cvEll(vec2 p,vec2 c,vec2 r,float a){vec2 q=rot(a)*(p-c);return (length(q/r)-1.)*min(r.x,r.y);}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP3,6);float k=kick()*uP5;
@@ -224,7 +224,7 @@ vec3 fx(vec2 uv){
   col*=1.-.3*smoothstep(.5,1.1,r);
   return cvFinish(col,uv);
 }
-@style {"id":"cv-confetti","label":"Confetti Swirl","desc":"Bright paper confetti tumbles in a slow whirlwind around the centre, flipping and catching the light, bursting outward on the beat.","events":[20,2,9,17,18],"weight":"medium","params":[["Amount",0.55],["Swirl speed",0.35],["Fall speed",0.3],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Piece size",0.45],["Beat burst",0.4]]}
+@style {"id":"cv-confetti","label":"Confetti Swirl","desc":"Bright paper confetti tumbles in a slow whirlwind around the centre, flipping and catching the light, bursting outward on the beat.","events":[20,2,9,17,18],"weight":"light","params":[["Amount",0.55],["Swirl speed",0.35],["Fall speed",0.3],["Colours",0,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Piece size",0.45],["Beat burst",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP3,6);float k=kick()*uP5;
   vec3 col=vec3(.012,.01,.02);
@@ -284,7 +284,7 @@ vec3 fx(vec2 uv){
   }
   return cvFinish(col,uv);
 }
-@style {"id":"cv-powder","label":"Colour Powder Clouds","desc":"Clouds of bright festival colour powder burst and billow across the screen, a new burst on every beat group.","events":[20,2,17,15],"weight":"heavy","params":[["Burst every",2,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Cloud size",0.55],["Billow",0.5],["Colours",1,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Density",0.6],["Drift",0.4]]}
+@style {"id":"cv-powder","label":"Colour Powder Clouds","desc":"Clouds of bright festival colour powder burst and billow across the screen, a new burst on every beat group.","events":[20,2,17,15],"weight":"medium","params":[["Burst every",2,{"steps":["Beat","2 beats","Bar","2 bars"]}],["Cloud size",0.55],["Billow",0.5],["Colours",1,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours"]}],["Density",0.6],["Drift",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP3,6);
   int bo=opt(uP0,4);float per=bo==0?1.:bo==1?2.:bo==2?4.:8.;
@@ -312,7 +312,7 @@ vec3 fx(vec2 uv){
   }
   return cvFinish(col*1.2,uv);
 }
-@style {"id":"cv-festoon","label":"Street Lights Chase","desc":"Strings of festoon bulbs hang across the street and run chase, wave and twinkle patterns locked to the beat.","events":[20,17,4,9],"weight":"medium","params":[["Strings",2,{"ints":[1,5]}],["Pattern",0,{"steps":["Chase","Alternate","Wave","Twinkle"]}],["Speed",0.5],["Colours",6,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours","Warm white"]}],["Glow",0.6],["Bulb size",0.5]]}
+@style {"id":"cv-festoon","label":"Street Lights Chase","desc":"Strings of festoon bulbs hang across the street and run chase, wave and twinkle patterns locked to the beat.","events":[20,17,4,9],"weight":"light","params":[["Strings",2,{"ints":[1,5]}],["Pattern",0,{"steps":["Chase","Alternate","Wave","Twinkle"]}],["Speed",0.5],["Colours",6,{"steps":["Fiesta","Tropic","Royal","Sunset","Neon","Brand colours","Warm white"]}],["Glow",0.6],["Bulb size",0.5]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP3,7);int pt=opt(uP1,4);
   float n=irange(uP0,1.,5.);

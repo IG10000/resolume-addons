@@ -64,7 +64,7 @@ vec2 cbPiece(vec2 d,float sz,float ang,float flip,float shape){
   float px=1.4/uRes.y;
   return vec2(smoothstep(px,-px,sd),.45+.55*abs(f)*(f>0.?1.:.75));
 }
-@style {"id":"cb-cannon","label":"Confetti Burst","desc":"Confetti cannons fire on the beat: a dense cloud blasts up, slows, then flutters down in the light.","events":[17,18,7,9,1,6,4],"weight":"medium","params":[["Fire every",2,{"ints":[1,16]}],["From",0,{"steps":["Both corners","Centre","Top"]}],["Amount",0.6],["Size",0.45],["Spread",0.55],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-cannon","label":"Confetti Burst","desc":"Confetti cannons fire on the beat: a dense cloud blasts up, slows, then flutters down in the light.","events":[17,18,7,9,1,6,4],"weight":"light","params":[["Fire every",2,{"ints":[1,16]}],["From",0,{"steps":["Both corners","Centre","Top"]}],["Amount",0.6],["Size",0.45],["Spread",0.55],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float every=irange(uP0,1.,16.);int from=opt(uP1,3);int set=opt(uP5,4);
@@ -108,7 +108,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.9,.7)*mf*(exp(-length(p-o1)/.05)+(from==0?exp(-length(p-vec2(A.x*.5-.05,-.58))/.05):0.))*.6;
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-rain","label":"Confetti Rain","desc":"Confetti falls from above in three depths, each piece spinning and flipping so it catches the light.","events":[17,18,7,4,9,1,13],"weight":"medium","params":[["Amount",0.6],["Fall speed",0.4],["Size",0.45],["Wind",0.5],["Depth blur",0.4],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-rain","label":"Confetti Rain","desc":"Confetti falls from above in three depths, each piece spinning and flipping so it catches the light.","events":[17,18,7,4,9,1,13],"weight":"light","params":[["Amount",0.6],["Fall speed",0.4],["Size",0.45],["Wind",0.5],["Depth blur",0.4],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int set=opt(uP5,4);
   vec3 col=vec3(0.);float cov=0.;
@@ -130,7 +130,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-peony","label":"Fireworks Peony","desc":"Shells rise and burst into round peony flowers of stars with short trails and a soft smoke glow, one burst after another on the beat.","events":[18,13,9,17,2,1,7],"weight":"heavy","params":[["Burst every",1,{"ints":[1,8]}],["Shells",1,{"steps":["1","2","3"]}],["Size",0.55],["Stars",0.5],["Trails",0.4],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.05],["Brightness",0.6]]}
+@style {"id":"cb-peony","label":"Fireworks Peony","desc":"Shells rise and burst into round peony flowers of stars with short trails and a soft smoke glow, one burst after another on the beat.","events":[18,13,9,17,2,1,7],"weight":"light","params":[["Burst every",1,{"ints":[1,8]}],["Shells",1,{"steps":["1","2","3"]}],["Size",0.55],["Stars",0.5],["Trails",0.4],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.05],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float every=irange(uP0,1.,8.);int ns=opt(uP1,3)+1;int set=opt(uP5,4);
@@ -149,7 +149,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-willow","label":"Fireworks Willow","desc":"Golden willow shells: long glittering trails that hang and droop like branches before they fade, slow and grand.","events":[18,4,7,13,12,16],"weight":"heavy","params":[["Burst every",3,{"ints":[1,16]}],["Shells",0,{"steps":["1","2"]}],["Size",0.6],["Droop",0.55],["Glitter",1,"toggle"],["Colours",1,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-willow","label":"Fireworks Willow","desc":"Golden willow shells: long glittering trails that hang and droop like branches before they fade, slow and grand.","events":[18,4,7,13,12,16],"weight":"light","params":[["Burst every",3,{"ints":[1,16]}],["Shells",0,{"steps":["1","2"]}],["Size",0.6],["Droop",0.55],["Glitter",1,"toggle"],["Colours",1,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float every=irange(uP0,1.,16.);int ns=opt(uP1,2)+1;int set=opt(uP5,4);
@@ -169,7 +169,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-finale","label":"Fireworks Finale","desc":"The big finish: four shells at a time across the sky, every beat, mixed peonies and crackling glitter over a glowing smoke haze.","events":[18,13,9,2,1,17],"weight":"heavy","params":[["Burst every",0,{"ints":[1,4]}],["Size",0.5],["Crackle",1,"toggle"],["Smoke glow",0.5],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-finale","label":"Fireworks Finale","desc":"The big finish: four shells at a time across the sky, every beat, mixed peonies and crackling glitter over a glowing smoke haze.","events":[18,13,9,2,1,17],"weight":"light","params":[["Burst every",0,{"ints":[1,4]}],["Size",0.5],["Crackle",1,"toggle"],["Smoke glow",0.5],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float every=irange(uP0,1.,4.);int set=opt(uP4,4);
@@ -188,7 +188,7 @@ vec3 fx(vec2 uv){
   col+=smoke*haze*uP3*.18;
   return cbTone(col,mix(.8,2.6,uP6));
 }
-@style {"id":"cb-balloons","label":"Balloons Rise","desc":"Glossy balloons float up in three depths, swaying on their strings, with soft studio highlights.","events":[17,4,6,15,9,18],"weight":"medium","params":[["Amount",0.55],["Rise speed",0.35],["Size",0.5],["Sway",0.5],["Finish",0,{"steps":["Glossy","Matte","Metallic"]}],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-balloons","label":"Balloons Rise","desc":"Glossy balloons float up in three depths, swaying on their strings, with soft studio highlights.","events":[17,4,6,15,9,18],"weight":"light","params":[["Amount",0.55],["Rise speed",0.35],["Size",0.5],["Sway",0.5],["Finish",0,{"steps":["Glossy","Matte","Metallic"]}],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int set=opt(uP5,4);int fin=opt(uP4,3);
   vec3 col=vec3(0.);float cov=0.;
@@ -224,7 +224,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.4,uP7));
 }
-@style {"id":"cb-lanterns","label":"Sky Lanterns","desc":"Warm paper lanterns drift up into the night in deep perspective, each flame flickering softly inside.","events":[4,18,12,13,20,17,16],"weight":"medium","params":[["Amount",0.4],["Rise speed",0.3],["Size",0.5],["Glow",0.6],["Warmth",0.6],["Brightness",0.6]]}
+@style {"id":"cb-lanterns","label":"Sky Lanterns","desc":"Warm paper lanterns drift up into the night in deep perspective, each flame flickering softly inside.","events":[4,18,12,13,20,17,16],"weight":"light","params":[["Amount",0.4],["Rise speed",0.3],["Size",0.5],["Glow",0.6],["Warmth",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   vec3 col=vec3(0.);
@@ -252,7 +252,7 @@ vec3 fx(vec2 uv){
   col+=warm*.03*smoothstep(.6,-.6,p.y);
   return cbTone(col,mix(.7,2.2,uP5));
 }
-@style {"id":"cb-streamers","label":"Streamers Fall","desc":"Curling ribbon streamers twist down through the frame, bright on the front face and darker on the back.","events":[17,18,9,2,20,7],"weight":"medium","params":[["Amount",0.55],["Fall speed",0.35],["Width",0.45],["Curl",0.5],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-streamers","label":"Streamers Fall","desc":"Curling ribbon streamers twist down through the frame, bright on the front face and darker on the back.","events":[17,18,9,2,20,7],"weight":"light","params":[["Amount",0.55],["Fall speed",0.35],["Width",0.45],["Curl",0.5],["Colours",0,{"steps":["Party","Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int set=opt(uP4,4);
   vec3 col=vec3(0.);float cov=0.;
@@ -284,7 +284,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP6));
 }
-@style {"id":"cb-sparkler","label":"Sparkler Writing","desc":"Sparklers draw glowing light-painting loops in the dark, with a fizzing spray of sparks at each tip.","events":[17,4,18,7,13],"weight":"medium","params":[["Sparklers",0,{"ints":[1,3]}],["Path",0,{"steps":["Figure eight","Heart","Circles","Waves"]}],["Speed",0.45],["Trail",0.6],["Spray",0.6],["Colour",0,{"steps":["Warm gold","White","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-sparkler","label":"Sparkler Writing","desc":"Sparklers draw glowing light-painting loops in the dark, with a fizzing spray of sparks at each tip.","events":[17,4,18,7,13],"weight":"light","params":[["Sparklers",0,{"ints":[1,3]}],["Path",0,{"steps":["Figure eight","Heart","Circles","Waves"]}],["Speed",0.45],["Trail",0.6],["Spray",0.6],["Colour",0,{"steps":["Warm gold","White","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec2 cbPath(float s,int m,float i){
   float t=s+i*2.1;
   if(m==0)return vec2(sin(t)*.42,sin(t*2.)*.18)+vec2(0.,(i-1.)*.12);
@@ -330,7 +330,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-waterfall","label":"Pyro Waterfall","desc":"A curtain of falling sparks pours from a line across the top, like a stage pyro waterfall, white-hot then cooling to gold.","events":[18,1,7,13,9,2,16],"weight":"medium","params":[["Density",0.45],["Fall speed",0.5],["Drop",0.75],["Beat swell",0.4],["Width",0.9],["Colour",0,{"steps":["Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
+@style {"id":"cb-waterfall","label":"Pyro Waterfall","desc":"A curtain of falling sparks pours from a line across the top, like a stage pyro waterfall, white-hot then cooling to gold.","events":[18,1,7,13,9,2,16],"weight":"light","params":[["Density",0.45],["Fall speed",0.5],["Drop",0.75],["Beat swell",0.4],["Width",0.9],["Colour",0,{"steps":["Gold","Silver","Brand"]}],["Hue",0.6],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP5,3);
   float top=.47;float H=mix(.4,1.05,uP2);
@@ -366,7 +366,7 @@ vec3 fx(vec2 uv){
   col*=edge*(1.+uP3*uBeatAmt*kick()*.8);
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-disco","label":"Disco Ball Spots","desc":"A mirror ball turns and throws hundreds of little light spots sweeping across the room, with the ball itself hanging at the top.","events":[17,3,4,1,18,15],"weight":"medium","params":[["Spin speed",0.35],["Spots",0.55],["Spot size",0.4],["Show ball",1,"toggle"],["Colour",0,{"steps":["White","Party","Gold","Brand"]}],["Hue",0.6],["Twinkle",0.5],["Brightness",0.6]]}
+@style {"id":"cb-disco","label":"Disco Ball Spots","desc":"A mirror ball turns and throws hundreds of little light spots sweeping across the room, with the ball itself hanging at the top.","events":[17,3,4,1,18,15],"weight":"light","params":[["Spin speed",0.35],["Spots",0.55],["Spot size",0.4],["Show ball",1,"toggle"],["Colour",0,{"steps":["White","Party","Gold","Brand"]}],["Hue",0.6],["Twinkle",0.5],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int cs=opt(uP4,4);
   float rot=uTime*mix(.03,.25,uP0);
@@ -404,7 +404,7 @@ vec3 fx(vec2 uv){
   }
   return cbTone(col,mix(.8,2.6,uP7));
 }
-@style {"id":"cb-foil","label":"Foil Number Balloons","desc":"Big shiny foil number balloons (an age, an anniversary or a year) bob gently on their strings with moving reflections.","events":[17,4,18,7,6],"weight":"medium","params":[["Number",21,{"ints":[0,99]}],["Digits",1,{"steps":["1","2"]}],["Finish",0,{"steps":["Gold","Silver","Rose gold","Brand"]}],["Hue",0.6],["Size",0.6],["Bob",0.5],["Shine",0.6],["Brightness",0.6]]}
+@style {"id":"cb-foil","label":"Foil Number Balloons","desc":"Big shiny foil number balloons (an age, an anniversary or a year) bob gently on their strings with moving reflections.","events":[17,4,18,7,6],"weight":"light","params":[["Number",21,{"ints":[0,99]}],["Digits",1,{"steps":["1","2"]}],["Finish",0,{"steps":["Gold","Silver","Rose gold","Brand"]}],["Hue",0.6],["Size",0.6],["Bob",0.5],["Shine",0.6],["Brightness",0.6]]}
 float cbFoilD(vec2 p,float v,int nd,float S){return sdNumber(p/S,v,nd,.07)*S;}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;

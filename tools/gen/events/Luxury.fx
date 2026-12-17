@@ -63,7 +63,7 @@ vec3 fx(vec2 uv){
   col*=1.-.25*dot(p,p);
   return lxFinish(col*1.15,uv);
 }
-@style {"id":"lx-champagne","label":"Champagne Sparkle","desc":"Fine champagne bubbles rise in chains through warm golden liquid while star glints twinkle on the beat.","events":[4,7,17,18],"weight":"medium","params":[["Bubbles",0.6],["Rise speed",0.45],["Sparkle",0.6],["Glint size",0.45],["Warmth",0.5],["Liquid backdrop",0.75],["Beat twinkle",0.45]]}
+@style {"id":"lx-champagne","label":"Champagne Sparkle","desc":"Fine champagne bubbles rise in chains through warm golden liquid while star glints twinkle on the beat.","events":[4,7,17,18],"weight":"light","params":[["Bubbles",0.6],["Rise speed",0.45],["Sparkle",0.6],["Glint size",0.45],["Warmth",0.5],["Liquid backdrop",0.75],["Beat twinkle",0.45]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP6;
   vec3 hi=mix(vec3(1.,.92,.68),vec3(1.,.80,.45),uP4);
@@ -105,7 +105,7 @@ vec3 fx(vec2 uv){
   col*=1.-.2*dot(p,p);
   return lxFinish(col*1.1,uv);
 }
-@style {"id":"lx-silk","label":"Silk Drapes","desc":"Flowing shot-silk fabric with deep folds, soft sheen and a second colour that shows in the highlights.","events":[4,7,8,17],"weight":"medium","params":[["Colour",0.97],["Shot colour",0.15],["Fold size",0.5],["Flow speed",0.3],["Sheen",0.6],["Fold depth",0.55],["Beat lift",0.25]]}
+@style {"id":"lx-silk","label":"Silk Drapes","desc":"Flowing shot-silk fabric with deep folds, soft sheen and a second colour that shows in the highlights.","events":[4,7,8,17],"weight":"light","params":[["Colour",0.97],["Shot colour",0.15],["Fold size",0.5],["Flow speed",0.3],["Sheen",0.6],["Fold depth",0.55],["Beat lift",0.25]]}
 float lxN2(vec2 p){return vnoise(p)*.65+vnoise(p*2.07+3.1)*.35;}
 float lxSilkH(vec2 q,float t){
   vec2 dir=normalize(vec2(1.,.55));float u=dot(q,dir),v=dot(q,vec2(-dir.y,dir.x));
@@ -132,7 +132,7 @@ vec3 fx(vec2 uv){
   col*=(1.+k*.25)*(1.-.3*dot(p,p));
   return lxFinish(col*1.25,uv);
 }
-@style {"id":"lx-marble","label":"Marble Flow","desc":"Polished veined marble that drifts slowly, with fine gold accents and a soft reflection gliding across the stone.","events":[4,7,8,17],"weight":"medium","params":[["Stone",1,{"steps":["White & grey","Black & gold","Emerald","Rose","Honey onyx"]}],["Scale",0.4],["Drift",0.3],["Veins",0.6],["Gold accents",0.5],["Polish",0.5],["Beat glint",0.2]]}
+@style {"id":"lx-marble","label":"Marble Flow","desc":"Polished veined marble that drifts slowly, with fine gold accents and a soft reflection gliding across the stone.","events":[4,7,8,17],"weight":"light","params":[["Stone",1,{"steps":["White & grey","Black & gold","Emerald","Rose","Honey onyx"]}],["Scale",0.4],["Drift",0.3],["Veins",0.6],["Gold accents",0.5],["Polish",0.5],["Beat glint",0.2]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;int s=opt(uP0,5);float k=kick()*uP6;
   vec3 base,vein,acc;
@@ -166,7 +166,7 @@ vec3 fx(vec2 uv){
   c*=1.-.2*dot(p,p);
   return lxFinish(c*1.25,uv);
 }
-@style {"id":"lx-chandelier","label":"Crystal Chandelier","desc":"Strands of hanging crystal drops sway gently and throw prismatic glints, with rainbow fire on the beat.","events":[4,7,17],"weight":"medium","params":[["Strands",0.5],["Sway",0.35],["Sparkle",0.6],["Rainbow fire",0.5],["Warm light",0.55],["Backdrop",0.5],["Beat sparkle",0.45]]}
+@style {"id":"lx-chandelier","label":"Crystal Chandelier","desc":"Strands of hanging crystal drops sway gently and throw prismatic glints, with rainbow fire on the beat.","events":[4,7,17],"weight":"light","params":[["Strands",0.5],["Sway",0.35],["Sparkle",0.6],["Rainbow fire",0.5],["Warm light",0.55],["Backdrop",0.5],["Beat sparkle",0.45]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP6;
   vec3 warm=mix(vec3(.82,.88,1.),vec3(1.,.80,.52),uP4);
@@ -243,7 +243,7 @@ vec3 fx(vec2 uv){
   col*=smoothstep(-.7,-.1,p.y)*.6+.4;
   return lxFinish(col*1.3,uv);
 }
-@style {"id":"lx-pearl","label":"Pearl Shimmer","desc":"Soft mother-of-pearl iridescence that flows slowly, or a wall of glossy pearls catching the light.","events":[4,7,8,17],"weight":"medium","params":[["Look",0,{"steps":["Nacre","Pearl wall"]}],["Iridescence",0.55],["Flow",0.3],["Pearl size",0.5],["Tint",0.4],["Sparkle",0.5],["Beat shimmer",0.3]]}
+@style {"id":"lx-pearl","label":"Pearl Shimmer","desc":"Soft mother-of-pearl iridescence that flows slowly, or a wall of glossy pearls catching the light.","events":[4,7,8,17],"weight":"light","params":[["Look",0,{"steps":["Nacre","Pearl wall"]}],["Iridescence",0.55],["Flow",0.3],["Pearl size",0.5],["Tint",0.4],["Sparkle",0.5],["Beat shimmer",0.3]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP6;
   float t=uTime*mix(.02,.2,uP2);
@@ -311,7 +311,7 @@ vec3 fx(vec2 uv){
   col*=1.-.2*dot(p,p);
   return lxFinish(col*1.2,uv);
 }
-@style {"id":"lx-diamond","label":"Diamond Facets","desc":"A turning brilliant-cut gem, or a full wall of facets, flashing white light and rainbow fire as the light moves.","events":[4,7,8,17],"weight":"medium","params":[["Layout",0,{"steps":["Gem","Facet wall"]}],["Facets",2,{"ints":[6,16]}],["Spin",0.25],["Fire",0.5],["Sparkle",0.6],["Tint",0,{"steps":["White","Champagne","Pink","Blue"]}],["Beat sparkle",0.4]]}
+@style {"id":"lx-diamond","label":"Diamond Facets","desc":"A turning brilliant-cut gem, or a full wall of facets, flashing white light and rainbow fire as the light moves.","events":[4,7,8,17],"weight":"light","params":[["Layout",0,{"steps":["Gem","Facet wall"]}],["Facets",2,{"ints":[6,16]}],["Spin",0.25],["Fire",0.5],["Sparkle",0.6],["Tint",0,{"steps":["White","Champagne","Pink","Blue"]}],["Beat sparkle",0.4]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick()*uP6;int tn=opt(uP5,4);
   vec3 tint=tn==0?vec3(1.):tn==1?vec3(1.,.9,.72):tn==2?vec3(1.,.8,.88):vec3(.78,.9,1.);

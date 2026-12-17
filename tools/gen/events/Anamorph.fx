@@ -77,7 +77,7 @@ vec3 anEnv(vec3 r,vec3 col){
 float anFres(vec3 n,vec3 v){return pow(1.-clamp(dot(n,-v),0.,1.),5.);}
 vec3 anTone(vec3 c){return 1.-exp(-max(c,0.)*1.15);}
 float anRBox(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
-@style {"id":"an-room","label":"Corner Room Box","desc":"The wall seems to open into a deep glowing room behind the screen, lined with light grids, with frames of light rushing toward you on the beat.","events":[6,14,15,19],"weight":"medium","params":[["Room depth",0.5],["Grid",0.4],["Colour",0.55],["Beat frames",0.6],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-room","label":"Corner Room Box","desc":"The wall seems to open into a deep glowing room behind the screen, lined with light grids, with frames of light rushing toward you on the beat.","events":[6,14,15,19],"weight":"light","params":[["Room depth",0.5],["Grid",0.4],["Colour",0.55],["Beat frames",0.6],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 vec3 fx(vec2 uv){
   anSetup(uv,opt(uP4,3),uP5,uP6,uP7,uP0);
   vec3 col=hsv(uP2,.65,1.);
@@ -94,7 +94,7 @@ vec3 fx(vec2 uv){
   c+=col*.06*smoothstep(0.,AN_md,bd)*(1.+kick()*.5);
   return anTone(c);
 }
-@style {"id":"an-cube","label":"Floating Cube","desc":"A huge rounded cube hangs at the corner and turns slowly, half inside the building and half popping out at you; chrome, glowing glass or neon edges.","events":[6,14,15,19],"weight":"heavy","params":[["Size",0.5],["Pop out",0.6],["Material",0,{"steps":["Chrome","Glowing glass","Neon edges"]}],["Colour",0.58],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-cube","label":"Floating Cube","desc":"A huge rounded cube hangs at the corner and turns slowly, half inside the building and half popping out at you; chrome, glowing glass or neon edges.","events":[6,14,15,19],"weight":"light","params":[["Size",0.5],["Pop out",0.6],["Material",0,{"steps":["Chrome","Glowing glass","Neon edges"]}],["Colour",0.58],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 vec3 AN_O;float AN_sz,AN_a1,AN_a2;
 vec3 anCubeQ(vec3 p){vec3 q=p-AN_O;q.xz=rot(AN_a1)*q.xz;q.xy=rot(AN_a2)*q.xy;return q;}
 float anMapC(vec3 p){return anRBox(anCubeQ(p),vec3(AN_sz),AN_sz*.14);}
@@ -138,7 +138,7 @@ vec3 fx(vec2 uv){
   }
   return anTone(c);
 }
-@style {"id":"an-wave","label":"Pop-Out Wave","desc":"The screen becomes a giant glass tank of sea: on every phrase a wave builds deep inside, rushes forward and crashes against the glass in white foam.","events":[6,15,19,14],"weight":"heavy","params":[["Water level",0.35],["Wave size",0.5],["Every",1,{"ints":[1,8]}],["Water colour",0.53],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-wave","label":"Pop-Out Wave","desc":"The screen becomes a giant glass tank of sea: on every phrase a wave builds deep inside, rushes forward and crashes against the glass in white foam.","events":[6,15,19,14],"weight":"light","params":[["Water level",0.35],["Wave size",0.5],["Every",1,{"ints":[1,8]}],["Water colour",0.53],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 float AN_ph,AN_amp,AN_lvl;
 float anWH(vec3 p,bool fine){
   float bd=-anScreenSD(p);
@@ -202,7 +202,7 @@ vec3 fx(vec2 uv){
   }
   return anTone(c);
 }
-@style {"id":"an-infinity","label":"Infinity Room","desc":"A mirrored room full of hanging points of light behind the screen, reflected again and again into an endless glowing space that twinkles on the beat.","events":[19,4,17,15,7],"weight":"heavy","params":[["Light size",0.45],["Spacing",0.5],["Twinkle",0.5],["Palette",0,{"steps":["Many colours","Warm white","Ice blue"]}],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-infinity","label":"Infinity Room","desc":"A mirrored room full of hanging points of light behind the screen, reflected again and again into an endless glowing space that twinkles on the beat.","events":[19,4,17,15,7],"weight":"medium","params":[["Light size",0.45],["Spacing",0.5],["Twinkle",0.5],["Palette",0,{"steps":["Many colours","Warm white","Ice blue"]}],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 vec3 fx(vec2 uv){
   anSetup(uv,opt(uP4,3),uP5,uP6,uP7,.3);
   vec3 o=vec3(dot(AN_P,AN_e1),AN_P.y,dot(AN_P,AN_e2));
@@ -241,7 +241,7 @@ vec3 fx(vec2 uv){
   vec3 room=anRoom(AN_E,AN_rd,.001,vec3(.5,.55,.7),hp,nrm,tr);
   return anTone(acc*2.2+room*.6);
 }
-@style {"id":"an-window","label":"Window Into Depth","desc":"The wall becomes a window onto a deep layered landscape (dunes, mountains or a night city) whose layers slide past each other in real parallax.","events":[6,14,19,15,7],"weight":"medium","params":[["Scene",0,{"steps":["Dunes","Mountains","Night city"]}],["Drift",0.35],["Sun glow",0.6],["Colour",0.07],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-window","label":"Window Into Depth","desc":"The wall becomes a window onto a deep layered landscape (dunes, mountains or a night city) whose layers slide past each other in real parallax.","events":[6,14,19,15,7],"weight":"light","params":[["Scene",0,{"steps":["Dunes","Mountains","Night city"]}],["Drift",0.35],["Sun glow",0.6],["Colour",0.07],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 float anRidge(float x,float k,int sc){
   if(sc==0)return -.32+k*.065+.06*sin(x*(2.6-k*.25)+k*1.7)+.035*sin(x*5.3+k*4.1)+.02*(vnoise(vec2(x*3.,k))-.5);
   if(sc==1)return -.3+k*.07+.2*(fbm(vec2(x*(1.3-k*.1)+k*3.7,k*1.3))-.5)*(1.+k*.15);
@@ -287,7 +287,7 @@ vec3 fx(vec2 uv){
   col=acc+(1.-cov)*col;
   return anTone(col*1.1);
 }
-@style {"id":"an-pillars","label":"Rising Pillars","desc":"A field of square pillars rises and falls in waves behind the screen, the front rows pushing out toward you, tops glowing and kicking up on the beat.","events":[6,14,15,19,3],"weight":"heavy","params":[["Pillar size",0.5],["Wave speed",0.4],["Height",0.4],["Colour",0.6],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-pillars","label":"Rising Pillars","desc":"A field of square pillars rises and falls in waves behind the screen, the front rows pushing out toward you, tops glowing and kicking up on the beat.","events":[6,14,15,19,3],"weight":"light","params":[["Pillar size",0.5],["Wave speed",0.4],["Height",0.4],["Colour",0.6],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 float AN_c,AN_hm,AN_ws;
 float anPH(vec2 id){
   vec2 c=(id+.5)*AN_c;
@@ -350,7 +350,7 @@ vec3 fx(vec2 uv){
   }
   return anTone(c*1.15);
 }
-@style {"id":"an-balls","label":"Ball Bounce Box","desc":"Glossy balls bounce around inside the corner on the beat, casting soft shadows and smacking into the glass right in front of you.","events":[6,15,17,14,9],"weight":"medium","params":[["Balls",2,{"ints":[1,5]}],["Size",0.5],["Bounce",0,{"steps":["Every beat","Every 2 beats","Every bar"]}],["Colour",0.0],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-balls","label":"Ball Bounce Box","desc":"Glossy balls bounce around inside the corner on the beat, casting soft shadows and smacking into the glass right in front of you.","events":[6,15,17,14,9],"weight":"light","params":[["Balls",2,{"ints":[1,5]}],["Size",0.5],["Bounce",0,{"steps":["Every beat","Every 2 beats","Every bar"]}],["Colour",0.0],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 vec4 anBall(int i,float n,float rad,float per){
   float fi=float(i);
   vec3 sz=AN_hi-AN_lo;
@@ -397,7 +397,7 @@ vec3 fx(vec2 uv){
   }
   return anTone(c*1.1);
 }
-@style {"id":"an-break","label":"Wall Breakthrough","desc":"The screen looks like the building's own wall; light leaks through the cracks, then it bursts open and the blocks fly out at you before the wall rebuilds itself.","events":[6,15,14,9,18],"weight":"heavy","params":[["Cycle",6,{"ints":[2,16]}],["Hole size",0.75],["Wall",0,{"steps":["Brick","Concrete blocks","White panels"]}],["Glow colour",0.08],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
+@style {"id":"an-break","label":"Wall Breakthrough","desc":"The screen looks like the building's own wall; light leaks through the cracks, then it bursts open and the blocks fly out at you before the wall rebuilds itself.","events":[6,15,14,9,18],"weight":"light","params":[["Cycle",6,{"ints":[2,16]}],["Hole size",0.75],["Wall",0,{"steps":["Brick","Concrete blocks","White panels"]}],["Glow colour",0.08],["Screen",0,{"steps":["Outside corner","Inside corner","Flat wall"]}],["Corner at",0.5],["Viewer distance",0.35],["Viewer height",0.4]]}
 float AN_bw,AN_bh,AN_R,AN_tau,AN_reb,AN_pre,AN_i0,AN_j0;vec2 AN_imp;float AN_cyc;
 // brick (i,j) centre in picture units (x across 0..width, y -.5..5)
 vec2 anBrickC(float i,float j){float off=mod(j,2.)*.5*AN_bw;return vec2((i+.5)*AN_bw-off,(j+.5)*AN_bh-.5);}

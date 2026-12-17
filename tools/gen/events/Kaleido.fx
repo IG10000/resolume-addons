@@ -43,7 +43,7 @@ vec3 fx(vec2 uv){
   c*=mix(.85,1.,smoothstep(0.,.006,e));
   return mix(src(uv).rgb,c,uP6);
 }
-@style {"id":"ka-prism","label":"Prism Facets","desc":"The clip seen through a cut-glass prism: triangular facets each show a shifted slice with rainbow dispersion and bright facet edges, reshuffling on every bar.","events":[2,3,19,7],"weight":"medium","params":[["Facet size",0.45],["Shift",0.5],["Dispersion",0.45],["Edge light",0.3],["Reshuffle every bar",1,"toggle"],["Mix",1.0]]}
+@style {"id":"ka-prism","label":"Prism Facets","desc":"The clip seen through a cut-glass prism: triangular facets each show a shifted slice with rainbow dispersion and bright facet edges, reshuffling on every bar.","events":[2,3,19,7],"weight":"light","params":[["Facet size",0.45],["Shift",0.5],["Dispersion",0.45],["Edge light",0.3],["Reshuffle every bar",1,"toggle"],["Mix",1.0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float sc=mix(9.,2.5,uP0);
@@ -65,7 +65,7 @@ vec3 fx(vec2 uv){
   c+=ec*(smoothstep(1.4*px,0.,e)*.5+exp(-e/.005)*.2)*uP3*(1.+kick()*.6);
   return mix(src(uv).rgb,c,uP5);
 }
-@style {"id":"ka-mandala","label":"Mandala Mirror","desc":"Concentric rings, each a kaleidoscope with its own number of mirrors turning the opposite way to its neighbours, edged with fine glowing lines.","events":[19,20,2,4,12],"weight":"medium","params":[["Segments",2,{"ints":[4,12]}],["Rings",0.45],["Spin",0.3],["Ring lines",0.45],["Line colour",0.12],["Mix",1.0]]}
+@style {"id":"ka-mandala","label":"Mandala Mirror","desc":"Concentric rings, each a kaleidoscope with its own number of mirrors turning the opposite way to its neighbours, edged with fine glowing lines.","events":[19,20,2,4,12],"weight":"light","params":[["Segments",2,{"ints":[4,12]}],["Rings",0.45],["Spin",0.3],["Ring lines",0.45],["Line colour",0.12],["Mix",1.0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float r=length(p);
@@ -148,7 +148,7 @@ vec3 fx(vec2 uv){
   c+=vec3(1.)*smoothstep(gw+px*1.5,gw,e)*step(gw,e+px)*uP2*.15*(1.+kick());
   return mix(src(uv).rgb,c,uP5);
 }
-@style {"id":"ka-crystal","label":"Crystal Mirror","desc":"The clip folded again and again like light inside a crystal: sharp angular mirror worlds with sparkling fold lines that re-cut on the beat.","events":[19,2,3,7],"weight":"medium","params":[["Folds",2,{"ints":[2,6]}],["Angle",0.4],["Scale",0.5],["Sparkle lines",0.45],["Motion",0.35],["Mix",1.0]]}
+@style {"id":"ka-crystal","label":"Crystal Mirror","desc":"The clip folded again and again like light inside a crystal: sharp angular mirror worlds with sparkling fold lines that re-cut on the beat.","events":[19,2,3,7],"weight":"light","params":[["Folds",2,{"ints":[2,6]}],["Angle",0.4],["Scale",0.5],["Sparkle lines",0.45],["Motion",0.35],["Mix",1.0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,2.,6.);
@@ -171,7 +171,7 @@ vec3 fx(vec2 uv){
   c+=vec3(.9,.95,1.)*(smoothstep(1.5*px,0.,e)*.7+exp(-e/.004)*.25)*sp*uP3*(1.+kick()*.6);
   return mix(src(uv).rgb,c,uP5);
 }
-@style {"id":"ka-bloom","label":"Bloom Kaleido","desc":"A soft, dreamy kaleidoscope: mirrored colour melts into a warm bloom with a slow shifting hue, made for ambient moments and first dances.","events":[19,4,2,12,16],"weight":"medium","params":[["Segments",3,{"ints":[3,12]}],["Bloom",0.6],["Hue drift",0.3],["Spin",0.2],["Softness",0.3],["Mix",1.0]]}
+@style {"id":"ka-bloom","label":"Bloom Kaleido","desc":"A soft, dreamy kaleidoscope: mirrored colour melts into a warm bloom with a slow shifting hue, made for ambient moments and first dances.","events":[19,4,2,12,16],"weight":"light","params":[["Segments",3,{"ints":[3,12]}],["Bloom",0.6],["Hue drift",0.3],["Spin",0.2],["Softness",0.3],["Mix",1.0]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,3.,12.);

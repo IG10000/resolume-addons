@@ -6,7 +6,7 @@ vec3 gnTone(vec3 c,float e){c=1.-exp(-max(c,0.)*e*1.2);return c*(1.+(h21(gl_Frag
 vec3 gnRamp(float x,vec3 a,vec3 b){x=clamp(x,0.,1.);return mix(mix(a,b,x),mix(a,b,x)*1.25+.08,4.*x*(1.-x)*.5);}
 // antialiased line from a value whose lines sit at whole numbers: w = half width in pixels
 float gnIso(float v,float w){float f=abs(fract(v+.5)-.5);float fw=max(fwidth(v),1e-5);return 1.-smoothstep(w-.75,w+.75,f/fw);}
-@style {"id":"gn-flow","label":"Flow Field Lines","desc":"Thousands of fine light strands stream along an invisible swirling current, like iron filings in a moving magnetic field.","events":[19,6,14,2,3],"weight":"heavy","params":[["Speed",0.4],["Swirl scale",0.5],["Strand length",0.6],["Density",0.5],["Colour",0.55],["Second colour",0.85],["Brightness",0.6]]}
+@style {"id":"gn-flow","label":"Flow Field Lines","desc":"Thousands of fine light strands stream along an invisible swirling current, like iron filings in a moving magnetic field.","events":[19,6,14,2,3],"weight":"medium","params":[["Speed",0.4],["Swirl scale",0.5],["Strand length",0.6],["Density",0.5],["Colour",0.55],["Second colour",0.85],["Brightness",0.6]]}
 vec2 gnVel(vec2 x,float t){
   // velocity = curl of a smooth stream function psi (always swirls, never piles up)
   float a=1.3,b=1.1;
@@ -39,7 +39,7 @@ vec3 fx(vec2 uv){
   vec3 col=gnRamp(sp,hsv(uP4,.85,1.),hsv(uP5,.75,1.))*acc*3.2;
   return gnTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"gn-reaction","label":"Reaction Bloom","desc":"Organic maze and spot patterns, like chemistry growing under a microscope, slowly morph and bloom outward from the centre.","events":[19,6,14,3,2],"weight":"medium","params":[["Pattern size",0.5],["Morph speed",0.35],["Bloom",0.5],["Mood",1,{"steps":["Spots","Maze","Mixed"]}],["Relief",0.6],["Colour",0.48],["Second colour",0.9],["Brightness",0.6]]}
+@style {"id":"gn-reaction","label":"Reaction Bloom","desc":"Organic maze and spot patterns, like chemistry growing under a microscope, slowly morph and bloom outward from the centre.","events":[19,6,14,3,2],"weight":"light","params":[["Pattern size",0.5],["Morph speed",0.35],["Bloom",0.5],["Mood",1,{"steps":["Spots","Maze","Mixed"]}],["Relief",0.6],["Colour",0.48],["Second colour",0.9],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;float k=kick();
   float t=uTime*mix(.02,.25,uP1);
@@ -71,7 +71,7 @@ vec3 fx(vec2 uv){
   col*=smoothstep(.95,.3,r*.8)*(1.+k*.1);
   return gnTone(col,mix(.6,2.4,uP7));
 }
-@style {"id":"gn-voronoi","label":"Voronoi Cells","desc":"A slowly shifting mosaic of cells with glowing edges and soft bevelled glass faces; cells light up in turn on the beat.","events":[6,14,19,3,10],"weight":"medium","params":[["Cell size",0.5],["Speed",0.3],["Look",0,{"steps":["Glass","Neon edges","Organic"]}],["Beat light",0.5],["Colour",0.58],["Colour spread",0.35],["Brightness",0.6]]}
+@style {"id":"gn-voronoi","label":"Voronoi Cells","desc":"A slowly shifting mosaic of cells with glowing edges and soft bevelled glass faces; cells light up in turn on the beat.","events":[6,14,19,3,10],"weight":"light","params":[["Cell size",0.5],["Speed",0.3],["Look",0,{"steps":["Glass","Neon edges","Organic"]}],["Beat light",0.5],["Colour",0.58],["Colour spread",0.35],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   int look=opt(uP2,3);
@@ -104,7 +104,7 @@ vec3 fx(vec2 uv){
   }
   return gnTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"gn-metal","label":"Liquid Metal","desc":"A flowing chrome surface ripples and folds, reflecting soft studio light; pick chrome, gold or dark metal.","events":[6,14,8,15,7],"weight":"heavy","params":[["Flow speed",0.3],["Scale",0.5],["Fold depth",0.5],["Metal",0,{"steps":["Chrome","Gold","Dark chrome","Rose"]}],["Light sweep",0.5],["Brightness",0.6]]}
+@style {"id":"gn-metal","label":"Liquid Metal","desc":"A flowing chrome surface ripples and folds, reflecting soft studio light; pick chrome, gold or dark metal.","events":[6,14,8,15,7],"weight":"light","params":[["Flow speed",0.3],["Scale",0.5],["Fold depth",0.5],["Metal",0,{"steps":["Chrome","Gold","Dark chrome","Rose"]}],["Light sweep",0.5],["Brightness",0.6]]}
 float gnMH(vec2 q,vec2 w){return fbm(q+w);}
 vec3 gnEnv(vec3 r,float sweep){
   // a soft studio: two long softboxes, a dim floor and a moving highlight
@@ -132,7 +132,7 @@ vec3 fx(vec2 uv){
   c+=tint*pow(max(dot(n,normalize(vec3(.3,.6,.75))),0.),60.)*.8*(1.+k*.3);
   return gnTone(c,mix(.6,2.,uP5));
 }
-@style {"id":"gn-ink","label":"Ink in Water","desc":"Luminous ink clouds bloom and curl through dark water in two colours, folding into fine tendrils.","events":[19,4,16,6,8],"weight":"heavy","params":[["Speed",0.3],["Scale",0.5],["Curl",0.6],["Ink amount",0.5],["Colour",0.92],["Second colour",0.55],["Brightness",0.6]]}
+@style {"id":"gn-ink","label":"Ink in Water","desc":"Luminous ink clouds bloom and curl through dark water in two colours, folding into fine tendrils.","events":[19,4,16,6,8],"weight":"light","params":[["Speed",0.3],["Scale",0.5],["Curl",0.6],["Ink amount",0.5],["Colour",0.92],["Second colour",0.55],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float t=uTime*mix(.02,.25,uP0);
@@ -152,7 +152,7 @@ vec3 fx(vec2 uv){
   col+=mix(c1,c2,.5)*smoothstep(.3,.9,a.y)*.05;
   return gnTone(col,mix(.6,2.4,uP6));
 }
-@style {"id":"gn-silk","label":"Silk Ribbons","desc":"Glossy silk ribbons twist and flow across the screen, catching a moving sheen as they fold over.","events":[4,7,8,16,12],"weight":"medium","params":[["Ribbons",2,{"ints":[1,6]}],["Speed",0.35],["Width",0.5],["Twist",0.5],["Wave",0.5],["Colour",0.95],["Colour spread",0.15],["Brightness",0.6]]}
+@style {"id":"gn-silk","label":"Silk Ribbons","desc":"Glossy silk ribbons twist and flow across the screen, catching a moving sheen as they fold over.","events":[4,7,8,16,12],"weight":"light","params":[["Ribbons",2,{"ints":[1,6]}],["Speed",0.35],["Width",0.5],["Twist",0.5],["Wave",0.5],["Colour",0.95],["Colour spread",0.15],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float n=irange(uP0,1.,6.);
@@ -223,7 +223,7 @@ vec3 fx(vec2 uv){
   col+=mix(col,vec3(1.),.4)*crest*.6*(1.+k*.3);
   return gnTone(col*.9,mix(.6,2.2,uP6));
 }
-@style {"id":"gn-fractal","label":"Fractal Zoom","desc":"A shimmering fractal set morphs and slowly dives in and back out, never deeper than the graphics card can draw cleanly.","events":[19,3,2,6],"weight":"heavy","params":[["Speed",0.3],["Zoom depth",0.5],["Morph",0.4],["Colour",0.62],["Colour spread",0.5],["Glow",0.5],["Brightness",0.6]]}
+@style {"id":"gn-fractal","label":"Fractal Zoom","desc":"A shimmering fractal set morphs and slowly dives in and back out, never deeper than the graphics card can draw cleanly.","events":[19,3,2,6],"weight":"light","params":[["Speed",0.3],["Zoom depth",0.5],["Morph",0.4],["Colour",0.62],["Colour spread",0.5],["Glow",0.5],["Brightness",0.6]]}
 vec3 fx(vec2 uv){
   vec2 A=aspect();vec2 p=(uv-.5)*A;
   float t=uTime*mix(.02,.2,uP0);

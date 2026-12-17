@@ -92,7 +92,7 @@ vec3 fx(vec2 uv){
   col+=vec3(.5,.85,1.)*tr*.1*step(.5,fract(uv.y*uRes.y*.5));
   return mix(pr<.5?TA(uv).rgb:TB(uv).rgb,col,smoothstep(0.,.08,pr)*smoothstep(1.,.92,pr));
 }
-@style {"id":"cu-push","label":"Push Slide","desc":"The new clip pushes the old one off screen with a clean eased slide, a light seam and a soft shadow between them.","events":[5,11,14,9,6],"weight":"light","params":[["Direction",0,{"steps":["To the left","To the right","Up","Down"]}],["Easing",0,{"steps":["Smooth","Snappy","Bounce"]}],["Seam light",0.4],["Motion blur",0.4]]}
+@style {"id":"cu-push","label":"Push Slide","desc":"The new clip pushes the old one off screen with a clean eased slide, a light seam and a soft shadow between them.","events":[5,11,14,9,6],"weight":"medium","params":[["Direction",0,{"steps":["To the left","To the right","Up","Down"]}],["Easing",0,{"steps":["Smooth","Snappy","Bounce"]}],["Seam light",0.4],["Motion blur",0.4]]}
 vec3 cuPushAt(vec2 uv,vec2 d,float s){
   vec2 q=uv+d*s;
   bool inA=all(greaterThanEqual(q,vec2(0.)))&&all(lessThanEqual(q,vec2(1.)));
@@ -126,7 +126,7 @@ vec3 fx(vec2 uv){
   col+=vec3(1.,.97,.93)*seam*uP2*fe;
   return col;
 }
-@style {"id":"cu-spin","label":"Spin Cut","desc":"The old clip spins away in a whirl of rotational blur and the new clip spins in out of it and settles square.","events":[3,2,9,17,10],"weight":"medium","params":[["Turns",0.4],["Zoom",0.5],["Blur",0.6],["Direction",0,{"steps":["Clockwise","Anticlockwise"]}]]}
+@style {"id":"cu-spin","label":"Spin Cut","desc":"The old clip spins away in a whirl of rotational blur and the new clip spins in out of it and settles square.","events":[3,2,9,17,10],"weight":"heavy","params":[["Turns",0.4],["Zoom",0.5],["Blur",0.6],["Direction",0,{"steps":["Clockwise","Anticlockwise"]}]]}
 vec3 fx(vec2 uv){
   float pr=prog();if(pr<=0.)return TA(uv).rgb;if(pr>=1.)return TB(uv).rgb;
   vec2 A=aspect();vec2 p=(uv-.5)*A;

@@ -1,3 +1,22 @@
+**TEST BUILD: the IMMINENCE Events pack, 27 new plugins with 284 looks.** Try it on your show PC before using it at a show.
+Step-by-step test: **EVENTS-TEST.txt** in the zip ([on GitHub](https://github.com/IG10000/resolume-addons/blob/claude/events-pack/docs/EVENTS-TEST.md)).
+
+- **284 new looks for 20 kinds of events:** concerts, festivals, EDM, weddings, conferences, product launches, awards,
+  fashion, sports, esports, TV, church, national events, expos, brand activations, theatre, parties, countdowns,
+  immersive art and carnivals. Each plugin has a **Style** list; pick a look there.
+- **New effects:** IM IMAG Looks, IM Atmos, IM Titles, IM Fan Moments, IM Event Frames, IM Event Reveal, IM Drop FX,
+  IM Sports, IM Runway, IM Kaleido, IM Trails, IM LED Safe, IM Esports
+- **New sources:** IM Beams, IM Particles, IM Elements, IM Generative, IM Countdown, IM Corporate, IM Celebrate,
+  IM Anamorphic, IM Luxury, IM Worship, IM Patterns, IM Carnival
+- **New transitions:** IM Event Wipes, IM Event Cuts
+- Every look in **IMMINENCE-Events-Guide.html** (searchable by event and weight) and **EVENTS-PACK.txt**.
+- Anything that flashes has **Safe flash** on by default: never more than 3 flashes a second.
+- Every new plugin passed the same start-up test as the 43 old ones: loaded, read and unloaded twice with no graphics,
+  no crash. Real speed and Arena start-up can only be confirmed on your PC.
+- Includes the start-up crash guard and GPU readout below.
+
+---
+
 **TEST BUILD: start-up crash guard and GPU readout.** Try this on your show PC before using it at a show.
 Same 43 plugins and the same looks as v1.0.15 (every test picture matches exactly). What changed:
 
@@ -20,7 +39,7 @@ Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files in
 `Documents\Resolume Arena\Extra Effects`. Then restart Arena. Full steps are in the
 [README](https://github.com/IG10000/resolume-addons#readme).
 
-43 plugins:
+70 plugins: the 27 Events pack plugins above, and these 43:
 
 - **Effects:** IM Color Engine, IM Enhance, CCP Pop FX, IM Slice Trace, IM Halo, IM Borders, IM Aura, IM Live Looks, IM Live FX,
   IM Caustics, IM Ink, IM Reveal, IM Type, IM Stylize, IM Echo, IM Melt, IM Time
