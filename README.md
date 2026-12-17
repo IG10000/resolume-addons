@@ -17,7 +17,7 @@ Arena's BPM.
 - **The Colour & Detail Engine (how it works, and the live-show controls):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md);
   for programmers, every formula, pass and test of IM Color Engine and IM Enhance:
   [docs/ENGINE-TECHNICAL.md](docs/ENGINE-TECHNICAL.md)
-- **Try the looks in a browser first:** open [`preview/index.html`](preview/index.html) (download it and double-click).
+- **Try the looks in a browser first:** open [`preview/demo.html`](preview/demo.html) (download it and double-click). It runs every look of all 70 plugins, the 43 original tools and the 284 Events pack looks, with their controls, on a sample clip, your own clip or your camera.
 
 ---
 
@@ -191,6 +191,7 @@ The plugins are built from the same shaders as the browser preview.
 
 ```
 preview/index.html          browser preview (the original design of every effect)
+preview/demo.html           demo of every look of all 70 plugins (made by tools/gen/build_demo.py, do not edit by hand)
 tools/gen/export.js         pulls every effect out of the preview into tools/gen/effects.json
 tools/gen/generate.py       turns effects.json into the plugin tables, shaders and docs/CONTROLS.md
 src/core/                   the plugin engine (controls, styles, beat, rendering, unlock, watermark, text)
@@ -235,5 +236,6 @@ build/tests/im_core_test && build/tests/im_scan build/tests
 
 **Changing an effect:** edit it in `preview/index.html`, then run
 `node tools/gen/export.js preview/index.html tools/gen/effects.json` and `python3 tools/gen/generate.py`.
+After changing a look (old or Events pack), run `python3 tools/gen/build_demo.py` to update `preview/demo.html`.
 
 Licences of included code: see [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
