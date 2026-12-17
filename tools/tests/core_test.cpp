@@ -89,7 +89,7 @@ int main()
 
 	// ---------------------------------------------------------------- 1. the guard
 	FFMixed in;
-	in.UIntValue = 0;
+	in.PointerValue = nullptr;// the whole 64 bits: setting only UIntValue leaves the top half of a pointer undefined
 	int before   = imguard::FaultCount();
 	FFMixed r    = imguard::Call( Works, FF_GET_NUM_PARAMETERS, in, nullptr, "IM Test" );
 	Check( r.UIntValue == FF_SUCCESS && imguard::FaultCount() == before, "a normal call passes straight through" );
