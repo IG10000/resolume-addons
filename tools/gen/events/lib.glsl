@@ -74,3 +74,7 @@ float grainN(vec2 uv){return h21(uv*uRes+fract(uTime*7.1)*vec2(113.,71.))-.5;}
 float fbmT(vec2 p,float t){return fbm(p+vec2(t*.13,-t*.09))*.6+fbm(p*1.9-vec2(t*.07,t*.11))*.4;}
 vec2 warp(vec2 p,float t,float a){return p+a*vec2(fbm(p*1.3+t*.1)-.5,fbm(p*1.3+vec2(5.2,1.3)-t*.1)-.5);}
 // ---------------------------------------------------------------------------------------------------------
+
+// pow(x,2.) / pow(x,3.) in style code are rewritten to these by the generator (exact for negative x too)
+float pw2(float x){return x*x;} vec2 pw2(vec2 x){return x*x;} vec3 pw2(vec3 x){return x*x;} vec4 pw2(vec4 x){return x*x;}
+float pw3(float x){return x*x*x;} vec2 pw3(vec2 x){return x*x*x;} vec3 pw3(vec3 x){return x*x*x;} vec4 pw3(vec4 x){return x*x*x;}
