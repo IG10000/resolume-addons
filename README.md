@@ -179,7 +179,8 @@ Every slider can be mapped to MIDI, OSC or the keyboard, animated, or put on the
 | Plugins don't show up in Arena | Check the `.dll` files are directly inside the Extra Effects folder (not in a sub-folder), unblock the zip, restart Arena. |
 | Watermark still shows | Type the unlock code again in any IMMINENCE plugin and press Enter. Check that `%APPDATA%\IMMINENCE\unlock.key` exists. |
 | An effect shows the plain clip | That style couldn't start on this graphics card. Update the graphics driver and tell us which style. |
-| Slow on a big LED canvas | Set **Quality** to Medium or Low. |
+| Slow on a big LED canvas | Set **Quality** to Medium or Low. The Quality control also shows each effect's **GPU time in ms** on your PC; [docs/GPU-COST.md](docs/GPU-COST.md) ranks every effect. |
+| Arena closes when it starts | Read `%APPDATA%\IMMINENCE\IMMINENCE-log.txt` and Event Viewer (Windows Logs > Application > "Application Error"). Steps: *If Arena closes when it starts* in HOW-TO-INSTALL.txt. |
 
 ---
 
@@ -217,6 +218,16 @@ alpha, history reset, overshoot, still picture, style switch), on the real plugi
 ```
 IMMINENCE_KEY_FILE=<key file> DISPLAY=:99 python3 tools/host/acceptance.py build/linux build/linux/accept
 ```
+
+**Start-up tests** (no graphics card needed; GitHub runs them before every release): load every plugin the way
+Arena scans its Extra Effects folder, and check the crash guard and the slice-file reader:
+
+```
+cmake -S . -B build/tests -DIM_BUILD_TESTS=ON && cmake --build build/tests -j
+build/tests/im_core_test && build/tests/im_scan build/tests
+```
+
+**Cost of every style** (relative, the test host draws with the CPU): `DISPLAY=:99 python3 tools/host/cost.py build/linux`
 
 **Changing an effect:** edit it in `preview/index.html`, then run
 `node tools/gen/export.js preview/index.html tools/gen/effects.json` and `python3 tools/gen/generate.py`.

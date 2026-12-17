@@ -16,10 +16,18 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Configure (newest Visual Studio, 64-bit)
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DIM_BUILD_TESTS=ON
 
       - name: Build all plugins
         run: cmake --build build --config Release --parallel
+
+      - name: Start-up tests (load every plugin the way Arena scans it, and the crash guard)
+        shell: pwsh
+        run: |
+          build/Release/im_core_test.exe
+          if ($LASTEXITCODE -ne 0) { throw "core test failed" }
+          build/Release/im_scan.exe build/Release
+          if ($LASTEXITCODE -ne 0) { throw "plugin scan failed" }
 
       - name: Package
         shell: pwsh
@@ -31,6 +39,7 @@ jobs:
           Copy-Item docs/EASY-GUIDE.md "$dir/EASY-GUIDE.txt"
           Copy-Item docs/PIXEL-MAP.md "$dir/PIXEL-MAP-GUIDE.txt"
           Copy-Item docs/IMMINENCE-Guide.html $dir
+          Copy-Item docs/GPU-COST.md "$dir/GPU-COST.txt"
           $count = (Get-ChildItem $dir -Filter *.dll).Count
           Write-Host "Packaged $count plugins"
           if ($count -ne 43) { throw "Expected 43 plugins, got $count" }

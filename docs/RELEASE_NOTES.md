@@ -1,3 +1,19 @@
+**TEST BUILD: start-up crash guard and GPU readout.** Try this on your show PC before using it at a show.
+Same 43 plugins and the same looks as v1.0.15 (every test picture matches exactly). What changed:
+
+- **An error inside an IMMINENCE plugin should no longer close Arena.** Each plugin now catches its own errors. A plugin that
+  hits one stops drawing (its layer shows nothing) instead of taking Arena down, and writes what happened to
+  `%APPDATA%\IMMINENCE\IMMINENCE-log.txt`. If Arena still closes, the last lines of that file and Windows Event Viewer
+  show where. Steps: *If Arena closes when it starts* in HOW-TO-INSTALL.txt.
+- **Reading Arena's slice files is safer.** Odd characters in preset names or slice names no longer cause an error, and
+  a big Presets folder is read once for all plugins instead of by every plugin separately.
+- **GPU time in the Quality control:** `High - in 1920x1080, out 6420x1682, 247 MB, GPU 2.3 ms`. IM Pixel Map's Quality
+  control now shows this too (Pixel Map always runs at full size, so its choice changes nothing).
+- **Sources do a little less work** each frame. A ranking of every look by cost is in GPU-COST.txt in the zip and
+  [docs/GPU-COST.md](https://github.com/IG10000/resolume-addons/blob/claude/crash-guard-gpu-cost/docs/GPU-COST.md).
+
+---
+
 **IMMINENCE VJ Pack for Resolume Arena 7 (Windows, 64-bit)**
 
 Download **IMMINENCE-Windows.zip** below, unzip it, and copy the `.dll` files into

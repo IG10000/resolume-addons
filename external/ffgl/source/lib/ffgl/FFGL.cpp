@@ -80,6 +80,7 @@
 #include "FFGLPluginSDK.h"
 #include "FFGLThumbnailInfo.h"
 #include "FFGLLog.h"
+#include "core/ImGuard.h"// IMMINENCE: crash guard around plugMain
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Static and extern variables used in the FreeFrame SDK
@@ -624,11 +625,21 @@ FFUInt32 getDefaultParameterVisibility( unsigned int index )
 // Implementation of plugMain, the one and only exposed function
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// IMMINENCE change: the SDK's plugMain body is kept as plugMainUnguarded below, and the exported plugMain sends every call
+// through imguard::Call (src/core/ImGuard.cpp), which catches any error so it can never take Arena down.
+static FFMixed plugMainUnguarded( FFUInt32 functionCode, FFMixed inputValue, FFInstanceID instanceID );
+
 #if defined( FFGL_WINDOWS )
 extern "C" __declspec( dllexport ) FFMixed __stdcall plugMain( FFUInt32 functionCode, FFMixed inputValue, FFInstanceID instanceID )
 #elif defined( FFGL_MACOS ) || defined( FFGL_LINUX )
 FFMixed plugMain( FFUInt32 functionCode, FFMixed inputValue, FFInstanceID instanceID )
 #endif
+{
+	const char* name = g_CurrPluginInfo ? (const char*)g_CurrPluginInfo->GetPluginInfo()->PluginName : "IMMINENCE";
+	return imguard::Call( plugMainUnguarded, functionCode, inputValue, instanceID, name );
+}
+
+static FFMixed plugMainUnguarded( FFUInt32 functionCode, FFMixed inputValue, FFInstanceID instanceID )
 {
 	FFMixed retval;
 	retval.UIntValue = FF_FAIL;

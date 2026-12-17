@@ -36,3 +36,34 @@ If Windows blocked the download: before unzipping, right-click the zip > Propert
 "Unblock" > OK, then unzip again.
 
 Full guide: https://github.com/IG10000/resolume-addons
+
+IF ARENA CLOSES WHEN IT STARTS
+------------------------------
+Every IMMINENCE plugin now catches its own errors instead of closing Arena, and writes what
+happened to a log file. If Arena still closes, these steps find out why:
+
+1. Open this file in Notepad (paste the line into the Windows search box and press Enter):
+
+      %APPDATA%\IMMINENCE\IMMINENCE-log.txt
+
+   The last lines name the plugin that was starting or drawing, and any error it caught.
+
+2. Press the Windows key, type Event Viewer and open it. Click Windows Logs, then
+   Application. Look for a red "Application Error" for Arena.exe at the time it closed.
+   Its "Faulting module name" says which file crashed: an IMMINENCE_... file, or your
+   graphics driver (nvoglv64.dll for NVIDIA).
+
+3. To find the plugin by hand: move every IMMINENCE_*.dll out of Extra Effects into a
+   folder on your Desktop. Move them back in small groups (say 5 at a time), starting Arena
+   after each group. When Arena closes, the plugin is in the last group: move that group's
+   files back one by one to find it.
+
+4. If Arena only closes with your saved show, try File > New Composition with the plugins in
+   place. If that opens, the problem is a plugin that the saved show starts straight away.
+
+HOW HEAVY EACH EFFECT IS
+------------------------
+Open any IMMINENCE effect's Quality control: after the size and memory it shows "GPU 2.3 ms", the
+time your graphics card spends on that effect in each frame. At 60 frames a second Arena has
+about 16 ms for everything, so add up the effects you run together. IM Pixel Map always runs
+at full size, so its Quality control only shows this reading.
