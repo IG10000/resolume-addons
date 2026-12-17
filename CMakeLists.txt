@@ -44,6 +44,8 @@ else()
 endif()
 
 include(src/generated/plugins.cmake)
+# the Events pack (tools/gen/generate_events.py) adds its plugins to the same list
+include(src/generated/plugins_events.cmake OPTIONAL)
 
 foreach(plugin ${IM_PLUGINS})
     add_library(${plugin} MODULE src/plugins/${plugin}.cpp $<TARGET_OBJECTS:imcore>)
