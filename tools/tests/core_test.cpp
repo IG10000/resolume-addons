@@ -2,6 +2,12 @@
 //  1. the crash guard around plugMain turns an error inside a plugin into a plain failure and a line in the log;
 //  2. reading Arena's slice files never throws, whatever odd file names or characters they hold.
 // Build: cmake -DIM_BUILD_TESTS=ON, then run im_core_test. It prints PASS or FAIL lines and exits non-zero on a failure.
+#if defined( _WIN32 )
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>// before FFGL.h, which includes it with parts switched off
+#endif
 #include "core/ImGuard.h"
 #include "core/ImSlices.h"
 
@@ -12,10 +18,6 @@
 #include <fstream>
 #include <stdexcept>
 #include <string>
-
-#if defined( _WIN32 )
-#include <windows.h>
-#endif
 
 namespace fs = std::filesystem;
 

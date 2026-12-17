@@ -1,3 +1,12 @@
+// windows.h first and in full: FFGL.h (included by ImGuard.h) includes it with parts switched off, among them the text
+// conversions (MultiByteToWideChar) this file needs.
+#if defined( _WIN32 )
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <malloc.h>// _resetstkoflw
+#endif
 #include "ImGuard.h"
 #include <atomic>
 #include <cstdint>
@@ -10,10 +19,6 @@
 #include <set>
 #include <string>
 
-#if defined( _WIN32 )
-#include <windows.h>
-#include <malloc.h>// _resetstkoflw
-#endif
 
 namespace imguard
 {
