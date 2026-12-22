@@ -1,6 +1,6 @@
 # IMMINENCE VJ Pack for Resolume Arena
 
-70 plugins for **Resolume Arena 7 on Windows**: the **Events pack** (27 plugins, 284 looks for 20 kinds of events, see
+71 plugins for **Resolume Arena 7 on Windows**: **IM PC Stats** (live computer readings on screen), the **Events pack** (27 plugins, 284 looks for 20 kinds of events, see
 [docs/EVENTS-PACK.md](docs/EVENTS-PACK.md)) and borders that follow your real slices, a blend mode that cuts your
 content to them, colour and detail enhancement,
 auras, live-camera looks, overlays, masks, kinetic type, feedback, time effects, transitions and a brand-colour drinks launch pack. Every effect follows
@@ -17,7 +17,7 @@ Arena's BPM.
 - **The Colour & Detail Engine (how it works, and the live-show controls):** [docs/COLOUR-ENGINE.md](docs/COLOUR-ENGINE.md);
   for programmers, every formula, pass and test of IM Color Engine and IM Enhance:
   [docs/ENGINE-TECHNICAL.md](docs/ENGINE-TECHNICAL.md)
-- **Try the looks in a browser first:** open [`preview/demo.html`](preview/demo.html) (download it and double-click). It runs every look of all 70 plugins, the 43 original tools and the 284 Events pack looks, with their controls, on a sample clip, your own clip or your camera.
+- **Try the looks in a browser first:** open [`preview/demo.html`](preview/demo.html) (download it and double-click). It runs every look of the 43 original tools and the 284 Events pack looks (IM PC Stats needs Arena), with their controls, on a sample clip, your own clip or your camera.
 
 ---
 
@@ -61,7 +61,7 @@ Arena's BPM.
 2. **Download** `IMMINENCE-Windows.zip` from [Releases](../../releases).
 3. **Unblock it** (Windows sometimes blocks downloaded plugins): right-click the zip → **Properties** → tick
    **Unblock** → **OK**.
-4. **Unzip it.** Inside the `IMMINENCE` folder are 70 files that end in `.dll`.
+4. **Unzip it.** Inside the `IMMINENCE` folder are 71 files that end in `.dll`. Step-by-step guide: open **IMMINENCE-Install-Guide.html** from the zip in your browser.
 5. **Copy all the `.dll` files** into Arena's plugin folder: `Documents\Resolume Arena\Extra Effects`.
    If the folder isn't there, make it. Arena's Preferences show the folder it reads extra plugins from, if yours is
    somewhere else.
@@ -191,7 +191,7 @@ The plugins are built from the same shaders as the browser preview.
 
 ```
 preview/index.html          browser preview (the original design of every effect)
-preview/demo.html           demo of every look of all 70 plugins (made by tools/gen/build_demo.py, do not edit by hand)
+preview/demo.html           demo of every look (all plugins but IM PC Stats) (made by tools/gen/build_demo.py, do not edit by hand)
 tools/gen/export.js         pulls every effect out of the preview into tools/gen/effects.json
 tools/gen/generate.py       turns effects.json into the plugin tables, shaders and docs/CONTROLS.md
 src/core/                   the plugin engine (controls, styles, beat, rendering, unlock, watermark, text)

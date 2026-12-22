@@ -9,6 +9,7 @@
 #include <vector>
 #include "ImDefs.h"
 #include "ImSlices.h"
+#include "ImStats.h"
 
 // One class runs every IMMINENCE plugin. The family table (generated from the preview) decides whether it is an
 // effect, a source or a transition, which styles it offers and which controls each style shows.
@@ -200,6 +201,19 @@ private:
 	GLuint pixTex = 0, fontTex = 0;
 	bool fontReady = false, pixDirty = true;
 	int pixRows = 0, pixPackedW = -1, pixPackedH = -1;
+
+	// PC stats (IM_F_STATS): readings come from a background thread (ImStats); here they become lines of text in a small
+	// table (one texel per character) that the style draws with the letter sheet
+	GLuint statTex = 0;
+	bool statsAcquired = false;
+	imstats::Sample statSample;
+	std::string statKey;
+	int statCols = 0, statLines = 0;
+	double statFrameMs = -1.0;
+	bool statHaveFrame = false;
+	std::chrono::steady_clock::time_point statLastFrame, statBuilt;
+	float SlotValue( int style, int slot ) const;
+	void UpdateStats( int style );
 };
 
 // Defines the plugin class and the FFGL registration for one family table.

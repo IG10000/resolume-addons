@@ -19,7 +19,8 @@ add_library(imcore OBJECT
     src/core/ImLicense.cpp
     src/core/ImText.cpp
     src/core/ImSlices.cpp
-    src/core/ImGuard.cpp)
+    src/core/ImGuard.cpp
+    src/core/ImStats.cpp)
 
 target_include_directories(imcore PUBLIC
     ${FFGL_DIR}/source/lib
@@ -39,8 +40,9 @@ if(WIN32)
 else()
     find_package(OpenGL REQUIRED)
     find_package(GLEW REQUIRED)
-    target_link_libraries(imcore PUBLIC GLEW::GLEW OpenGL::GL)
-    set(IM_GL_LIBS GLEW::GLEW OpenGL::GL)
+    find_package(Threads REQUIRED)
+    target_link_libraries(imcore PUBLIC GLEW::GLEW OpenGL::GL Threads::Threads)
+    set(IM_GL_LIBS GLEW::GLEW OpenGL::GL Threads::Threads)
 endif()
 
 include(src/generated/plugins.cmake)

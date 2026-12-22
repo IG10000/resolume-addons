@@ -1,4 +1,4 @@
-# IMMINENCE Events pack: 284 new looks in 27 plugins
+# IMMINENCE Events pack: 285 new looks in 28 plugins
 
 ![The plain test clip, then 15 of the new looks](img/events-before-after.jpg)
 
@@ -69,6 +69,7 @@ Made for 20 kinds of events, from concerts and weddings to church services, spor
 | IM Event Reveal | IMMINENCE_EvReveals.dll | Reveals & Drops | Effect | 12 |
 | IM Runway | IMMINENCE_EvRunway.dll | Fashion | Effect | 10 |
 | IM Sports | IMMINENCE_EvSports.dll | Sports & Halftime | Effect | 10 |
+| IM PC Stats | IMMINENCE_EvStats.dll | Show tools | Source | 1 |
 | IM Titles | IMMINENCE_EvTitles.dll | Titles & Text | Effect | 12 |
 | IM Trails | IMMINENCE_EvTrails.dll | Feedback | Effect | 8 |
 | IM Event Wipes | IMMINENCE_EvWipes.dll | Transitions | Transition | 12 |
@@ -476,6 +477,14 @@ Effect (put it on a clip). File `IMMINENCE_EvSports.dll`.
 | 8 | **Victory Gold** | The champions' moment: a rich gold grade, rays from above, gold confetti tumbling down and glints sparkling on the highlights. | Sports, Awards, Esports, National, Countdown | Light | 0.9x |
 | 9 | **Crowd Wave Light** | Rows of crowd lights along the bottom rise and blaze as a stadium wave rolls across the screen in time with the music. | Sports, Concert, Festival, National, Party | Light | 0.8x |
 | 10 | **Ticker Band** | A glossy broadcast band with flowing chevrons and your typed word scrolling along it, at the bottom or top of the screen. | Sports, TV, Esports, Conference, National | Light | 0.8x |
+
+## IM PC Stats (Show tools, 1 look)
+
+Source (its own clip). File `IMMINENCE_EvStats.dll`.
+
+| # | Style | What it does | Events | Weight | Cost |
+|---|---|---|---|---|---|
+| 1 | **PC Stats** | Live readings of this computer: processor, memory, graphics card, video memory, temperature, Arena's frame rate and the time, in a bar, a corner card or full screen. Numbers turn yellow, then red, when a reading runs high. |  | Light | 0.4x |
 
 ## IM Titles (Titles & Text, 12 looks)
 

@@ -7,6 +7,7 @@
 #include "ImLicense.h"
 #include "ImShaders.h"
 #include "ImText.h"
+#include <ctime>
 #include "generated/prelude.inc"
 
 using namespace ffglex;
@@ -46,6 +47,8 @@ const char* kDefaultWord     = "IMMINENCE";
 const int kHistFrames        = 48;// default history depth (IM Time and others); a family can ask for fewer
 const int kMaxUnits          = 16;
 const int kInputUnit         = 8;// first texture unit for pass outputs
+const int kStatCols          = 128;// IM PC Stats: characters per line and lines in its text table
+const int kStatRows          = 12;
 }// namespace
 
 GLint ImPlugin::Program::Loc( const char* name )
@@ -168,7 +171,7 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 			}
 	if( family.features & IM_F_THICK )
 		thickParam = AddHostParam( { R_THICK } );
-	if( family.kind != IM_KIND_MIXER && !( family.features & IM_F_PIXMAP ) )
+	if( family.kind != IM_KIND_MIXER && !( family.features & ( IM_F_PIXMAP | IM_F_STATS ) ) )
 		beatParam = AddHostParam( { R_BEAT } );
 	if( family.kind == IM_KIND_EFFECT )
 		mixParam = AddHostParam( { R_MIX } );
@@ -184,6 +187,12 @@ ImPlugin::ImPlugin( const ImFamilyDef& fam ) :
 
 ImPlugin::~ImPlugin()
 {
+	// if Arena never stopped this instance properly, still let go of the stats readings
+	if( statsAcquired )
+	{
+		imstats::Release();
+		statsAcquired = false;
+	}
 }
 
 int ImPlugin::AddHostParam( HostParam p )
@@ -492,7 +501,7 @@ char* ImPlugin::GetParameterDisplay( unsigned int index )
 		// Also shows what Arena hands this plugin (the input picture, for effects and transitions), the size it renders
 		// to, and the graphics memory this instance holds. Use it to check what a clip effect receives.
 		// The last part is the graphics card's time for this instance's own drawing, averaged over the last frames.
-		const char* q = ( family.features & IM_F_PIXMAP ) ? "Full size"
+		const char* q = ( family.features & ( IM_F_PIXMAP | IM_F_STATS ) ) ? "Full size"
 														  : kQualityLabels[ std::max( 0, std::min( 2, (int)std::lround( p.value ) ) ) ];
 		int mb        = (int)( ( MemoryBytes() + ( 1u << 19 ) ) >> 20 );
 		char gpu[ 32 ] = "";
@@ -835,6 +844,15 @@ void ImPlugin::BindStandardTextures( Program& p, GLuint prevTex )
 		glBindTexture( GL_TEXTURE_2D, fontTex ? fontTex : dummy2D );
 		glUniform1i( p.Loc( "uFont" ), kPixUnit + 1 );
 	}
+	if( family.features & IM_F_STATS )
+	{
+		glActiveTexture( GL_TEXTURE0 + kPixUnit );
+		glBindTexture( GL_TEXTURE_2D, statTex ? statTex : dummy2D );
+		glUniform1i( p.Loc( "uStat" ), kPixUnit );
+		glActiveTexture( GL_TEXTURE0 + kPixUnit + 1 );
+		glBindTexture( GL_TEXTURE_2D, fontTex ? fontTex : dummy2D );
+		glUniform1i( p.Loc( "uFont" ), kPixUnit + 1 );
+	}
 	glActiveTexture( GL_TEXTURE0 );
 }
 
@@ -902,7 +920,7 @@ void ImPlugin::WarmUp( int W, int H )
 	bool linear = ( family.features & IM_F_LINEAR ) != 0;
 	float q     = Quality();
 	int IW = std::max( 8, (int)std::lround( W * q ) ), IH = std::max( 8, (int)std::lround( H * q ) );
-	bool full = linear || ( family.features & IM_F_PIXMAP );
+	bool full = linear || ( family.features & ( IM_F_PIXMAP | IM_F_STATS ) );
 	int RW = full ? W : IW, RH = full ? H : IH;
 	GLint prevFbo = 0;
 	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &prevFbo );
@@ -1050,6 +1068,8 @@ void ImPlugin::SetCommonUniforms( Program& p, int rw, int rh )
 		glUniform2f( p.Loc( "uPanel" ), pw, ph );
 		glUniform2f( p.Loc( "uPixComp" ), active ? (float)layout.W : (float)srcW, active ? (float)layout.H : (float)srcH );
 	}
+	if( family.features & IM_F_STATS )
+		glUniform2f( p.Loc( "uStatN" ), (float)statCols, (float)statLines );
 	glUniform1f( p.Loc( "uThickLog" ), thickParam >= 0 ? ( params[ thickParam ].value - 0.5f ) * 3.0f : 0.0f );
 	float tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
 	if( colorParam >= 0 )
@@ -1328,6 +1348,25 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 		pixPackedW = pixPackedH = -1;
 		UpdateTextTextures( IM_FONT );
 	}
+	if( family.features & IM_F_STATS )
+	{
+		std::vector< unsigned char > blank( (size_t)kStatCols * kStatRows * 4, 0 );
+		glGenTextures( 1, &statTex );
+		glBindTexture( GL_TEXTURE_2D, statTex );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, kStatCols, kStatRows, 0, GL_RGBA, GL_UNSIGNED_BYTE, blank.data() );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+		statKey.clear();
+		UpdateTextTextures( IM_FONT );
+		if( !statsAcquired )
+		{
+			imstats::Acquire();
+			statsAcquired = true;
+		}
+	}
 	glGenQueries( kGpuSlots * 2, gpuQ );
 	for( bool& b : gpuPending )
 		b = false;
@@ -1365,7 +1404,12 @@ FFResult ImPlugin::DeInitGL()
 	fontReady = false;
 	glyphsReady = false;
 	renderedFont = -1;
-	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray, &sliceTex, &pixTex, &fontTex } )
+	if( statsAcquired )
+	{
+		imstats::Release();
+		statsAcquired = false;
+	}
+	for( GLuint* t : { &histTex, &textTex, &glyphTex, &dummy2D, &dummyArray, &sliceTex, &pixTex, &fontTex, &statTex } )
 		if( *t )
 		{
 			glDeleteTextures( 1, t );
@@ -1485,7 +1529,7 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	// Color Engine / Enhance: the input is converted to linear light in a 16-bit texture and the style itself always
 	// runs at full size (sharpness is never lost); Quality only makes their helper passes smaller.
 	bool linear = ( family.features & IM_F_LINEAR ) != 0;
-	bool full   = linear || ( family.features & IM_F_PIXMAP );
+	bool full   = linear || ( family.features & ( IM_F_PIXMAP | IM_F_STATS ) );
 	int RW      = full ? W : IW;
 	int RH      = full ? H : IH;
 
@@ -1573,6 +1617,8 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		PushHistory( linear );
 	if( flags & ( IM_TEXT | IM_GLYPH | IM_FONT ) )
 		UpdateTextTextures( flags );
+	if( family.features & IM_F_STATS )
+		UpdateStats( style );
 
 	// 2. the style's passes, then the style itself
 	if( sd.numPasses > 0 )
@@ -1651,4 +1697,232 @@ FFResult ImPlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	if( wasDepth )
 		glEnable( GL_DEPTH_TEST );
 	return FF_SUCCESS;
+}
+
+// ------------------------------------------------------------------------------------------------ PC stats
+float ImPlugin::SlotValue( int style, int slot ) const
+{
+	for( const HostParam& hp : params )
+		if( hp.role == R_STYLE_PARAM && hp.style == style && hp.def->slot == slot )
+			return ShaderValue( hp );
+	return 0.0f;
+}
+
+namespace
+{
+// the slots of IM PC Stats' controls (tools/gen/events/Stats.fx keeps the same order)
+enum StatSlot
+{
+	ST_LAYOUT = 0,
+	ST_SIZE,
+	ST_BACK,
+	ST_CPU,
+	ST_RAM,
+	ST_GPU,
+	ST_VRAM,
+	ST_TEMP,
+	ST_FPS,
+	ST_CLOCK,
+	ST_WARN,
+	ST_COLOUR
+};
+const int kStatLayouts = 7;// Footer bar, Header bar, four corner cards, Full screen
+// colours, as the shader reads them: 0 label, 1 value, 2 warning, 3 danger, 4 not available or heading
+struct StatItem
+{
+	std::string label, value;
+	int sev   = 1;
+	float lvl = -1.0f;// 0..1 for a bar, < 0 none
+};
+int Sev( bool warn, float x, float amber, float red, bool lower = false )
+{
+	if( !warn || x < 0.0f )
+		return 1;
+	if( lower )
+		return x < red ? 3 : x < amber ? 2 : 1;
+	return x >= red ? 3 : x >= amber ? 2 : 1;
+}
+std::string Fmt( const char* f, double a, double b = 0.0 )
+{
+	char buf[ 64 ];
+	std::snprintf( buf, sizeof( buf ), f, a, b );
+	return buf;
+}
+}// namespace
+
+void ImPlugin::UpdateStats( int style )
+{
+	if( !statTex )
+		return;
+	imstats::Sample s;
+	if( imstats::Latest( s ) )
+		statSample = s;
+	// Arena's frame rate, measured from how often Arena asks this instance to draw
+	auto now = std::chrono::steady_clock::now();
+	if( statHaveFrame )
+	{
+		double ms = std::chrono::duration< double, std::milli >( now - statLastFrame ).count();
+		if( ms > 0.05 && ms < 1000.0 )
+			statFrameMs = statFrameMs < 0.0 ? ms : statFrameMs + ( ms - statFrameMs ) * 0.06;
+	}
+	statLastFrame = now;
+	statHaveFrame = true;
+	// the text changes at most four times a second, so the numbers can be read
+	if( !statKey.empty() && std::chrono::duration< double >( now - statBuilt ).count() < 0.25 )
+		return;
+	statBuilt = now;
+
+	auto on   = [ & ]( int slot ) { return SlotValue( style, slot ) > 0.5f; };
+	int lay   = std::max( 0, std::min( kStatLayouts - 1, (int)std::floor( SlotValue( style, ST_LAYOUT ) * kStatLayouts ) ) );
+	bool card = lay >= 2;
+	bool warn = on( ST_WARN );
+	const imstats::Sample& v = statSample;
+	std::vector< StatItem > items;
+	const char* na = "--";
+	if( on( ST_CPU ) )
+	{
+		StatItem it{ "CPU", v.cpu >= 0.0f ? Fmt( "%3.0f%%", v.cpu ) : na };
+		it.sev = v.cpu >= 0.0f ? Sev( warn, v.cpu, 75.0f, 90.0f ) : 4;
+		it.lvl = v.cpu >= 0.0f ? v.cpu / 100.0f : -1.0f;
+		items.push_back( it );
+	}
+	if( on( ST_RAM ) )
+	{
+		bool ok = v.ramUsed >= 0.0f && v.ramTotal > 0.0f;
+		StatItem it{ "RAM", ok ? Fmt( "%4.1f/%.0f GB", v.ramUsed, v.ramTotal ) : na };
+		if( ok && v.appRam >= 0.0f )
+			it.value += Fmt( " (ARENA %.1f)", v.appRam );
+		it.sev = ok ? Sev( warn, v.ramUsed / v.ramTotal, 0.80f, 0.92f ) : 4;
+		it.lvl = ok ? v.ramUsed / v.ramTotal : -1.0f;
+		items.push_back( it );
+	}
+	if( on( ST_GPU ) )
+	{
+		StatItem it{ "GPU", v.gpu >= 0.0f ? Fmt( "%3.0f%%", v.gpu ) : na };
+		it.sev = v.gpu >= 0.0f ? Sev( warn, v.gpu, 80.0f, 95.0f ) : 4;
+		it.lvl = v.gpu >= 0.0f ? v.gpu / 100.0f : -1.0f;
+		items.push_back( it );
+	}
+	if( on( ST_VRAM ) )
+	{
+		bool ok = v.vramUsed >= 0.0f;
+		bool tot = v.vramTotal > 0.0f;
+		StatItem it{ "VRAM", ok ? ( tot ? Fmt( "%4.1f/%.0f GB", v.vramUsed, v.vramTotal ) : Fmt( "%4.1f GB", v.vramUsed ) ) : na };
+		it.sev = ok && tot ? Sev( warn, v.vramUsed / v.vramTotal, 0.85f, 0.95f ) : ok ? 1 : 4;
+		it.lvl = ok && tot ? v.vramUsed / v.vramTotal : -1.0f;
+		items.push_back( it );
+	}
+	if( on( ST_TEMP ) )
+	{
+		StatItem it{ card ? "TEMP" : "GPU TEMP", v.gpuTemp >= 0.0f ? Fmt( "%2.0fC", v.gpuTemp ) : na };
+		it.sev = v.gpuTemp >= 0.0f ? Sev( warn, v.gpuTemp, 78.0f, 86.0f ) : 4;
+		it.lvl = v.gpuTemp >= 0.0f ? std::max( 0.0f, std::min( 1.0f, ( v.gpuTemp - 30.0f ) / 65.0f ) ) : -1.0f;
+		items.push_back( it );
+	}
+	if( on( ST_FPS ) )
+	{
+		bool ok    = statFrameMs > 0.0;
+		double fpv = ok ? 1000.0 / statFrameMs : -1.0;
+		StatItem it{ card ? "FPS" : "ARENA", ok ? Fmt( "%3.0f FPS %5.1f MS", fpv, statFrameMs ) : na };
+		if( card && ok )
+			it.value = Fmt( "%3.0f  %5.1f MS", fpv, statFrameMs );
+		it.sev = ok ? Sev( warn, (float)fpv, 50.0f, 30.0f, true ) : 4;
+		items.push_back( it );
+	}
+	if( on( ST_CLOCK ) )
+	{
+		std::time_t t = std::time( nullptr );
+		std::tm lt{};
+#if defined( _WIN32 )
+		localtime_s( &lt, &t );
+#else
+		localtime_r( &t, &lt );
+#endif
+		char buf[ 16 ];
+		std::snprintf( buf, sizeof( buf ), "%02d:%02d:%02d", lt.tm_hour, lt.tm_min, lt.tm_sec );
+		items.push_back( StatItem{ "TIME", buf } );
+	}
+
+	// lay the items out as lines of characters (code) and colours
+	struct Line
+	{
+		std::string text, col;
+		float lvl = -1.0f;
+	};
+	std::vector< Line > lines;
+	auto add = [ & ]( Line& L, const std::string& t, int c ) {
+		L.text += t;
+		L.col += std::string( t.size(), (char)c );
+	};
+	if( !card )
+	{
+		Line L;
+		for( size_t i = 0; i < items.size(); ++i )
+		{
+			if( i )
+				add( L, "   ", 0 );
+			add( L, items[ i ].label + " ", 0 );
+			add( L, items[ i ].value, items[ i ].sev );
+		}
+		if( items.empty() )
+			add( L, "PC STATS: TURN ON A READING", 4 );
+		lines.push_back( L );
+	}
+	else
+	{
+		Line head;
+		add( head, "PC STATS", 4 );
+		lines.push_back( head );
+		for( const StatItem& it : items )
+		{
+			Line L;
+			std::string lab = it.label;
+			lab.resize( 6, ' ' );
+			add( L, lab, 0 );
+			add( L, it.value, it.sev );
+			L.lvl = it.lvl;
+			lines.push_back( L );
+		}
+	}
+	if( (int)lines.size() > kStatRows )
+		lines.resize( kStatRows );
+	std::string key;
+	int cols = 0;
+	for( auto& L : lines )
+	{
+		for( char& ch : L.text )
+			if( (unsigned char)ch < 32 || (unsigned char)ch > 95 )
+				ch = ' ';
+		if( (int)L.text.size() > kStatCols )
+		{
+			L.text.resize( kStatCols );
+			L.col.resize( kStatCols );
+		}
+		cols = std::max( cols, (int)L.text.size() );
+		key += L.text + '|' + L.col + '|' + std::to_string( (int)std::lround( L.lvl * 255.0f ) ) + '\n';
+	}
+	if( key == statKey )
+		return;
+	statKey   = key;
+	statCols  = card ? std::max( cols, 18 ) : cols;// cards keep a steady width while numbers change
+	statLines = (int)lines.size();
+	std::vector< unsigned char > img( (size_t)kStatCols * kStatRows * 4, 0 );
+	for( int r = 0; r < statLines; ++r )
+	{
+		const Line& L = lines[ r ];
+		unsigned char lv = L.lvl >= 0.0f ? (unsigned char)std::lround( std::max( 0.0f, std::min( 1.0f, L.lvl ) ) * 255.0f ) : 0;
+		for( int c = 0; c < kStatCols; ++c )
+		{
+			unsigned char* px = &img[ ( (size_t)r * kStatCols + c ) * 4 ];
+			px[ 0 ]           = c < (int)L.text.size() ? (unsigned char)L.text[ c ] : 32;
+			px[ 1 ]           = c < (int)L.col.size() ? (unsigned char)( L.col[ c ] * 50 ) : 0;
+			px[ 2 ]           = lv;
+			px[ 3 ]           = L.lvl >= 0.0f ? 255 : 0;
+		}
+	}
+	glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
+	glBindTexture( GL_TEXTURE_2D, statTex );
+	glTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, kStatCols, kStatRows, GL_RGBA, GL_UNSIGNED_BYTE, img.data() );
+	glBindTexture( GL_TEXTURE_2D, 0 );
+	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
 }

@@ -23,6 +23,7 @@ list(APPEND IM_PLUGINS
   EvReveals
   EvRunway
   EvSports
+  EvStats
   EvTitles
   EvTrails
   EvWipes
