@@ -103,7 +103,7 @@ install = [
     step('Right-click the zip and choose <b>Properties</b>. If there is an <b>Unblock</b> box at the bottom, tick it. Press <b>OK</b>.',
          'the Properties window closes. (No Unblock box means Windows did not block it: carry on.)'),
     step('Right-click the zip again and choose <b>Extract All</b>, then <b>Extract</b>.',
-         'a folder called <code>IMMINENCE</code> with %d files ending in <code>.dll</code> and the guides.' % N),
+         'a new window with a folder called <code>IMMINENCE</code>. Inside it are %d files ending in <code>.dll</code> and the guides.' % N),
     step('Open File Explorer and go to <span class="path">Documents\\Resolume Arena\\Extra Effects</span>. '
          'If there is no <code>Extra Effects</code> folder, make one with that exact name.',
          'your old IMMINENCE files here (names start with <code>IMMINENCE_</code>), or an empty folder on a new PC.'),
@@ -294,7 +294,7 @@ secs.forEach(s=>{s.hidden=![...s.querySelectorAll('tr[data-q]')].some(r=>!r.hidd
 unlock = [
     step('Drag any IMMINENCE effect onto a clip and scroll to the bottom of its controls.', 'a box called <b>Unlock code</b>.'),
     step('Type your code in the box and press <b>Enter</b>.',
-         'the box now says <b>Unlocked</b>. Every IMMINENCE plugin on this computer unlocks and stays unlocked. '
+         'the box\'s name changes to <b>Unlocked</b>. Every IMMINENCE plugin on this computer unlocks and stays unlocked. '
          'Without the code everything still works, with an IMMINENCE watermark.'),
 ]
 img_path = os.path.join(ROOT, 'docs', 'img', 'pc-stats.jpg')
