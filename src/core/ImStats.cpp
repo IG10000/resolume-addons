@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <dxgi.h>
 #include <pdh.h>
+#include <pdhmsg.h>
 #include <psapi.h>
 #ifndef LOAD_LIBRARY_SEARCH_SYSTEM32
 #define LOAD_LIBRARY_SEARCH_SYSTEM32 0x00000800
