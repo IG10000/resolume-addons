@@ -6,8 +6,8 @@ This is a test build. Please run these steps on your show PC before you use any 
 You need: Resolume Arena 7 on Windows, the zip from the release, and any normal video clip (a stage shot or a crowd
 shot with a face in it is best).
 
-The zip has **70 plugins**: the 43 you know (`IMMINENCE_` files without `Ev`) and **27 new ones** whose names start
-with `IMMINENCE_Ev`. The new ones hold 284 looks.
+The zip has **71 plugins**: the 43 you know (`IMMINENCE_` files without `Ev`), **27 Events pack plugins** whose names start
+with `IMMINENCE_Ev`, and **IM PC Stats** (`IMMINENCE_EvStats`, add it with group A). The new ones hold 284 looks.
 
 ## Part 1: install in small groups, to catch any plugin that stops Arena from opening
 
@@ -22,7 +22,7 @@ with `IMMINENCE_Ev`. The new ones hold 284 looks.
    *If Arena closes when it starts* in HOW-TO-INSTALL.txt, and tell me what the log says.)
 7. Close Arena.
 8. Copy **group A** into `Extra Effects`: `IMMINENCE_EvLEDSafe`, `IMMINENCE_EvIMAG`, `IMMINENCE_EvRunway`,
-   `IMMINENCE_EvTrails`, `IMMINENCE_EvKaleido`, `IMMINENCE_EvEsports`.
+   `IMMINENCE_EvTrails`, `IMMINENCE_EvKaleido`, `IMMINENCE_EvEsports`, `IMMINENCE_EvStats`.
 9. Open Arena. **You should see:** Arena opens normally. Close it again.
 10. Do the same with **group B**: `IMMINENCE_EvTitles`, `IMMINENCE_EvFrames`, `IMMINENCE_EvFanMoments`,
     `IMMINENCE_EvDropFX`, `IMMINENCE_EvReveals`, `IMMINENCE_EvSports`, `IMMINENCE_EvAtmos`. Open Arena, check it opens, close it.
@@ -31,7 +31,7 @@ with `IMMINENCE_Ev`. The new ones hold 284 looks.
 12. **Group D**: `IMMINENCE_EvLuxury`, `IMMINENCE_EvWorship`, `IMMINENCE_EvPatterns`, `IMMINENCE_EvCarnival`,
     `IMMINENCE_EvAnamorph`. Open, check, close.
 13. **Group E**: `IMMINENCE_EvWipes`, `IMMINENCE_EvCuts`. Open Arena.
-    **You should see:** Arena opens with all 70 plugins in place.
+    **You should see:** Arena opens with all 71 plugins in place.
 
 If Arena closes after one group: the culprit is in that group. Take that group's files back out, then put them back
 **one at a time**, opening Arena after each, until it closes. Send me that file's name and the last lines of

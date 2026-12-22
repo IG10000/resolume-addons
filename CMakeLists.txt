@@ -19,7 +19,8 @@ add_library(imcore OBJECT
     src/core/ImLicense.cpp
     src/core/ImText.cpp
     src/core/ImSlices.cpp
-    src/core/ImGuard.cpp)
+    src/core/ImGuard.cpp
+    src/core/ImStats.cpp)
 
 target_include_directories(imcore PUBLIC
     ${FFGL_DIR}/source/lib
@@ -39,8 +40,9 @@ if(WIN32)
 else()
     find_package(OpenGL REQUIRED)
     find_package(GLEW REQUIRED)
-    target_link_libraries(imcore PUBLIC GLEW::GLEW OpenGL::GL)
-    set(IM_GL_LIBS GLEW::GLEW OpenGL::GL)
+    find_package(Threads REQUIRED)
+    target_link_libraries(imcore PUBLIC GLEW::GLEW OpenGL::GL Threads::Threads)
+    set(IM_GL_LIBS GLEW::GLEW OpenGL::GL Threads::Threads)
 endif()
 
 include(src/generated/plugins.cmake)
@@ -70,7 +72,7 @@ endif()
 # Start-up tests that need no OpenGL (see tools/tests): run on the build machine before every release.
 option(IM_BUILD_TESTS "Build the start-up tests" OFF)
 if(IM_BUILD_TESTS)
-    add_executable(im_core_test tools/tests/core_test.cpp src/core/ImGuard.cpp src/core/ImSlices.cpp)
+    add_executable(im_core_test tools/tests/core_test.cpp src/core/ImGuard.cpp src/core/ImSlices.cpp src/core/ImStats.cpp)
     target_include_directories(im_core_test PRIVATE $<TARGET_PROPERTY:imcore,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_definitions(im_core_test PRIVATE $<TARGET_PROPERTY:imcore,INTERFACE_COMPILE_DEFINITIONS>)
     add_executable(im_scan tools/tests/scan.cpp)

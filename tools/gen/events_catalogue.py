@@ -70,7 +70,7 @@ for f, ss in fams.items():
 w('')
 for f, ss in fams.items():
     s0 = ss[0][1]
-    w('## %s (%s, %d looks)' % (s0['plugin'], s0['group'], len(ss)))
+    w('## %s (%s, %d look%s)' % (s0['plugin'], s0['group'], len(ss), '' if len(ss) == 1 else 's'))
     w('')
     w('%s. File `%s.dll`.' % (KIND[s0['kind']], f))
     w('')

@@ -1,3 +1,22 @@
+**IMMINENCE VJ Pack: all 71 plugins in one release, with IM PC Stats and a new install guide.**
+Start with **IMMINENCE-Install-Guide.html** in the zip: open it in your web browser.
+
+- **New: IM PC Stats** (Sources). Live readings of the show PC on screen: processor, memory (and Arena's own), graphics
+  card load, video memory and temperature, Arena's frame rate and the time. As a footer bar, a header bar, a card in any
+  corner or full screen. Numbers turn yellow, then red, when a reading runs high. Readings are taken twice a second on
+  a separate thread, so they never hold up Arena. Graphics card readings come from NVIDIA's own library on NVIDIA cards
+  (with temperature) and from Windows on other cards (no temperature). A plugin can only draw into the video, so it
+  appears in your output and preview, not in Arena's own status bar.
+- **Everything in one zip:** the 43 original plugins, the 27 Events pack plugins (284 looks for 20 kinds of events) and
+  IM PC Stats. All 71 passed the start-up test (loaded, read and unloaded twice without graphics, no crash), and every
+  look was drawn and checked on the build computer. Real speed on your graphics card shows in each plugin's Quality control.
+- **New install guide** (IMMINENCE-Install-Guide.html): download, unblock, replace the files in
+  `Documents\Resolume Arena\Extra Effects`, what to see in Arena, PC Stats set-up, the log, test groups, and a
+  searchable list of every plugin.
+- Includes the start-up crash guard and the GPU readout.
+
+---
+
 **TEST BUILD: the IMMINENCE Events pack, 27 new plugins with 284 looks.** Try it on your show PC before using it at a show.
 Step-by-step test: **EVENTS-TEST.txt** in the zip ([on GitHub](https://github.com/IG10000/resolume-addons/blob/claude/events-pack/docs/EVENTS-TEST.md)).
 

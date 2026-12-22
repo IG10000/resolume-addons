@@ -39,7 +39,8 @@ enum ImFamilyFeatures
 	IM_F_METER  = 1 << 6,// uses the slice layout only to choose what the meter measures
 	IM_F_FXALPHA = 1 << 7,// blend modes: the style computes the final premultiplied colour and alpha itself
 	IM_F_BRAND  = 1 << 8,// two brand colour pickers (Main, Accent) handed to the shader as uBrandA / uBrandB
-	IM_F_PIXMAP = 1 << 9 // IM Pixel Map: every slice with its real LED size (uPix), a Panel size text box, full-size render
+	IM_F_PIXMAP = 1 << 9,// IM Pixel Map: every slice with its real LED size (uPix), a Panel size text box, full-size render
+	IM_F_STATS  = 1 << 10// IM PC Stats: live computer readings as text (uStat) in the letter sheet (uFont), full-size render
 };
 
 enum ImStyleFlags

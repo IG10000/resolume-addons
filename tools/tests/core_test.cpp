@@ -9,6 +9,9 @@
 #include <windows.h>// before FFGL.h, which includes it with parts switched off
 #endif
 #include "core/ImGuard.h"
+#include "core/ImStats.h"
+#include <chrono>
+#include <thread>
 #include "core/ImSlices.h"
 
 #include <cstdio>
@@ -192,6 +195,43 @@ int main()
 	std::vector< float > pix;
 	int rows = imslice::PackPixmap( &layout, 1920, 1080, pix );
 	Check( rows >= 1 && (int)pix.size() == imslice::kPixW * imslice::kPixRows * 4, "the pixel map can be filled from it" );
+
+	// PC Stats: the readings thread starts, delivers, stops without waiting, and starts again (as Arena does when a
+	// clip with IM PC Stats is stopped and played)
+	{
+		threw = false;
+		imstats::Sample s;
+		bool got = false, cpu = false, ram = false;
+		try
+		{
+			for( int round = 0; round < 2; ++round )
+			{
+				imstats::Acquire();
+				for( int k = 0; k < 40 && !( s.seq > 0 && s.cpu >= 0.0f ); ++k )
+				{
+					std::this_thread::sleep_for( std::chrono::milliseconds( 100 ) );
+					imstats::Latest( s );
+				}
+				got |= s.seq > 0;
+				cpu |= s.cpu >= 0.0f && s.cpu <= 100.0f;
+				ram |= s.ramTotal > 0.0f && s.ramUsed >= 0.0f && s.ramUsed <= s.ramTotal;
+				std::printf( "  stats: cpu %.0f%%, ram %.1f/%.1f GB, app %.2f GB, gpu %.0f%%, vram %.2f/%.2f GB, temp %.0f\n", s.cpu, s.ramUsed,
+							 s.ramTotal, s.appRam, s.gpu, s.vramUsed, s.vramTotal, s.gpuTemp );
+				auto t0 = std::chrono::steady_clock::now();
+				imstats::Release();
+				Check( std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds( 500 ), "stopping the PC stats readings does not hold anything up" );
+				s = imstats::Sample();
+			}
+		}
+		catch( ... )
+		{
+			threw = true;
+		}
+		Check( !threw, "the PC stats readings never throw" );
+		Check( got, "PC stats readings arrive" );
+		Check( cpu, "the processor reading is between 0 and 100%" );
+		Check( ram, "the memory reading is sensible" );
+	}
 
 	fs::remove_all( tmp, ec );
 	std::printf( g_failed ? "\n%d check(s) FAILED\n" : "\nAll checks passed\n", g_failed );

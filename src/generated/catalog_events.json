@@ -6098,6 +6098,31 @@
   ]
  },
  {
+  "plugin": "IM PC Stats",
+  "file": "IMMINENCE_EvStats",
+  "group": "Show tools",
+  "kind": "source",
+  "style": "PC Stats",
+  "id": "st-stats",
+  "desc": "Live readings of this computer: processor, memory, graphics card, video memory, temperature, Arena's frame rate and the time, in a bar, a corner card or full screen. Numbers turn yellow, then red, when a reading runs high.",
+  "events": [],
+  "weight": "light",
+  "controls": [
+   "Layout",
+   "Size",
+   "Background",
+   "Processor (CPU)",
+   "Memory (RAM)",
+   "Graphics card load",
+   "Video memory",
+   "Graphics card temperature",
+   "Arena frame rate",
+   "Clock",
+   "Warning colours",
+   "Number colour"
+  ]
+ },
+ {
   "plugin": "IM Titles",
   "file": "IMMINENCE_EvTitles",
   "group": "Titles & Text",

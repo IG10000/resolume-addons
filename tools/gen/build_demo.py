@@ -91,13 +91,15 @@ out.append('const EV_PRE = ' + js_tpl(EV_PRE) + ';')
 out.append('const EV_MIX = ' + js_tpl(EV_MIX) + ';')
 out.append('const EV_COMMON = {')
 for F in fams:
+    if 'IM_F_STATS' in F.get('features', ''):
+        continue
     out.append('  %s: %s,' % (json.dumps(F['family']), js_tpl(GE.fix_pow(F.get('common') or ''))))
 out.append('};')
 out.append('const EV_NAMES = ' + json.dumps(EVENT_NAMES) + ';')
 out.append('const ORIG_INFO = ' + json.dumps(ORIG_INFO, separators=(',', ':')) + ';')
 out.append('const EV_EFFECTS = [')
 n = 0
-for F in sorted(fams, key=lambda f: (f['group'], f['family'])):
+for F in sorted((f for f in fams if 'IM_F_STATS' not in f.get('features', '')), key=lambda f: (f['group'], f['family'])):
     for S in F['styles']:
         params, ctl = [], []
         for p in S['params']:

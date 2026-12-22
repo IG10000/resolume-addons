@@ -10,15 +10,17 @@ IMMINENCE VJ PACK - HOW TO INSTALL (Resolume Arena 7, Windows)
    If that folder does not exist, create it. (Arena's Preferences show which folder it reads
    extra plugins from, if yours is somewhere else.)
 
-   THIS IS A TEST BUILD WITH 27 NEW PLUGINS (files starting IMMINENCE_Ev). Before a show, add
-   them in small groups as EVENTS-TEST.txt explains, so you know straight away if one stops
-   Arena from opening.
+   There are 71 files: 43 original plugins, the 27 Events pack plugins (files starting
+   IMMINENCE_Ev) and IM PC Stats (IMMINENCE_EvStats). Move your old IMMINENCE files out of
+   the folder first, then copy all 71 in. Full steps with what you should see after each one:
+   open IMMINENCE-Install-Guide.html in your web browser.
 
 3. Open Arena. Search "CCP" (the Pop Cola launch pack) or "IM" (everything else) in the
    Effects and Sources lists to find everything. Transitions are set in the layer's
    Transition settings (Blend Mode).
 
    EASY GUIDES IN THIS FOLDER:
+     IMMINENCE-Install-Guide.html - START HERE: install, update, PC Stats, every plugin
      IMMINENCE-Guide.html  - open it in your web browser: every tool, with a search box
      EASY-GUIDE.txt        - the same guide as plain text
      IMMINENCE-Events-Guide.html - the 284 new event looks, searchable by event and weight
