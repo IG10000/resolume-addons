@@ -44,6 +44,7 @@ jobs:
           Copy-Item docs/EVENTS-TEST.md "$dir/EVENTS-TEST.txt"
           Copy-Item docs/IMMINENCE-Events-Guide.html $dir
           Copy-Item docs/IMMINENCE-Install-Guide.html $dir
+          Copy-Item docs/guide-img "$dir/guide-img" -Recurse
           $count = (Get-ChildItem $dir -Filter *.dll).Count
           Write-Host "Packaged $count plugins"
           if ($count -ne 71) { throw "Expected 71 plugins (43 + 27 Events pack + PC Stats), got $count" }

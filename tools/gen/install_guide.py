@@ -57,14 +57,14 @@ rows = []   # (section, file, arena name, kind, looks, what it does, pack)
 for title, _, keys in ORIG_GROUPS:
     for k in keys:
         f = byfam[k]
-        rows.append((title, 'IMMINENCE_%s.dll' % k, f[2], KIND[f[3]], len(f[5]), desc(f[4]), 'orig'))
+        rows.append((title, 'IMMINENCE_%s.dll' % k, f[2], KIND[f[3]], len(f[5]), desc(f[4]), 'orig', [x[1] for x in f[5]]))
 ev_groups = {}
 for F in EV:
     ev_groups.setdefault(F['group'], []).append(F)
 for g in sorted(ev_groups, key=lambda g: (g == 'Show tools', g)):
     for F in ev_groups[g]:
         rows.append(('Events: ' + g if g != 'Show tools' else 'Show tools', 'IMMINENCE_Ev%s.dll' % F['family'], F['name'],
-                     KIND[F['kind']], len(F['styles']), desc(F['desc']), 'ev'))
+                     KIND[F['kind']], len(F['styles']), desc(F['desc']), 'ev', [S['label'] for S in F['styles']]))
 N = len(rows)
 n_orig = sum(1 for r in rows if r[6] == 'orig')
 n_ev = N - n_orig
@@ -161,6 +161,72 @@ def group_html():
     return '\n'.join(out)
 
 
+IMG_DIR = 'guide-img'
+LOOKS = {r[1][:-4]: r[7] for r in rows}   # file (no .dll) -> look names in Style order
+KINDS = {r[1][:-4]: r[3] for r in rows}
+
+
+def tile(file, i):
+    """one look: its preview (a slice of the plugin's strip of pictures, loaded only when it scrolls into view) and name"""
+    n = len(LOOKS[file])
+    return ('<figure class="lk"><div class="th"><img loading="lazy" decoding="async" src="%s/%s.webp" alt="" '
+            'style="width:%d%%;left:-%d%%"></div><figcaption>%s</figcaption></figure>' % (IMG_DIR, file, n * 100, i * 100, E(LOOKS[file][i])))
+
+
+
+# ---- the live camera feed of an artist: every look below was checked one by one on the build computer's stage shot ----
+def L(file, names):
+    idx = [LOOKS[file].index(n) for n in names]
+    return file, idx
+
+
+LIVE = [
+    ('On the artist\'s camera shot', 'IM IMAG Looks: all 12 are made for the live camera on the big screens. In all 12 the face '
+     'stays readable. Black & White Drama and Tour Poster restyle the whole picture; the other 10 keep skin tones natural.',
+     [L('IMMINENCE_EvIMAG', LOOKS['IMMINENCE_EvIMAG'])]),
+    ('Crowd and fan moments', 'IM Fan Moments: 8 looks. Seven play over the artist\'s shot. Spotlight Search drops the picture '
+     'into darkness while spots hunt across it, so it suits a crowd shot better.',
+     [L('IMMINENCE_EvFanMoments', LOOKS['IMMINENCE_EvFanMoments'])]),
+    ('Names and words over the feed', 'IM Titles: 12 looks that use the word you type in the Word box. Four are straps that keep '
+     'the artist clear (first row below). Six put a big word across the middle, for an intro or a song title. Two take over '
+     'the whole screen for a title moment and hide the artist.',
+     [L('IMMINENCE_EvTitles', ['Lower Third Bar', 'Name Plate Gold', 'Typewriter Wipe', 'Outline Scroll Ticker']),
+      L('IMMINENCE_EvTitles', ['Big Title Reveal', 'Kinetic Pop', 'Neon Sign Word', 'Word Glow Pulse', 'Chrome Title', 'Center Stamp']),
+      L('IMMINENCE_EvTitles', ['Stacked Repeat', 'Spotlight Word'])]),
+    ('Frames around the feed', 'IM Event Frames: all 12 keep the whole artist in view. Split Screen Frame shows the shot as two to '
+     'four crops; Rounded Card shrinks it onto a blurred copy of itself. The original border tools work over the feed too: '
+     'IM Slice Trace (6), IM Halo (3) and IM Borders (2) as effects, or their Src versions on a layer above.',
+     [L('IMMINENCE_EvFrames', LOOKS['IMMINENCE_EvFrames']), L('IMMINENCE_SliceTrace', LOOKS['IMMINENCE_SliceTrace']),
+      L('IMMINENCE_Halo', LOOKS['IMMINENCE_Halo']), L('IMMINENCE_Borders', LOOKS['IMMINENCE_Borders'])]),
+    ('Hits for the drop', 'IM Drop FX: 12 looks that hit on the beat. Seven keep the artist recognisable during the hit (first row). '
+     'Five take over the whole picture for a moment (second row); Strobe Cut and Invert Pulse have Safe flash on.',
+     [L('IMMINENCE_EvDropFX', ['Bass Shake', 'Zoom Punch', 'RGB Split Hit', 'Shockwave Ring', 'Freeze Stutter', 'Light Burst Rays', 'Build-up Riser']),
+      L('IMMINENCE_EvDropFX', ['Strobe Cut (safe)', 'Invert Pulse (safe)', 'Glitch Burst', 'Tunnel Slam', 'Kaleido Drop'])]),
+    ('Light overlays', 'IM Caustics: 4 looks of moving light over the shot (also as IM Caustics Src on a layer above). Classic, God '
+     'Rays and Raindrops keep the artist clear; Prism washes strong colour over the whole picture.',
+     [L('IMMINENCE_Caustics', LOOKS['IMMINENCE_Caustics'])]),
+    ('Show moments from the original tools', 'IM Live Looks (5): Cinema, Dream Bloom and VHS Camcorder keep the face; Pop Duotone '
+     'and Thermal recolour the person. IM Live FX (3) turns the artist into a graphic: Hologram, Point Cloud, Clone Wall. '
+     'IM Aura (9) draws energy round a keyed (cut-out) performer.',
+     [L('IMMINENCE_LiveLooks', LOOKS['IMMINENCE_LiveLooks']), L('IMMINENCE_LiveFX', LOOKS['IMMINENCE_LiveFX']),
+      L('IMMINENCE_Aura', LOOKS['IMMINENCE_Aura'])]),
+]
+live_new = len(LOOKS['IMMINENCE_EvIMAG']) + len(LOOKS['IMMINENCE_EvFanMoments'])
+live_top = sum(len(LOOKS[f]) for f in ('IMMINENCE_EvTitles', 'IMMINENCE_EvFrames', 'IMMINENCE_EvDropFX'))
+live_html = []
+for head, text, strips in LIVE:
+    live_html.append('<h3 style="margin-top:22px">%s</h3><p class="sub">%s</p>' % (E(head), E(text)))
+    for f, idx in strips:
+        live_html.append('<div class="strip">%s</div>' % ''.join(tile(f, i) for i in idx))
+live_steps = [
+    step('Put your camera input (the clip from your capture card) on a layer and play it.', 'the artist on the output.'),
+    step('From the <b>Effects</b> tab, drag <b>IM IMAG Looks</b> onto that clip.', 'the camera shot with the first look, Clean Broadcast.'),
+    step('Open <b>Style</b> at the top of its controls and pick a look.', 'the picture change; the controls under Style change to that look\'s own.'),
+    step('Drag a second effect onto the same clip, for example <b>IM Titles</b> or <b>IM Event Frames</b>, and type the artist\'s name in <b>Word</b> for Titles.',
+         'the name strap or frame on top of the graded shot. Arena runs a clip\'s effects from top to bottom, so the one you add last sits on top.'),
+    step('For the drop, add <b>IM Drop FX</b> last and keep it bypassed (switched off) until the drop.', 'the hits land on the beat when you switch it on; the shot comes back between them.'),
+]
+
 sections = []
 for sec in dict.fromkeys(r[0] for r in rows):
     rs = [r for r in rows if r[0] == sec]
@@ -168,11 +234,16 @@ for sec in dict.fromkeys(r[0] for r in rows):
     if intro is None:
         intro = 'Show tools for the operator.' if sec == 'Show tools' else \
                 'From the Events pack: looks made for 20 kinds of events, each plugin with a Style list.'
-    trs = ''.join('<tr data-q="%s"><td><b>%s</b><br><code>%s</code></td><td><span class="k k%s">%s</span></td><td>%d</td><td>%s</td></tr>' % (
-        E((r[1] + ' ' + r[2] + ' ' + r[5] + ' ' + sec).lower()), E(r[2]), E(r[1]), r[3][0], E(r[3]), r[4], E(r[5])) for r in rs)
-    sections.append('<section class="pg"><h3>%s <small>%d plugin%s</small></h3><p class="sub">%s</p>'
-                    '<div class="tw"><table><thead><tr><th>In Arena / file</th><th>Kind</th><th>Looks</th><th>What it does</th></tr></thead>'
-                    '<tbody>%s</tbody></table></div></section>' % (E(sec), len(rs), '' if len(rs) == 1 else 's', E(intro), trs))
+    cards = []
+    for r in rs:
+        f = r[1][:-4]
+        q = ' '.join([r[1], r[2], r[5], sec] + r[7]).lower()
+        cards.append('<article class="pc" data-q="%s"><div class="ph"><div><b>%s</b> <span class="k k%s">%s</span><br><code>%s</code></div>'
+                     '<span class="cnt">%d look%s</span></div><p>%s</p><div class="strip">%s</div></article>' % (
+                         E(q), E(r[2]), r[3][0], E(r[3]), E(r[1]), r[4], '' if r[4] == 1 else 's', E(r[5]),
+                         ''.join(tile(f, i) for i in range(len(r[7])))))
+    sections.append('<section class="pg"><h3>%s <small>%d plugin%s</small></h3><p class="sub">%s</p>%s</section>' % (
+        E(sec), len(rs), '' if len(rs) == 1 else 's', E(intro), ''.join(cards)))
 
 page = r'''<!DOCTYPE html>
 <html lang="en">
@@ -228,6 +299,15 @@ tr:last-child td{border-bottom:0}
 td:first-child{min-width:200px}td:last-child{color:var(--soft);min-width:260px}
 .k{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
 .kE{color:var(--fx)}.kS{color:var(--src)}.kT{color:var(--tr)}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 12px}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.ph b{font-size:17px}
+.cnt{flex:none;font-size:13px;color:var(--muted);font-weight:600}
+.pc>p{margin:6px 0 10px;color:var(--soft);font-size:14px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.lk{flex:none;width:168px;margin:0;scroll-snap-align:start}
+.th{position:relative;width:168px;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#000;border:1px solid var(--line)}
+.th img{position:absolute;top:0;height:100%;max-width:none}
+.lk figcaption{font-size:13px;line-height:1.3;margin-top:5px;color:var(--soft)}
 .shot{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin:4px 0 16px}
 footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 @media(max-width:600px){ol.steps>li{padding-left:54px}.grp{grid-template-columns:1fr}td:last-child{min-width:200px}}
@@ -241,7 +321,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 <div class="stats"><div class="stat"><b>@N@</b><span>plugins</span></div><div class="stat"><b>@LOOKS@</b><span>looks</span></div><div class="stat"><b>@NO@ + @NE@</b><span>original + Events pack</span></div></div>
 <a class="dl" href="@REPO@/releases/latest">Download the newest release</a>
 </div></header>
-<nav><div class="wrap"><a href="#install">Install</a><a href="#stats">PC Stats</a><a href="#problems">If Arena closes</a><a href="#unlock">Unlock</a><a href="#plugins">Every plugin</a><a href="#more">More guides</a></div></nav>
+<nav><div class="wrap"><a href="#install">Install</a><a href="#stats">PC Stats</a><a href="#live">Artist's live feed</a><a href="#problems">If Arena closes</a><a href="#unlock">Unlock</a><a href="#plugins">Every plugin</a><a href="#more">More guides</a></div></nav>
 <main class="wrap">
 <section class="main" id="install"><h2>Install or update</h2>
 <p class="sub">About 5 minutes. Each step is one thing to do, then what you should see.</p>
@@ -256,6 +336,11 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 <div class="note warn"><b>It sits in the picture, not in Arena's own window.</b> A plugin can only draw into the video, so IM PC Stats cannot appear in Arena's status bar at the bottom of the program. It shows wherever that layer goes: the preview, your outputs and your LED. To keep it off the LED, turn its layer on only while you check, or ask me for the steps to send it to an operator monitor only.</div>
 <div class="note">GPU load and video memory come from NVIDIA's own reading on NVIDIA cards (temperature too), and from Windows on other cards (no temperature: it shows <code>--</code>). Readings are taken twice a second on a separate thread, so they never slow Arena down. Its own cost is tiny: about a third of a typical IMMINENCE look.</div>
 </section>
+<section class="main" id="live"><h2>For an artist's live camera feed</h2>
+<p class="sub">@LIVENEW@ new looks are made for the camera shot itself and @LIVETOP@ more go on top of it (names, frames and drop hits), plus the original tools below. Each look was checked one by one on a sample stage camera shot; the notes say which keep the artist clear.</p>
+<ol class="steps">@LIVESTEPS@</ol>
+@LIVE@
+</section>
 <section class="main" id="problems"><h2>If Arena closes when it starts</h2>
 <p class="sub">Every IMMINENCE plugin catches its own errors and writes them to a log, so this should be rare. If it happens:</p>
 <ol class="steps">@PROBLEMS@</ol>
@@ -266,7 +351,7 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 <ol class="steps">@UNLOCK@</ol>
 </section>
 <section class="main" id="plugins"><h2>Every plugin</h2>
-<p class="sub">Search by name, file or what it does. Effects go on a clip, sources are clips of their own (black is see-through), transitions are picked in a layer's Transition settings.</p>
+<p class="sub">Every look with a preview from the build computer (effects on a sample stage camera shot, sources on black, transitions half way). Swipe a row sideways to see all the looks of that plugin. The IMMINENCE watermark in the previews goes away when the pack is unlocked. Search by name, look, file or what it does. Effects go on a clip, sources are clips of their own (black is see-through), transitions are picked in a layer's Transition settings.</p>
 <input class="search" id="q" type="search" placeholder="Search, for example: wedding, border, countdown, IM Halo" aria-label="Search plugins">
 <div id="list">@SECTIONS@</div>
 </section>
@@ -283,10 +368,10 @@ footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 </main>
 <footer><div class="wrap">IMMINENCE VJ Pack for Resolume Arena 7 (Windows, 64-bit). <a href="@REPO@">Source and releases on GitHub</a>.</div></footer>
 <script>
-{const q=document.getElementById('q'),rows=[...document.querySelectorAll('#list tr[data-q]')],secs=[...document.querySelectorAll('#list .pg')];
+{const q=document.getElementById('q'),rows=[...document.querySelectorAll('#list .pc')],secs=[...document.querySelectorAll('#list .pg')];
 q.addEventListener('input',()=>{const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
 rows.forEach(r=>{r.hidden=!w.every(x=>r.dataset.q.includes(x))});
-secs.forEach(s=>{s.hidden=![...s.querySelectorAll('tr[data-q]')].some(r=>!r.hidden)})});}
+secs.forEach(s=>{s.hidden=![...s.querySelectorAll('.pc')].some(r=>!r.hidden)})});}
 </script>
 </body>
 </html>
@@ -303,7 +388,7 @@ img = base64.b64encode(open(img_path, 'rb').read()).decode() if os.path.exists(i
 out = page
 for k, v in {'@N@': str(N), '@LOOKS@': str(looks), '@NO@': str(n_orig), '@NE@': str(n_ev), '@REPO@': REPO,
              '@INSTALL@': ''.join(install), '@STATS@': ''.join(statsteps), '@PROBLEMS@': ''.join(problems),
-             '@GROUPS@': group_html(), '@UNLOCK@': ''.join(unlock), '@SECTIONS@': ''.join(sections), '@STATSIMG@': img}.items():
+             '@GROUPS@': group_html(), '@UNLOCK@': ''.join(unlock), '@SECTIONS@': ''.join(sections), '@LIVE@': ''.join(live_html), '@LIVESTEPS@': ''.join(live_steps), '@LIVENEW@': str(live_new), '@LIVETOP@': str(live_top), '@STATSIMG@': img}.items():
     out = out.replace(k, v)
 if not img:
     raise SystemExit('docs/img/pc-stats.jpg is missing')

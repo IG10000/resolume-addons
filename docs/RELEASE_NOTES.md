@@ -1,3 +1,13 @@
+**IMMINENCE VJ Pack: the install guide now shows every look.** Same 71 plugins as v1.0.30.
+
+- **A preview picture of every look** (415 in all) in IMMINENCE-Install-Guide.html, under each plugin. Keep the
+  `guide-img` folder next to the guide so the pictures show.
+- **New section: for an artist's live camera feed.** Which looks are made for the camera shot itself (IM IMAG Looks, 12;
+  IM Fan Moments, 8) and which go on top of it (IM Titles, IM Event Frames, IM Drop FX, 12 each), each checked one by
+  one, plus the original border, overlay and live tools.
+
+---
+
 **IMMINENCE VJ Pack: all 71 plugins in one release, with IM PC Stats and a new install guide.**
 Start with **IMMINENCE-Install-Guide.html** in the zip: open it in your web browser.
 
