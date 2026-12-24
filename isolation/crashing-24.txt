@@ -1,0 +1,28 @@
+# The 24 plugins that closed Arena while it was opening on the show PC (his Arena test, Dec 24 2026, v1.0.32 files).
+# Each one closed Arena on its own. The build packs these into their own download (IMMINENCE-Isolation-24.zip) and
+# also uploads each one as a separate file, so they can be tested one at a time. Everything else goes into
+# IMMINENCE-Working-47.zip. One file name per line; lines starting with # are ignored.
+IMMINENCE_EvAnamorph
+IMMINENCE_EvBeams
+IMMINENCE_EvCarnival
+IMMINENCE_EvCelebrate
+IMMINENCE_EvCorporate
+IMMINENCE_EvCountdown
+IMMINENCE_EvCuts
+IMMINENCE_EvDropFX
+IMMINENCE_EvEsports
+IMMINENCE_EvFanMoments
+IMMINENCE_EvFrames
+IMMINENCE_EvGenerative
+IMMINENCE_EvLEDSafe
+IMMINENCE_EvLuxury
+IMMINENCE_EvPatterns
+IMMINENCE_EvReveals
+IMMINENCE_EvRunway
+IMMINENCE_EvSports
+IMMINENCE_EvTitles
+IMMINENCE_EvTrails
+IMMINENCE_EvWipes
+IMMINENCE_EvWorship
+IMMINENCE_PixelMap
+IMMINENCE_PopSource

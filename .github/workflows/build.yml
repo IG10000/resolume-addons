@@ -10,7 +10,25 @@ permissions:
   contents: write
 
 jobs:
+  startup:
+    # Starts every plugin the way Arena does while it opens, at the show PC's composition size, on Linux with a
+    # software graphics driver, and checks that no look is compiled or drawn while a plugin is starting.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools for the test host
+        run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libglew-dev xvfb libgl1-mesa-dri
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DIM_BUILD_TESTS=ON -DIM_BUILD_TEST_HOST=ON
+          cmake --build build --parallel
+      - name: Start-up check at 6420x1682
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" python3 tools/host/startup_check.py build 6420x1682
+      - name: Load check (every plugin read twice, and all loaded together)
+        run: build/im_scan build
+
   windows:
+    needs: startup
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -50,10 +68,39 @@ jobs:
           if ($count -ne 71) { throw "Expected 71 plugins (43 + 27 Events pack + PC Stats), got $count" }
           Compress-Archive -Path $dir -DestinationPath dist/IMMINENCE-Windows.zip -Force
 
+          # Crash isolation: the plugins listed in isolation/crashing-24.txt get their own download (and one file each),
+          # everything else goes into the Working download
+          $iso = Get-Content isolation/crashing-24.txt | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { $_.Trim() }
+          $isoDir = "dist/iso/IMMINENCE Isolation 24"
+          $okDir  = "dist/ok/IMMINENCE Working 47"
+          New-Item -ItemType Directory -Force $isoDir, $okDir, dist/single | Out-Null
+          foreach ($f in Get-ChildItem $dir -Filter *.dll) {
+            if ($iso -contains $f.BaseName) {
+              Copy-Item $f.FullName $isoDir
+              Copy-Item $f.FullName dist/single
+            } else {
+              Copy-Item $f.FullName $okDir
+            }
+          }
+          Copy-Item docs/ISOLATION-TEST.md "$isoDir/ISOLATION-TEST.txt"
+          Copy-Item docs/ISOLATION-TEST.md "$okDir/ISOLATION-TEST.txt"
+          Copy-Item docs/HOW-TO-INSTALL.txt $isoDir
+          Get-ChildItem $dir | Where-Object { $_.Extension -ne ".dll" } | Copy-Item -Destination $okDir -Recurse
+          $isoCount = (Get-ChildItem $isoDir -Filter *.dll).Count
+          $okCount  = (Get-ChildItem $okDir -Filter *.dll).Count
+          Write-Host "Isolation download: $isoCount plugins; working download: $okCount plugins"
+          if ($isoCount -ne $iso.Count) { throw "isolation/crashing-24.txt names $($iso.Count) plugins but $isoCount were found" }
+          if ($isoCount + $okCount -ne $count) { throw "the two downloads do not add up to $count plugins" }
+          Compress-Archive -Path $isoDir -DestinationPath dist/IMMINENCE-Isolation-24.zip -Force
+          Compress-Archive -Path $okDir -DestinationPath dist/IMMINENCE-Working-47.zip -Force
+
       - uses: actions/upload-artifact@v4
         with:
           name: IMMINENCE-Windows
-          path: dist/IMMINENCE-Windows.zip
+          path: |
+            dist/IMMINENCE-Windows.zip
+            dist/IMMINENCE-Isolation-24.zip
+            dist/IMMINENCE-Working-47.zip
 
       - name: Publish to Releases
         shell: pwsh
@@ -66,7 +113,9 @@ jobs:
           # a commit marked [rc] publishes a release candidate for rehearsal: a pre-release, clearly named
           $rc = "$env:COMMIT_MSG" -match '\[rc\]'
           if ($rc) { $tag = "$tag-rc"; $title = "IMMINENCE $tag (release candidate for rehearsal)" }
-          $ghArgs = @($tag, "dist/IMMINENCE-Windows.zip", "--target", "${{ github.sha }}",
+          $assets = @("dist/IMMINENCE-Windows.zip", "dist/IMMINENCE-Isolation-24.zip", "dist/IMMINENCE-Working-47.zip")
+          $assets += (Get-ChildItem dist/single -Filter *.dll | ForEach-Object { $_.FullName })
+          $ghArgs = @($tag) + $assets + @("--target", "${{ github.sha }}",
                     "--title", $title, "--notes-file", "docs/RELEASE_NOTES.md")
           if ($rc -or "${{ github.ref_name }}" -ne "main") { $ghArgs += "--prerelease" }
           gh release create @ghArgs

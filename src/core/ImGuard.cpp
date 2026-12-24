@@ -249,7 +249,18 @@ FFMixed Call( PlugMainFn fn, FFUInt32 functionCode, FFMixed inputValue, FFInstan
 			return fail;// it failed before: draw nothing rather than fail again every frame
 		firstDraw = functionCode == FF_PROCESS_OPENGL && !g_drawn.count( instanceID );
 	}
-	if( functionCode == FF_INSTANTIATE_GL )
+	if( functionCode == FF_GET_INFO )
+	{
+		// the very first thing Arena asks a plugin file: if the log stops right after this line, Arena closed while it
+		// was reading the plugin (before any instance or drawing)
+		static std::atomic< bool > s_seen{ false };
+		if( !s_seen.exchange( true ) )
+		{
+			std::lock_guard< std::mutex > lock( g_mutex );
+			WriteLine( name16, "Arena is reading this plugin" );
+		}
+	}
+	else if( functionCode == FF_INSTANTIATE_GL )
 	{
 		const FFGLViewportStruct* vp = (const FFGLViewportStruct*)inputValue.PointerValue;
 		char line[ 128 ];

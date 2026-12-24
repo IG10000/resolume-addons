@@ -240,9 +240,67 @@ int main( int argc, char** argv )
 			std::printf( "ok  \"%s\", %u controls\n", name, (unsigned)n );
 		}
 	}
+	// Arena keeps every plugin in Extra Effects loaded at the same time. Load them all together, start each one, read
+	// it again while all the others are loaded, then let them all go: this would catch limits on how many plugin files
+	// one program can hold, or plugins that disturb each other.
+	{
+		std::printf( "\nAll plugins loaded together:\n" );
+		struct Held
+		{
+#if defined( _WIN32 )
+			HMODULE lib;
+#else
+			void* lib;
+#endif
+			PlugMain plug;
+			std::string file;
+		};
+		std::vector< Held > held;
+		for( auto& f : files )
+		{
+			Held h;
+			h.file = f.filename().string();
+#if defined( _WIN32 )
+			h.lib  = LoadLibraryW( f.wstring().c_str() );
+			h.plug = h.lib ? (PlugMain)GetProcAddress( h.lib, "plugMain" ) : nullptr;
+#else
+			h.lib  = dlopen( f.string().c_str(), RTLD_NOW | RTLD_LOCAL );
+			h.plug = h.lib ? (PlugMain)dlsym( h.lib, "plugMain" ) : nullptr;
+#endif
+			if( !h.lib || !h.plug )
+			{
+				bad( h.file, "could not be loaded while the others were loaded", -1 );
+				continue;
+			}
+			if( h.plug( INITIALISE_V2, U( 0 ), nullptr ).UIntValue != 0 )
+				bad( h.file, "failed to start while the others were loaded", -1 );
+			held.push_back( h );
+		}
+		for( auto& h : held )
+		{
+			PluginInfo* info = (PluginInfo*)h.plug( GET_INFO, U( 0 ), nullptr ).PointerValue;
+			FFUInt32 n       = h.plug( GET_NUM_PARAMETERS, U( 0 ), nullptr ).UIntValue;
+			for( FFUInt32 i = 0; i < n && n != kFail; ++i )
+				if( !GoodString( h.plug( GET_PARAMETER_NAME, U( i ), nullptr ).PointerValue ) )
+					bad( h.file, "control name cannot be read while the others were loaded", (int)i );
+			if( !info || (uintptr_t)info == kFail )
+				bad( h.file, "no plugin information while the others were loaded", -1 );
+		}
+		for( auto& h : held )
+		{
+			h.plug( DEINITIALISE, U( 0 ), nullptr );
+#if defined( _WIN32 )
+			FreeLibrary( h.lib );
+#else
+			dlclose( h.lib );
+#endif
+		}
+		std::printf( "  %d plugins were loaded and read at the same time, then unloaded\n", (int)held.size() );
+	}
+
 	if( problems )
 		std::printf( "\n%d problem(s)\n", problems );
 	else
-		std::printf( "\nAll %d plugins loaded, were read and unloaded twice without a crash\n", (int)files.size() );
+		std::printf( "\nAll %d plugins loaded, were read and unloaded twice, and all together, without a crash\n", (int)files.size() );
 	return problems ? 1 : 0;
 }
