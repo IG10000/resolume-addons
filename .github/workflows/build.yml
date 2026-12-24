@@ -20,7 +20,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libglew-dev xvfb libgl1-mesa-dri
       - name: Build
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DIM_BUILD_TESTS=ON
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DIM_BUILD_TESTS=ON -DIM_BUILD_TEST_HOST=ON
           cmake --build build --parallel
       - name: Start-up check at 6420x1682
         run: xvfb-run -a -s "-screen 0 1280x1024x24" python3 tools/host/startup_check.py build 6420x1682
