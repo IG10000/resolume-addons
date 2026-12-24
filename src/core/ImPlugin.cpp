@@ -7,6 +7,8 @@
 #include "ImLicense.h"
 #include "ImShaders.h"
 #include "ImText.h"
+#include "ImGuard.h"
+#include <chrono>
 #include <ctime>
 #include "generated/prelude.inc"
 
@@ -679,6 +681,27 @@ void ImPlugin::UploadLayout()
 
 // ------------------------------------------------------------------------------------------------ GL helpers
 
+// A look the graphics driver would not take: the driver's own words go to IMMINENCE-log.txt, and Arena's log gets one
+// short plain line. The driver text is never handed to Arena: it can be long and hold characters such as % that a
+// host may not expect in a log line.
+void ImPlugin::ReportCompileProblem( const char* problem, const char* what, const char* driverLog )
+{
+	std::string d = driverLog ? driverLog : "";
+	for( char& c : d )
+		if( c == '\r' || c == '\n' || c == '\t' )
+			c = ' ';
+	if( d.size() > 600 )
+		d = d.substr( 0, 600 ) + "...";
+	imguard::Note( family.name, ( std::string( what ) + " " + problem + " by the graphics driver: " + d ).c_str() );
+	std::string host = std::string( "IMMINENCE " ) + family.name + ": " + what + " " + problem + " (details in IMMINENCE-log.txt)";
+	for( char& c : host )
+		if( (unsigned char)c < 32 || (unsigned char)c > 126 || c == '%' )
+			c = ' ';
+	if( host.size() > 200 )
+		host.resize( 200 );
+	FFGLLog::LogToHost( host.c_str() );
+}
+
 GLuint ImPlugin::Compile( const std::string& fragment, const char* what )
 {
 	auto compileStage = [ & ]( GLenum type, const char* text ) -> GLuint {
@@ -691,7 +714,7 @@ GLuint ImPlugin::Compile( const std::string& fragment, const char* what )
 		{
 			char log[ 2048 ] = { 0 };
 			glGetShaderInfoLog( s, sizeof( log ) - 1, nullptr, log );
-			FFGLLog::LogToHost( ( std::string( "IMMINENCE: shader failed (" ) + what + "): " + log ).c_str() );
+			ReportCompileProblem( "could not be prepared", what, log );
 			glDeleteShader( s );
 			return 0;
 		}
@@ -719,7 +742,7 @@ GLuint ImPlugin::Compile( const std::string& fragment, const char* what )
 	{
 		char log[ 2048 ] = { 0 };
 		glGetProgramInfoLog( prog, sizeof( log ) - 1, nullptr, log );
-		FFGLLog::LogToHost( ( std::string( "IMMINENCE: link failed (" ) + what + "): " + log ).c_str() );
+		ReportCompileProblem( "could not be linked", what, log );
 		glDeleteProgram( prog );
 		return 0;
 	}
@@ -806,7 +829,7 @@ ImPlugin::Program* ImPlugin::StyleProgram( int style )
 	for( const char* const* c = sd.source; *c; ++c )
 		fs += *c;
 	fs += kImMain;
-	std::string what = std::string( family.name ) + " / " + family.styles[ style ].label;
+	std::string what = std::string( "look " ) + family.styles[ style ].label;
 	p.id             = CompileCached( fs, what.c_str() );
 	p.failed         = p.id == 0;
 	return &p;
@@ -875,7 +898,7 @@ std::vector< ImPlugin::PassState >& ImPlugin::StylePasses( int style )
 		for( const char* const* c = pd.source; *c; ++c )
 			fs += *c;
 		fs += kImPassMain;
-		std::string what  = std::string( family.name ) + " / " + sd.label + " / pass " + pd.id;
+		std::string what  = std::string( "look " ) + sd.label + ", step " + pd.id;
 		v[ i ].prog.id     = CompileCached( fs, what.c_str() );
 		v[ i ].prog.failed = v[ i ].prog.id == 0;
 		std::string key    = std::string( pd.id ) + "|" + std::to_string( (int)pd.size ) + "|" + std::to_string( pd.a ) + "|" +
@@ -890,8 +913,17 @@ GLuint ImPlugin::CompileCached( const std::string& fragment, const char* what )
 	auto it = programCache.find( fragment );
 	if( it != programCache.end() )
 		return it->second;
+	imguard::Note( family.name, ( std::string( "preparing " ) + what ).c_str() );
+	auto t0                  = std::chrono::steady_clock::now();
 	GLuint id                = Compile( fragment, what );
 	programCache[ fragment ] = id;
+	if( id )
+	{
+		char line[ 200 ];
+		std::snprintf( line, sizeof( line ), "%.150s ready (%.0f ms)", what,
+					   std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - t0 ).count() );
+		imguard::Note( family.name, line );
+	}
 	return id;
 }
 
@@ -911,62 +943,6 @@ size_t ImPlugin::MemoryBytes() const
 	if( histTex )
 		total += (size_t)histW * histH * histLayers * ( histFmt == GL_RGBA16F ? 8 : 4 );
 	return total;
-}
-
-void ImPlugin::WarmUp( int W, int H )
-{
-	W = std::max( 8, W );
-	H = std::max( 8, H );
-	bool linear = ( family.features & IM_F_LINEAR ) != 0;
-	float q     = Quality();
-	int IW = std::max( 8, (int)std::lround( W * q ) ), IH = std::max( 8, (int)std::lround( H * q ) );
-	bool full = linear || ( family.features & ( IM_F_PIXMAP | IM_F_STATS ) );
-	int RW = full ? W : IW, RH = full ? H : IH;
-	GLint prevFbo = 0;
-	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &prevFbo );
-	EnsureTarget( src, RW, RH, linear ? GL_RGBA16F : GL_RGBA8, true, GL_MIRRORED_REPEAT );
-	EnsureTarget( out[ 0 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
-	srcW = RW;
-	srcH = RH;
-	UploadPixmap( RW, RH );
-	// the history buffer too, so the first switch to a style with trails does not allocate 48 frames mid-show, and
-	// every style is drawn with the real texture formats it will see
-	for( int s = 0; s < family.numStyles; ++s )
-		if( family.styles[ s ].flags & IM_HISTORY )
-		{
-			PushHistory( linear );
-			break;
-		}
-	for( int s = 0; s < family.numStyles; ++s )
-	{
-		Program* prg = StyleProgram( s );
-		StylePasses( s );
-		if( family.styles[ s ].numPasses > 0 )
-			RunPasses( s, IW, IH );
-		if( prg && prg->id )
-		{
-			glBindFramebuffer( GL_FRAMEBUFFER, out[ 0 ].fbo );
-			glViewport( 0, 0, RW, RH );
-			glUseProgram( prg->id );
-			if( family.styles[ s ].flags & IM_FEEDBACK )
-				EnsureTarget( out[ 1 ], RW, RH, GL_RGBA16F, false, GL_CLAMP_TO_EDGE );
-			BindStandardTextures( *prg, ( family.styles[ s ].flags & IM_FEEDBACK ) ? out[ 1 ].tex : dummy2D );
-			const ImStyleDef& sd = family.styles[ s ];
-			for( int k = 0; k < sd.numInputs; ++k )
-			{
-				glActiveTexture( GL_TEXTURE0 + kInputUnit + k );
-				glBindTexture( GL_TEXTURE_2D, ResolveInput( s, sd.inputSources[ k ] ) );
-				glUniform1i( prg->Loc( sd.inputNames[ k ] ), kInputUnit + k );
-			}
-			glActiveTexture( GL_TEXTURE0 );
-			SetCommonUniforms( *prg, RW, RH );
-			quad.Draw();
-		}
-	}
-	ClearTarget( out[ 0 ] );
-	ClearPasses();
-	freshFrames = 0;
-	RestoreState( (GLuint)prevFbo );
 }
 
 void ImPlugin::ClearPasses()
@@ -1371,9 +1347,11 @@ FFResult ImPlugin::InitGL( const FFGLViewportStruct* vp )
 	for( bool& b : gpuPending )
 		b = false;
 	gpuMs = -1.0f;
-	// Compile every style and pass now, when the plugin loads, and draw each one once into its own targets: drivers
-	// finish preparing a shader on its first real draw, so this is what makes a style switch in the show instant.
-	WarmUp( vp ? (int)vp->width : 0, vp ? (int)vp->height : 0 );
+	// Nothing is compiled or drawn here. Arena starts instances while it opens (to read a plugin and to load the
+	// composition), and drawing every look once at the full composition size at that moment is the heaviest thing a
+	// plugin could do then. Each look is prepared the first time it is shown instead (a short pause on that first
+	// switch, never again), and that step is written to the log so a driver problem shows which look it was.
+	(void)vp;
 	return CFFGLPlugin::InitGL( vp );
 }
 

@@ -1,3 +1,16 @@
+**TEST BUILD: crash isolation.** 24 plugins closed Arena while it opened on the show PC. They now have their own download.
+
+- **IMMINENCE-Isolation-24.zip**: only those 24, rebuilt with the fix, plus ISOLATION-TEST.txt with the test steps.
+  Each of the 24 is also on this page as its own file.
+- **IMMINENCE-Working-47.zip**: the 47 that worked, with the guides.
+- **IMMINENCE-Windows.zip**: all 71 together, as before.
+- **The fix (in every plugin):** a plugin no longer draws all of its looks at full composition size when Arena starts
+  it. Each look is prepared the first time you pick it (a short pause that first time only).
+- **Better log:** IMMINENCE-log.txt now names each look as it is prepared, and the graphics driver's message if it
+  refuses one. Arena's own log only gets a short line.
+
+---
+
 **IMMINENCE VJ Pack: the install guide now shows every look.** Same 71 plugins as v1.0.30.
 
 - **A preview picture of every look** (415 in all) in IMMINENCE-Install-Guide.html, under each plugin. Keep the

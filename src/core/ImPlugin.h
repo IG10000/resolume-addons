@@ -106,7 +106,7 @@ private:
 	GLuint ResolveInput( int style, const char* source );
 	void SetCommonUniforms( Program& p, int rw, int rh );
 	void ClearPasses();
-	void WarmUp( int W, int H );
+	void ReportCompileProblem( const char* problem, const char* what, const char* driverLog );
 	GLuint Compile( const std::string& fragment, const char* what );
 	void CopyInput( const FFGLTextureStruct* in, Target& dst, bool linear );
 	void BindStandardTextures( Program& p, GLuint prevTex );
